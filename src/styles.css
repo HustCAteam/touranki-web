@@ -1,0 +1,114 @@
+:root {
+  color: #f8f4ff;
+  background: #100d18;
+  font-family: Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 78% 12%, rgba(161, 91, 255, 0.18), transparent 28rem),
+    radial-gradient(circle at 9% 82%, rgba(255, 82, 134, 0.12), transparent 30rem),
+    #100d18;
+}
+
+button, input { font: inherit; }
+
+.shell {
+  width: min(1120px, calc(100% - 40px));
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(56px, 10vh, 120px) 0 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hero { max-width: 760px; }
+
+.eyebrow {
+  margin: 0 0 20px;
+  color: #d7b8ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+h1 {
+  margin: 0;
+  font-family: Georgia, "Noto Serif SC", serif;
+  font-size: clamp(46px, 8vw, 88px);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+
+.lede {
+  max-width: 640px;
+  margin: 28px 0 0;
+  color: #aaa1b7;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.75;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 64px;
+}
+
+.status-card {
+  min-height: 148px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.status-card.ready { border-color: rgba(108, 240, 188, 0.32); }
+.status-card.error { border-color: rgba(255, 95, 126, 0.38); }
+
+.status-label {
+  color: #8e849d;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.status-card strong { margin-top: auto; font-size: 21px; }
+.status-card small { min-height: 2.8em; color: #aaa1b7; line-height: 1.4; }
+
+footer {
+  margin-top: 34px;
+  color: #756b83;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 999px;
+  background: #6cf0bc;
+  box-shadow: 0 0 16px #6cf0bc;
+}
+
+@media (max-width: 760px) {
+  .shell { width: min(100% - 28px, 620px); padding-top: 48px; }
+  .status-grid { grid-template-columns: 1fr; margin-top: 42px; }
+  .status-card { min-height: 124px; }
+}
