@@ -1,0 +1,20 @@
+schema_version: 1
+updated_at: "2026-09-05"
+repository: "HustCAteam/touranki-web"
+overall_status: active
+product_direction: "PWA-first; native shell optional"
+current_focus:
+  task_id: WEB-001
+  status: ready
+  summary: "把架构状态页推进为房间与游戏观察者 UI。"
+  next_action: "等待 ENG-002 投影 DTO，同时建立可测试的页面状态边界。"
+verified:
+  - check: pwa_shell
+    command: "pnpm check"
+    result: pass
+  - check: private_protocol_package
+    scope: "@hustcateam/protocol@0.1.0"
+    result: installed_and_built
+known_limits:
+  - "当前 UI 仍是架构状态页。"
+  - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"

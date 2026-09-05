@@ -1,0 +1,25 @@
+{
+  "name": "幻想乡闘乱记",
+  "short_name": "闘乱记",
+  "description": "幻想乡主题的隐藏身份桌游重建项目",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#15111f",
+  "theme_color": "#15111f",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import {
   isSystemStatusDto,
   SYSTEM_ENDPOINT,
   type SystemStatusDto,
-} from "@touranki/protocol";
+} from "@hustcateam/protocol";
 
 type ConnectionState =
   | { readonly kind: "loading" }
