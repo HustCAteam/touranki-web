@@ -16,6 +16,9 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    proxy: { "/api": { target: authorityTarget, changeOrigin: false } },
+  },
   build: {
     sourcemap: true,
   },

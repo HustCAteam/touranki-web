@@ -4,20 +4,21 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; native shell optional"
 current_focus:
-  task_id: WEB-001
-  status: ready
-  summary: "把架构状态页推进为房间与游戏观察者 UI。"
-  next_action: "等待 ENG-002 投影 DTO，同时建立可测试的页面状态边界。"
+  task_id: DEMO-001
+  status: done
+  summary: "完成可游玩响应式牌桌、手牌/攻击、秘密情报、结算和恢复。"
+  next_action: "收集玩法与视觉反馈；真人房间 UI 继续由 WEB-001 跟踪。"
 verified:
   - check: pwa_shell
     command: "pnpm check"
     result: pass
   - check: private_protocol_package
-    scope: "@hustcateam/protocol@0.1.0"
+    scope: "@hustcateam/protocol@0.2.0"
     result: installed_and_built
-  - check: github_actions
+  - check: browser_e2e
+    command: "CHROME_PATH=/usr/bin/google-chrome-stable pnpm test:e2e"
     result: pass
-    note: "已验证 GitHub Actions 可通过 GITHUB_TOKEN 读取 protocol 私有包。"
+    note: "3 项真实生产预览测试：完整对局/重开/刷新，390px 手机/键盘/断网，PWA 外壳与离线重载恢复。"
 known_limits:
-  - "当前 UI 仍是架构状态页。"
+  - "为一人三机器人原创简化 Demo，非真人房间或原作规则定稿。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"

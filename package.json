@@ -8,17 +8,19 @@
     "build": "tsc --project tsconfig.json --noEmit && vite build",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "node --test test/*.test.mjs",
+    "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
-    "@hustcateam/protocol": "0.1.0",
+    "@hustcateam/protocol": "0.2.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "26.4.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
-    "@types/node": "26.4.1",
     "@vitejs/plugin-react": "6.1.1",
     "typescript": "7.0.2",
     "vite": "8.2.2"
