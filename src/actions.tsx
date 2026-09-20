@@ -60,9 +60,9 @@ export function ActionBar({
   me: string;
   send: Send;
 }) {
-  const [picker, setPicker] = useState<"none" | "adjacent" | "kleinji" | "village" | "forest">(
-    "none",
-  );
+  const [picker, setPicker] = useState<
+    "none" | "adjacent" | "kleinji" | "village" | "village-kleinji" | "forest"
+  >("none");
   const mine = state.players.find((player) => player.id === me);
   const others = state.players.filter((player) => player.alive && player.id !== me);
   const everyone = state.players.filter((player) => player.alive);
@@ -203,11 +203,33 @@ export function ActionBar({
               type="button"
               key={deck}
               onClick={() => {
+                // 在人类村落选命莲寺卡组时还要指定交付对象（Core README 4.6）。
+                if (deck === "kleinji") {
+                  setPicker("village-kleinji");
+                  return;
+                }
                 setPicker("none");
                 send({ type: "area", place, deck });
               }}
             >
               {label}
+            </button>
+          ))}
+        {place === "human_village" && picker === "village-kleinji" && (
+          <span className="picker-hint">命莲寺卡交付给谁？</span>
+        )}
+        {place === "human_village" &&
+          picker === "village-kleinji" &&
+          everyone.map((player) => (
+            <button
+              type="button"
+              key={player.id}
+              onClick={() => {
+                setPicker("none");
+                send({ type: "area", place, deck: "kleinji", target: player.id });
+              }}
+            >
+              交付 {player.name}
             </button>
           ))}
         {place === "eientei" &&
