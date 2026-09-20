@@ -525,7 +525,8 @@ ruby rt {
   font-size: 19px;
   letter-spacing: 0.08em;
   writing-mode: vertical-rl;
-  height: 74px;
+  /* 竖排：四个汉字约 76px，留足余量免得截字 */
+  height: 104px;
 }
 
 .place-dice {
