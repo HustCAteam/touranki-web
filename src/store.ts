@@ -8,6 +8,7 @@ import type { ConnectionStatus, RoomStateData } from "./api.ts";
 import { eventText } from "./format.ts";
 import type {
   GameEvent,
+  LegalAction,
   Pending,
   Private,
   Room,
@@ -33,6 +34,10 @@ export interface TableSnapshot {
   pending: Pending | null;
   seq: number;
   log: LogEntry[];
+  /** Core 下发的合法动作（原样回发）；空数组＝只能等待。 */
+  legal: LegalAction[];
+  /** 正在处理 pending 询问的玩家（无则空串）。 */
+  waitingFor: string;
   /** 卡牌 id → 卡面文字（从事件与私有信息里攒出来，用于装备/卡牌的显示名）。 */
   cards: Record<string, string>;
   status: ConnectionStatus;
@@ -67,6 +72,8 @@ class TableStore {
     pending: null,
     seq: 0,
     log: [],
+    legal: [],
+    waitingFor: "",
     cards: {},
     status: "idle",
     error: null,
@@ -179,7 +186,17 @@ class TableStore {
       }
     }
     sessionStorage.removeItem(ROOM_KEY);
-    this.patch({ roomId: null, room: null, state: null, priv: null, pending: null, log: [], seq: 0 });
+    this.patch({
+      roomId: null,
+      room: null,
+      state: null,
+      priv: null,
+      pending: null,
+      legal: [],
+      waitingFor: "",
+      log: [],
+      seq: 0,
+    });
   }
 
   async setReady(ready: boolean): Promise<void> {
@@ -272,6 +289,8 @@ class TableStore {
       room: data.room,
       state: data.state ?? this.snapshot.state,
       seq: Math.max(this.snapshot.seq, data.seq),
+      legal: data.legal_actions ?? this.snapshot.legal,
+      waitingFor: data.waiting_for ?? this.snapshot.waitingFor,
       ...(data.private === undefined ? {} : { priv: data.private }),
       ...(data.pending === undefined ? {} : { pending: data.pending }),
     });
@@ -295,6 +314,8 @@ class TableStore {
           state: message.state,
           priv: message.private,
           pending: message.pending,
+          legal: message.legal_actions ?? [],
+          waitingFor: message.waiting_for ?? "",
         });
         break;
       case "events":

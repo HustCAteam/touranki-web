@@ -191,7 +191,28 @@ export interface StateMessage {
   state: State;
   private: Private | null;
   pending: Pending | null;
+  /** 该收件人此刻可以提交的 action（原样回发即可）；空数组＝只能等待。 */
+  legal_actions?: LegalAction[];
+  /** 正在处理 pending 询问的玩家（无则空串）。 */
+  waiting_for?: string;
 }
+
+/** LegalAction 与 Core 的 ActionDTO 同形：前端只负责原样回发，不推断规则。
+ *  注意事项：用 type 而非 interface —— 需要能直接当作 Record<string, unknown> 传给发送层。 */
+export type LegalAction = {
+  type: string;
+  mode?: string;
+  slot?: number;
+  place?: string;
+  target?: string;
+  targets?: string[];
+  deck?: string;
+  card?: string;
+  ability?: string;
+  params?: Record<string, string>;
+  prompt_id?: string;
+  value?: unknown;
+};
 
 export interface EventsMessage {
   type: "events";

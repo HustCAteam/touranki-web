@@ -1,8 +1,10 @@
-// 应用外壳：入席 → 大厅 → 牌桌三态切换，以及牌桌三栏布局。
+// 应用外壳：入席 → 大厅 → 牌桌三态切换，牌桌三栏布局。
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { ActionBar, PromptPanel } from "./actions.tsx";
+import { buildDragSources, waitingText, PromptPanel } from "./actions.tsx";
+import type { DropPayload } from "./drag.tsx";
+import { DragGhost, cancelDrag, dropTap, startDrag } from "./drag.tsx";
 import { Lobby } from "./lobby.tsx";
 import { table } from "./store.ts";
 import {
@@ -22,6 +24,12 @@ const STATUS_LABEL: Record<string, string> = {
   offline: "切断",
 };
 
+const KIND_CLASS: Record<string, string> = {
+  primary: "is-primary",
+  danger: "is-danger",
+  ghost: "is-ghost",
+};
+
 export function App() {
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [name, setName] = useState("");
@@ -30,18 +38,30 @@ export function App() {
     if (table.getSnapshot().me) table.connect();
   }, []);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") cancelDrag();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const me = snap.me;
   const room = snap.room;
   const state = snap.state;
   const playing = room?.phase === "running" || room?.phase === "finished";
-  const myTurn = state !== null && me !== null && state.turn.player === me.player_id;
   const pend = snap.pending;
+  const mine = state && me ? buildDragSources(state, snap.legal, pend, me.player_id, snap.cards) : null;
+  const waiting = state && me ? waitingText(state, snap.legal, snap.waitingFor, me.player_id) : null;
   const placeChoices =
     pend?.kind === "choose_place" && pend.player === me?.player_id
       ? pend.options
           .map((option) => option.value)
           .filter((value): value is number => typeof value === "number")
       : undefined;
+
+  const dragStart = (event: React.PointerEvent, payload: DropPayload): void =>
+    startDrag(event, payload);
 
   return (
     <div className="app">
@@ -126,7 +146,7 @@ export function App() {
 
       {me && !playing && (!snap.roomId || room) && <Lobby me={me} room={room} />}
 
-      {me && playing && state && (
+      {me && playing && state && mine && (
         <main className="table-layout">
           <aside className="rail rail-players">
             <h2 className="section-title">座席</h2>
@@ -136,8 +156,11 @@ export function App() {
                 player={player}
                 isTurn={state.turn.player === player.id}
                 isMe={player.id === me.player_id}
-                pickable={false}
-                equipmentLabel={(id) => snap.cards[id] ?? id}
+                onDropTap={dropTap}
+                equipmentPayloads={mine.equipment}
+                onDragStart={dragStart}
+                labelOf={(id) => snap.cards[id] ?? id}
+                sealPayload={mine.ownSeal}
               />
             ))}
           </aside>
@@ -157,31 +180,63 @@ export function App() {
                       })
                   : undefined
               }
+              onDropTap={dropTap}
             />
-            <DeckRow decks={state.decks} />
+            <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
+
             {pend && pend.player === me.player_id ? (
-              <PromptPanel pending={pend} send={(action) => table.send(action)} />
-            ) : (
-              <ActionBar
-                state={state}
-                priv={snap.priv}
-                me={me.player_id}
-                send={(action) => table.send(action)}
+              <PromptPanel
+                pending={pend}
+                source={mine.prompt}
+                onDragCard={mine.prompt ? (event) => startDrag(event, mine.prompt!) : undefined}
+                onRespond={(value) =>
+                  table.send(
+                    value === undefined
+                      ? { type: "pass", prompt_id: pend.prompt_id }
+                      : { type: "respond", prompt_id: pend.prompt_id, value },
+                  )
+                }
               />
+            ) : (
+              <div className="action-bar">
+                {mine.buttons.map((button) => (
+                  <button
+                    type="button"
+                    key={`${button.label}-${JSON.stringify(button.action)}`}
+                    className={KIND_CLASS[button.kind] ?? ""}
+                    onClick={() => table.send({ ...button.action })}
+                  >
+                    {button.label}
+                  </button>
+                ))}
+                {mine.chips.map((chip) => (
+                  <button
+                    type="button"
+                    key={chip.label}
+                    className="is-chip"
+                    onPointerDown={(event) => startDrag(event, chip.payload)}
+                  >
+                    {chip.image ? <img src={chip.image} alt="" draggable={false} /> : null}
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
             )}
-            {!myTurn && !pend && (
-              <p className="hint is-center">
-                {state.turn.step === "move" ? "移动" : "行动"}步骤 · 等待他人
-              </p>
+
+            {waiting && <p className="hint is-center">{waiting}</p>}
+            {mine.buttons.length === 0 && mine.chips.length === 0 && !waiting && (
+              <p className="hint is-center">当前没有可选操作。</p>
             )}
           </section>
 
           <aside className="rail rail-info">
-            <PrivatePanel priv={snap.priv} equipmentLabel={(id) => snap.cards[id] ?? id} />
+            <PrivatePanel priv={snap.priv} labelOf={(id) => snap.cards[id] ?? id} />
             <LogPanel log={snap.log} />
           </aside>
         </main>
       )}
+
+      <DragGhost />
     </div>
   );
 }

@@ -1,20 +1,30 @@
-// 牌桌主体：三大区域棋盘、玩家席、私有信息面板、公开牌堆与事件流水。
+// 牌桌主体：三大区域棋盘、玩家席、私有信息面板、牌堆与事件流水。
+//
+// 注意事项：所有可拖拽/可落点都由 legal_actions 决定（见 actions.tsx），
+// 这里的 useDrag() 只用来把「当前可落点」高亮出来。
 
 import { useEffect, useState } from "react";
 
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
+import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
+import type { DropPayload } from "./drag.tsx";
 import { STEP_LABEL, campLabel } from "./types.ts";
 import type { DeckState, PlayerState, Private, RoleCard, Room, State } from "./types.ts";
 
+type DragStart = (event: React.PointerEvent, payload: DropPayload) => void;
+
 export function Board({
   state,
-  pickSlots,
   onPickSlot,
+  pickSlots,
+  onDropTap,
 }: {
   state: State;
   pickSlots?: number[] | undefined;
   onPickSlot?: ((slot: number) => void) | undefined;
+  onDropTap: (id: string) => void;
 }) {
+  const drag = useDrag();
   const byId = new Map(state.players.map((player) => [player.id, player]));
   const turnSlot = byId.get(state.turn.player)?.slot ?? -1;
   return (
@@ -31,12 +41,15 @@ export function Board({
               const occupants = place.players
                 .map((id) => byId.get(id))
                 .filter((player): player is PlayerState => player !== undefined);
+              const dropId = placeDropId(slot);
               return (
                 <PlaceCard
                   key={slot}
                   place={place}
                   occupants={occupants}
                   current={turnSlot === slot}
+                  droppable={drag?.payload.actions.has(dropId) ?? false}
+                  onDropTap={() => onDropTap(dropId)}
                   pickable={pickSlots?.includes(slot) ?? false}
                   onPick={onPickSlot ? () => onPickSlot(slot) : undefined}
                 />
@@ -93,20 +106,30 @@ export function Clock({ deadline }: { deadline: string | null | undefined }) {
   );
 }
 
-export function DeckRow({ decks }: { decks: Record<string, DeckState> }) {
+export function DeckRow({
+  decks,
+  payloads,
+  onDragStart,
+}: {
+  decks: Record<string, DeckState>;
+  payloads: Map<string, DropPayload>;
+  onDragStart: DragStart;
+}) {
   const order = ["hakurei", "moriya", "kleinji"];
-  const label: Record<string, string> = {
-    hakurei: "博麗",
-    moriya: "守矢",
-    kleinji: "命蓮寺",
-  };
+  const label: Record<string, string> = { hakurei: "博麗", moriya: "守矢", kleinji: "命蓮寺" };
   return (
     <div className="decks">
       {order.map((key) => {
         const deck = decks[key];
         if (!deck) return null;
+        const payload = payloads.get(key);
         return (
-          <div className={`deck deck-${key}`} key={key}>
+          <div
+            className={`deck deck-${key}${payload ? " is-draggable" : ""}`}
+            key={key}
+            onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
+            title={payload?.label ?? ""}
+          >
             <span className="deck-name">{label[key] ?? key}</span>
             <span className="deck-count">
               山 {deck.remaining} · 捨 {deck.discard_visible ? deck.discard : "伏"}
@@ -122,17 +145,23 @@ export function PlayerPanel({
   player,
   isTurn,
   isMe,
-  pickable,
-  onPick,
-  equipmentLabel,
+  onDropTap,
+  equipmentPayloads,
+  onDragStart,
+  labelOf,
+  sealPayload,
 }: {
   player: PlayerState;
   isTurn: boolean;
   isMe: boolean;
-  pickable: boolean;
-  onPick?: (() => void) | undefined;
-  equipmentLabel: (id: string) => string;
+  onDropTap: (id: string) => void;
+  equipmentPayloads: Map<string, DropPayload>;
+  onDragStart: DragStart;
+  labelOf: (id: string) => string;
+  sealPayload: DropPayload | null;
 }) {
+  const drag = useDrag();
+  const dropId = playerDropId(player.id);
   const max = player.hp;
   return (
     <article
@@ -145,13 +174,17 @@ export function PlayerPanel({
         .filter(Boolean)
         .join(" ")}
     >
-      <PlayerSeal player={player} isTurn={isTurn} isMe={isMe} pickable={pickable} onPick={onPick} />
+      <PlayerSeal
+        player={player}
+        isTurn={isTurn}
+        isMe={isMe}
+        droppable={drag?.payload.actions.has(dropId) ?? false}
+        onDropTap={() => onDropTap(dropId)}
+        onDragStart={isMe && sealPayload ? (event) => onDragStart(event, sealPayload) : undefined}
+      />
       <div className="wound-track">
         {Array.from({ length: max ?? Math.max(player.damage, 3) }, (_, index) => (
-          <span
-            className={`wound${index < player.damage ? " is-filled" : ""}`}
-            key={index}
-          />
+          <span className={`wound${index < player.damage ? " is-filled" : ""}`} key={index} />
         ))}
       </div>
       <div className="panel-role">
@@ -164,13 +197,19 @@ export function PlayerPanel({
         )}
       </div>
       {player.equipment.length > 0 && (
-        <ul className="panel-equipment">
-          {player.equipment.map((id) => (
-            <li key={id} title={equipmentLabel(id)}>
-              {equipmentLabel(id)}
-            </li>
-          ))}
-        </ul>
+        <div className="equip-row">
+          {player.equipment.map((id) => {
+            const payload = equipmentPayloads.get(id);
+            return (
+              <EquipmentCard
+                key={id}
+                id={id}
+                label={labelOf(id)}
+                onDragStart={payload ? (event) => onDragStart(event, payload) : undefined}
+              />
+            );
+          })}
+        </div>
       )}
     </article>
   );
@@ -178,10 +217,10 @@ export function PlayerPanel({
 
 export function PrivatePanel({
   priv,
-  equipmentLabel,
+  labelOf,
 }: {
   priv: Private | null;
-  equipmentLabel: (id: string) => string;
+  labelOf: (id: string) => string;
 }) {
   const role: RoleCard | null = priv?.role_card ?? null;
   return (
@@ -212,7 +251,7 @@ export function PrivatePanel({
                 <span className={`direction direction-${entry.direction}`}>
                   {entry.direction === "obey" ? "遵" : "宣"}
                 </span>
-                {entry.text || equipmentLabel(entry.card_id)}
+                {entry.text || labelOf(entry.card_id)}
               </li>
             ))}
           </ul>
@@ -241,28 +280,5 @@ export function LogPanel({
         {log.length === 0 && <li className="is-empty">尚无记载</li>}
       </ol>
     </section>
-  );
-}
-
-export function EquipmentRow({
-  ids,
-  labelOf,
-  onPick,
-}: {
-  ids: string[];
-  labelOf: (id: string) => string;
-  onPick?: ((id: string) => void) | undefined;
-}) {
-  if (ids.length === 0) return null;
-  return (
-    <div className="equip-row">
-      {ids.map((id) => (
-        <EquipmentCard
-          key={id}
-          label={labelOf(id)}
-          onClick={onPick ? () => onPick(id) : undefined}
-        />
-      ))}
-    </div>
   );
 }

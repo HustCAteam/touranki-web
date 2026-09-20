@@ -4,15 +4,15 @@
 // 只负责搬运（前端不需要懂规则）。
 
 import type {
+  GameEvent,
+  LegalAction,
+  Pending,
+  Private,
   Room,
+  Ruleset,
   ServerMessage,
   Session,
   State,
-  EventsMessage,
-  GameEvent,
-  Pending,
-  Private,
-  Ruleset,
 } from "./types.ts";
 
 const API = "/api/v1";
@@ -68,6 +68,10 @@ export interface RoomStateData {
   private: Private | null;
   pending: Pending | null;
   events: GameEvent[] | null;
+  /** 该收件人此刻可以提交的 action（原样回发即可）；空数组＝只能等待。 */
+  legal_actions?: LegalAction[];
+  /** 正在处理 pending 询问的玩家（无则空串）。 */
+  waiting_for?: string;
 }
 
 export const api = {
@@ -246,9 +250,4 @@ export class TableSocket {
     window.clearInterval(this.ping);
     this.ping = undefined;
   }
-}
-
-/** mergeEvents 是给调用方的兜底工具：从补发的 events 消息里取事件列表。 */
-export function eventsOf(message: EventsMessage): GameEvent[] {
-  return message.events ?? [];
 }

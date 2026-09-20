@@ -6,8 +6,8 @@ product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
   task_id: "WEB-002"
   status: done
-  summary: "换掉 DEMO-001 的原型线，改为直连 touranki-server 的正式客户端：入席/大厅/准备开局、三区域棋盘、行动栏与询问、私密面板、卷物。"
-  next_action: "补场所卡实物图与角色能力名投影；跟手 core 的规则改动（相邻/重掷/开局落位）。"
+  summary: "正式客户端：直连 touranki-server，实物卡面入界面，操作只长 legal_actions 允许的部分，并可拖拽执行（拖到玩家/场所/牌堆）。"
+  next_action: "等 core 的能力名投影；补六张场所卡素材；手机竖屏适配。"
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -22,8 +22,12 @@ verified:
     note: "Playwright 三人真实对局：入席 → 开宴 → 就座 → 准备 → 开局 → 落位断言 → 掷骰移动"
   - check: manual_multi_player
     result: pass
-    note: "同一浏览器三标签页对真人服务端跑通：回合推进、失败动作提示、卷物回补、StrictMode 双连下的通道稳定性"
+    note: "同一浏览器三标签页对真人服务端跑通：回合推进、合法动作回填、卷物回补、StrictMode 双连下的通道稳定性"
+  - check: card_faces
+    result: pass
+    note: "45 张卡牌 + 16 名角色实物卡面转 WebP 入库，浏览器实测零坏图（身份卡 /cards/cirno.webp 560×806）"
 known_limits:
-  - "场所卡与角色能力名：前者用原创 SVG 占位，后者投影里还没有名字（显示 id）。"
+  - "六张场所卡没有扫描件，用排版版式 + 原创 SVG；角色能力名投影里还没有名字（显示 id）。"
+  - "扩展包 24 张卡面已就位但规则未实现，暂不入库。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
   - "手机竖屏布局尚未专门适配（当前为桌面优先的三栏/单栏降级）。"

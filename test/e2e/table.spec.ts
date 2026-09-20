@@ -70,6 +70,14 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(host.locator(".role-card")).not.toContainText("身份未明");
   await expect(host.locator(".role-card")).toContainText("体力");
 
+  // 合法性完全由服务端的 legal_actions 决定：非当事人的标签页不该出现任何动作按钮
+  for (const [index, page] of pages.entries()) {
+    if (index === 2) continue;
+    await expect(page.locator(".action-bar button")).toHaveCount(0);
+    await expect(page.locator(".hint.is-center")).toContainText("等待");
+  }
+  await expect(pages[2]!.locator(".action-bar")).toContainText("擲骰移動");
+
   // 先手（种子 55 是第三名玩家）掷骰移动：无论是直接落位还是弹出选点，都必须写进卷物
   const actorIndex = await (async () => {
     for (const [index, page] of pages.entries()) {

@@ -1,9 +1,11 @@
-// 牌面视觉：场所卡、身份卡、玩家棋子、装备卡。
+// 牌面视觉：场所卡、身份卡、装备卡、命莲寺卡与玩家棋子。
 //
-// 注意事项：卡面文字一律来自服务端（场所名、角色名与胜利条件、装备文本），这里只负责排版，
-// 不发明也不改写规则文案。
+// 注意事项：卡面文字与卡牌身份都来自服务端；有实物卡面（resources 里的扫描件转出的
+// public/cards/<id>.webp）就直接用图，没有（例如六张场所卡）才用排版版式。
 
+import { CardFace, cardImage } from "./assets.tsx";
 import { Landscape } from "./art.tsx";
+import { playerDropId } from "./drag.tsx";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
 
@@ -17,12 +19,16 @@ export function PlaceCard({
   place,
   occupants,
   current,
-  pickable,
+  droppable,
+  onDropTap,
   onPick,
+  pickable,
 }: {
   place: PlaceState;
   occupants: PlayerState[];
   current?: boolean | undefined;
+  droppable?: boolean | undefined;
+  onDropTap?: (() => void) | undefined;
   pickable?: boolean | undefined;
   onPick?: (() => void) | undefined;
 }) {
@@ -33,11 +39,16 @@ export function PlaceCard({
         "place-card",
         current ? "is-current" : "",
         pickable ? "is-pickable" : "",
+        droppable ? "is-droppable" : "",
       ]
         .filter(Boolean)
         .join(" ")}
-      onClick={pickable ? onPick : undefined}
-      role={pickable ? "button" : undefined}
+      data-drop={placeDropKey(place)}
+      onClick={() => {
+        if (droppable && onDropTap) onDropTap();
+        else if (pickable && onPick) onPick();
+      }}
+      role={pickable || droppable ? "button" : undefined}
     >
       <div className="place-art">
         <Landscape variant={style.art} />
@@ -76,6 +87,10 @@ export function PlaceCard({
   );
 }
 
+function placeDropKey(place: PlaceState): string {
+  return `place:${place.slot}`;
+}
+
 export function RoleCardView({
   role,
   hidden,
@@ -95,16 +110,14 @@ export function RoleCardView({
     );
   }
   return (
-    <div className={`role-card camp-${role.camp}`}>
-      <div className="role-head">
+    <figure className={`role-card camp-${role.camp} has-face`}>
+      <CardFace id={role.id} alt={`${role.name} 的角色卡`} />
+      <figcaption>
         <span className="camp-tag">{campLabel(role.camp)}</span>
-        <span className="role-hp">
-          体力 <strong>{role.hp}</strong>
-        </span>
-      </div>
-      <h4 className="role-name">{role.name}</h4>
-      <p className="role-win">{role.win_condition}</p>
-    </div>
+        <span className="role-name">{role.name}</span>
+        <span className="role-hp">体力 {role.hp}</span>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -112,29 +125,32 @@ export function PlayerSeal({
   player,
   isTurn,
   isMe,
-  pickable,
-  onPick,
+  droppable,
+  onDropTap,
+  onDragStart,
 }: {
   player: PlayerState;
   isTurn?: boolean | undefined;
   isMe?: boolean | undefined;
-  pickable?: boolean | undefined;
-  onPick?: (() => void) | undefined;
+  droppable?: boolean | undefined;
+  onDropTap?: (() => void) | undefined;
+  onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
   return (
     <button
       type="button"
+      onPointerDown={onDragStart}
       className={[
         "player-seal",
         player.alive ? "" : "is-fallen",
         isTurn ? "is-turn" : "",
         isMe ? "is-me" : "",
-        pickable ? "is-pickable" : "",
+        droppable ? "is-droppable" : "",
       ]
         .filter(Boolean)
         .join(" ")}
-      onClick={pickable ? onPick : undefined}
-      disabled={!pickable && onPick !== undefined}
+      data-drop={playerDropId(player.id)}
+      onClick={droppable && onDropTap ? onDropTap : undefined}
     >
       <span className="seal-face" aria-hidden="true">
         {player.name.slice(0, 1)}
@@ -150,28 +166,39 @@ export function PlayerSeal({
           {player.is_judge ? " · 審判" : ""}
         </span>
       </span>
+      {onDragStart ? <span className="seal-hint">拖我</span> : null}
     </button>
   );
 }
 
 export function EquipmentCard({
+  id,
   label,
-  muted,
-  onClick,
+  droppable,
+  onDropTap,
+  onDragStart,
 }: {
+  id: string;
   label: string;
-  muted?: boolean | undefined;
-  onClick?: (() => void) | undefined;
+  droppable?: boolean | undefined;
+  onDropTap?: (() => void) | undefined;
+  onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
+  const image = cardImage(id);
   return (
-    <button
-      type="button"
-      className={`equip-card${muted ? " is-muted" : ""}`}
-      onClick={onClick}
-      disabled={onClick === undefined}
+    <figure
+      className={`equip-card${droppable ? " is-droppable" : ""}${
+        onDragStart ? " is-draggable" : ""
+      }`}
+      title={label}
+      onPointerDown={onDragStart}
     >
-      <span className="equip-tag">装備</span>
-      <span className="equip-text">{label}</span>
-    </button>
+      {image ? (
+        <img src={image} alt={label} draggable={false} loading="lazy" decoding="async" />
+      ) : (
+        <span className="equip-text">{label}</span>
+      )}
+      <figcaption>{label}</figcaption>
+    </figure>
   );
 }
