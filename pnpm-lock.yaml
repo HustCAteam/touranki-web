@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@hustcateam/protocol':
-        specifier: 0.2.0
-        version: 0.2.0
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -41,9 +38,6 @@ importers:
         version: 8.2.2(@types/node@26.4.1)
 
 packages:
-
-  '@hustcateam/protocol@0.2.0':
-    resolution: {integrity: sha512-mIk/i+MEdVPjBQD8CEqQQOoW0G7MwaQbCnCEybMRX1qcfFyPR/ynbZIDKgrCTI3gRPZx7Kf4au0Fn6SBvlPilg==, tarball: https://npm.pkg.github.com/download/@hustcateam/protocol/0.2.0/4bd157137281b6d4dd0f1dc7ce62e888e5995c5d}
 
   '@oxc-project/types@0.148.0':
     resolution: {integrity: sha512-Nm4s/jB+4FpFsPhWGEC4h7rzksesmtnMXomo6rCMcg/b8zLQuOziRgkCS1fxDCXOlJB/6Q8oABOZ/OP6RIPj9A==}
@@ -502,8 +496,6 @@ packages:
         optional: true
 
 snapshots:
-
-  '@hustcateam/protocol@0.2.0': {}
 
   '@oxc-project/types@0.148.0': {}
 

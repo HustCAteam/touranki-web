@@ -1,24 +1,29 @@
 schema_version: 1
-updated_at: "2026-09-05"
+updated_at: "2026-09-20"
 repository: "HustCAteam/touranki-web"
 overall_status: active
-product_direction: "PWA-first; native shell optional"
+product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: DEMO-001
+  task_id: "WEB-002"
   status: done
-  summary: "完成可游玩响应式牌桌、手牌/攻击、秘密情报、结算和恢复。"
-  next_action: "收集玩法与视觉反馈；真人房间 UI 继续由 WEB-001 跟踪。"
+  summary: "换掉 DEMO-001 的原型线，改为直连 touranki-server 的正式客户端：入席/大厅/准备开局、三区域棋盘、行动栏与询问、私密面板、卷物。"
+  next_action: "补场所卡实物图与角色能力名投影；跟手 core 的规则改动（相邻/重掷/开局落位）。"
 verified:
-  - check: pwa_shell
+  - check: typecheck_and_build
     command: "pnpm check"
     result: pass
-  - check: private_protocol_package
-    scope: "@hustcateam/protocol@0.2.0"
-    result: installed_and_built
+  - check: pwa_shell
+    command: "node --test test/*.test.mjs"
+    result: pass
+    note: "manifest 可安装 + Service Worker 绕过 /api/（不含对局与私密响应）"
   - check: browser_e2e
     command: "CHROME_PATH=/usr/bin/google-chrome-stable pnpm test:e2e"
     result: pass
-    note: "3 项真实生产预览测试：完整对局/重开/刷新，390px 手机/键盘/断网，PWA 外壳与离线重载恢复。"
+    note: "Playwright 三人真实对局：入席 → 开宴 → 就座 → 准备 → 开局 → 落位断言 → 掷骰移动"
+  - check: manual_multi_player
+    result: pass
+    note: "同一浏览器三标签页对真人服务端跑通：回合推进、失败动作提示、卷物回补、StrictMode 双连下的通道稳定性"
 known_limits:
-  - "为一人三机器人原创简化 Demo，非真人房间或原作规则定稿。"
+  - "场所卡与角色能力名：前者用原创 SVG 占位，后者投影里还没有名字（显示 id）。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
+  - "手机竖屏布局尚未专门适配（当前为桌面优先的三栏/单栏降级）。"

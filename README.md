@@ -1,20 +1,60 @@
 # Touranki Web
 
-幻想乡闘乱记的浏览器客户端和首要发行形态 PWA。它只接收当前观察者有权看到的投影，不持有完整秘密状态，也不在客户端自行裁决规则。
+幻想郷闘乱記的浏览器客户端（首要发行形态 PWA）。它只接收当前观察者有权看到的投影，
+不持有完整秘密状态，也不在客户端裁决规则：动作按 `state.turn.step` 与 `pending` 给出，
+合法性由 Core 判定，被拒绝时按服务端错误码提示。
+
+## 运行
 
 ```bash
+# 1) 先起权威服务端（touranki-server，默认 127.0.0.1:8080）
+# 2) 前端：
 corepack enable
 pnpm install
-pnpm check
-pnpm dev
+pnpm dev          # http://127.0.0.1:5173，/api（含 WS）反向代理到服务端
 ```
 
-当前 PWA 能安装并缓存应用外壳；断网多人游戏、离线权威引擎、推送通知和正式部署尚未实现。跨仓版本与任务入口见 [touranki-project](https://github.com/HustCAteam/touranki-project)。
+打开页面 → 填名号入席 → 「開宴」或按房间号「参加」→ 全员「準備完了」→ 房主「開始対局」。
+同一个浏览器**多开标签页**即可多人：身份保存在 `sessionStorage`，标签页之间互不干扰。
 
-DEMO-001 已提供原创 SVG 牌桌、一人加三名机器人、地图/术牌/攻击、秘密情报、结算、刷新恢复及手机布局。
-所有规则为项目原创简化，非原作定稿。前端只消费 `@hustcateam/protocol@0.2.0`，不导入领域引擎。
+服务端地址可用 `TOURANKI_SERVER_URL` 覆盖（默认 `http://127.0.0.1:8080`）。
 
-四仓上层目录执行 `node touranki-project/scripts/demo.mjs` 可同时启动前后端。
-PWA 与浏览器验收须先 `pnpm build`，再用启动器的 `--production` 模式。
-安装 Playwright Chromium 后 `pnpm test:e2e` 运行真实浏览器验收；也支持 `CHROME_PATH` 指定已有 Chrome。
-生成截图不入库。`src/art.tsx` 的占位插图为项目原创 SVG。
+## 分层
+
+| 文件 | 职责 |
+| :--- | :--- |
+| `src/types.ts` | 与 core 投影/服务端信封一一对应的类型 + 展示映射（假名、步骤、阵营） |
+| `src/api.ts` | HTTP 信封与 WebSocket 封装：鉴权握手、30s 心跳、退避重连、`sync` 补齐 |
+| `src/store.ts` | 状态仓：快照覆盖、事件按 `seq` 去重、卷物流水、卡面文本缓存、错误提示 |
+| `src/format.ts` | 公开事件 → 一行中文（只用事件里公开的字段） |
+| `src/cards.tsx` `table.tsx` `actions.tsx` `lobby.tsx` `App.tsx` | 牌面、棋盘、行动栏、大厅、外壳 |
+| `src/styles.css` | 和紙＋漆黒 主题；明朝体与ルビ只用系统字体（CSP `font-src 'self'`） |
+
+## 与权威仓库的边界
+
+- 只用 `/api/v1` 的 REST 与 WebSocket；**不** import 领域引擎或服务端内部；
+- 隐藏信息只出现在 `private` / `pending`（仅发给本人），不靠前端 CSS 遮挡；
+- 进房与刷新后主动拉 `state?since_seq=0` 回补历史事件（卷物不该是空的），
+  WS 重连用 `sync{since_seq}` 补齐增量并按 `seq` 去重。
+
+## 视觉
+
+三大区域各两张场所卡（相邻＝同区域另一张卡）；骰目用汉字数字的印章；步骤用朱印；
+玩家席是和紙卡面 + 伤口刻度；命莲寺卡与身份卡同纸感。六处场所带假名ルビ。
+
+## 测试与验收
+
+```bash
+pnpm check       # typecheck + node 测试（PWA 外壳）+ 生产构建
+pnpm test:e2e    # Playwright：真浏览器 + 真 Go 服务端（webServer 自动拉起两者）
+```
+
+没有 Playwright 自带 Chromium 时用 `CHROME_PATH=/usr/bin/google-chrome-stable` 指定系统 Chrome。
+端到端跑的是完整链路：三人入席 → 开宴 → 准备 → 开局 → 开局落位断言 → 掷骰移动 →
+卷物回补断言；截图不入库。
+
+## 已知限制
+
+- 场所卡暂时没有实物图，用 `src/art.tsx` 的原创 SVG 占位（骰目与区域配对已按原作核对）；
+- 角色能力名尚未进投影，`御身` 面板里的能力显示为 id（需要 core 的 `proto` 增字段）；
+- PWA 只缓存应用外壳：断网不能多人游戏，也没有推送。
