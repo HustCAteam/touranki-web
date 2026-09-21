@@ -25,9 +25,42 @@ export function sceneImage(place: string | null | undefined): string | null {
   return `/cards/scene_${place}.webp`;
 }
 
-/** tip 是悬停名词解释的属性（说明文案见 glossary.ts）。 */
-export function tip(text: string | undefined): { "data-tip": string } | Record<string, never> {
-  return text ? { "data-tip": text } : {};
+export interface TipContent {
+  title: string;
+  kicker?: string | undefined;
+  summary?: string | undefined;
+  detail?: string | undefined;
+  meta?: string | undefined;
+  image?: string | undefined;
+}
+
+type TipAttributes = Record<`data-tip-${string}`, string>;
+
+/**
+ * tip 把简短旧文案与结构化说明统一成 document 级悬停层所需的 data 属性。
+ * 旧调用继续可用；结构化调用会按停留时间逐级展开规则和补充信息。
+ */
+export function tip(value: string | TipContent | undefined): TipAttributes {
+  if (!value) return {};
+  if (typeof value === "string") {
+    const divider = value.indexOf("｜");
+    const newline = value.indexOf("\n");
+    const splitAt = divider >= 0 ? divider : newline;
+    return splitAt >= 0
+      ? {
+          "data-tip-title": value.slice(0, splitAt),
+          "data-tip-summary": value.slice(splitAt + 1).trim(),
+        }
+      : { "data-tip-title": value };
+  }
+  return {
+    "data-tip-title": value.title,
+    ...(value.kicker ? { "data-tip-kicker": value.kicker } : {}),
+    ...(value.summary ? { "data-tip-summary": value.summary } : {}),
+    ...(value.detail ? { "data-tip-detail": value.detail } : {}),
+    ...(value.meta ? { "data-tip-meta": value.meta } : {}),
+    ...(value.image ? { "data-tip-image": value.image } : {}),
+  };
 }
 
 /** artFallback 在纯插画缺失时切回扫描卡面（只切一次，避免死循环）。 */

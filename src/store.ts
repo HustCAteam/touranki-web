@@ -34,6 +34,8 @@ export interface TableSnapshot {
   pending: Pending | null;
   seq: number;
   log: LogEntry[];
+  /** 最近一条新事件，用于牌桌上的短暂移动、伤害与抽牌反馈。 */
+  lastEvent: GameEvent | null;
   /** Core 下发的合法动作（原样回发）；空数组＝只能等待。 */
   legal: LegalAction[];
   /** 正在处理 pending 询问的玩家（无则空串）。 */
@@ -72,6 +74,7 @@ class TableStore {
     pending: null,
     seq: 0,
     log: [],
+    lastEvent: null,
     legal: [],
     waitingFor: "",
     cards: {},
@@ -116,7 +119,16 @@ class TableStore {
   async createSession(name: string): Promise<void> {
     const session = await api.createSession(name);
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    this.patch({ me: session, roomId: null, room: null, state: null, priv: null, pending: null, log: [] });
+    this.patch({
+      me: session,
+      roomId: null,
+      room: null,
+      state: null,
+      priv: null,
+      pending: null,
+      log: [],
+      lastEvent: null,
+    });
     this.connect();
   }
 
@@ -133,6 +145,7 @@ class TableStore {
       pending: null,
       seq: 0,
       log: [],
+      lastEvent: null,
       status: "idle",
     });
   }
@@ -195,6 +208,7 @@ class TableStore {
       legal: [],
       waitingFor: "",
       log: [],
+      lastEvent: null,
       seq: 0,
     });
   }
@@ -261,7 +275,14 @@ class TableStore {
 
   private rememberRoom(roomId: string): void {
     sessionStorage.setItem(ROOM_KEY, JSON.stringify(roomId));
-    this.patch({ roomId, log: [], state: null, priv: null, pending: null });
+    this.patch({
+      roomId,
+      log: [],
+      state: null,
+      priv: null,
+      pending: null,
+      lastEvent: null,
+    });
     void this.refreshRoomState();
   }
 
@@ -339,6 +360,7 @@ class TableStore {
     const state = this.snapshot.state;
     this.collectCards(events, null);
     const fresh: LogEntry[] = [];
+    let lastEvent: GameEvent | null = null;
     for (const event of events) {
       const key = `${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
       if (this.seenSet.has(key)) continue;
@@ -348,6 +370,7 @@ class TableStore {
         const dropped = this.seen.splice(0, this.seen.length - SEEN_LIMIT);
         for (const old of dropped) this.seenSet.delete(old);
       }
+      lastEvent = event;
       fresh.push({
         key,
         seq: event.seq,
@@ -358,7 +381,7 @@ class TableStore {
     }
     if (fresh.length === 0) return;
     const log = [...this.snapshot.log, ...fresh].slice(-LOG_LIMIT);
-    this.patch({ log });
+    this.patch({ log, lastEvent });
   }
 
   private requireSession(): Session {

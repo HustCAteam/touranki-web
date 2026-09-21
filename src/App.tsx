@@ -15,6 +15,7 @@ import {
   LogPanel,
   PlayZone,
   PlayerInspector,
+  TableEffects,
   PlayerPanel,
   TableStatus,
 } from "./table.tsx";
@@ -36,7 +37,6 @@ const KIND_CLASS: Record<string, string> = {
 export function App() {
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [name, setName] = useState("");
-  const [hovered, setHovered] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
 
   useEffect(() => {
@@ -153,32 +153,32 @@ export function App() {
 
       {me && playing && state && mine && (
         <main className="table-layout">
-          <aside className="rail rail-players">
-            <h2 className="section-title">座席<span className="section-sub-inline">悬停查看</span></h2>
-            {state.players.map((player) => (
-              <PlayerPanel
-                key={player.id}
-                player={player}
-                isTurn={state.turn.player === player.id}
-                isMe={player.id === me.player_id}
-                onDropTap={dropTap}
-                equipmentPayloads={mine.equipment}
-                onDragStart={dragStart}
-                labelOf={cardName}
-                sealPayload={mine.ownSeal}
-                pinned={pinned === player.id}
-                onHover={setHovered}
-                onPick={() =>
-                  setPinned((current) => (current === player.id ? null : player.id))
-                }
-              />
-            ))}
-          </aside>
+          <section className="table-stage">
+            <div className="table-top">
+              <TableStatus state={state} deadline={room?.turn_deadline} room={room} />
+              <div className="player-dock" aria-label="玩家座席">
+                {state.players.map((player, index) => (
+                  <PlayerPanel
+                    key={player.id}
+                    player={player}
+                    themeIndex={index}
+                    isTurn={state.turn.player === player.id}
+                    isMe={player.id === me.player_id}
+                    onDropTap={dropTap}
+                    onDragStart={dragStart}
+                    sealPayload={mine.ownSeal}
+                    pinned={pinned === player.id}
+                    onPick={() =>
+                      setPinned((current) => (current === player.id ? null : player.id))
+                    }
+                  />
+                ))}
+              </div>
+            </div>
 
-          <section className="center">
-            <TableStatus state={state} deadline={room?.turn_deadline} room={room} />
             <Board
               state={state}
+              lastEvent={snap.lastEvent}
               pickSlots={placeChoices}
               onPickSlot={
                 placeChoices
@@ -191,72 +191,94 @@ export function App() {
                   : undefined
               }
               onDropTap={dropTap}
+              onPlayerPick={(playerId) => setPinned(playerId)}
             />
-            <PlayZone
-              state={state}
-              priv={snap.priv}
-              me={me.player_id}
-              equipmentPayloads={mine.equipment}
-              onDragStart={dragStart}
-              labelOf={cardName}
-            />
-            <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
 
-            {pend && pend.player === me.player_id ? (
-              <PromptPanel
-                pending={pend}
-                source={mine.prompt}
-                onDragCard={mine.prompt ? (event) => startDrag(event, mine.prompt!) : undefined}
-                onRespond={(value) =>
-                  table.send(
-                    value === undefined
-                      ? { type: "pass", prompt_id: pend.prompt_id }
-                      : { type: "respond", prompt_id: pend.prompt_id, value },
-                  )
-                }
+            <section className="table-console">
+              <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
+              <PlayZone
+                state={state}
+                priv={snap.priv}
+                me={me.player_id}
+                equipmentPayloads={mine.equipment}
+                onDragStart={dragStart}
+                labelOf={cardName}
               />
-            ) : (
-              <div className="action-bar">
-                {mine.buttons.map((button) => (
-                  <button
-                    type="button"
-                    key={`${button.label}-${JSON.stringify(button.action)}`}
-                    className={KIND_CLASS[button.kind] ?? ""}
-                    onClick={() => table.send({ ...button.action })}
-                  >
-                    {button.label}
-                  </button>
-                ))}
-                {mine.chips.map((chip) => (
-                  <button
-                    type="button"
-                    key={chip.label}
-                    className="is-chip"
-                    onPointerDown={(event) => startDrag(event, chip.payload)}
-                  >
-                    {chip.image ? <img src={chip.image} alt="" draggable={false} /> : null}
-                    {chip.label}
-                  </button>
-                ))}
+              <div className="command-zone">
+                {pend && pend.player === me.player_id ? (
+                  <PromptPanel
+                    pending={pend}
+                    source={mine.prompt}
+                    onDragCard={mine.prompt ? (event) => startDrag(event, mine.prompt!) : undefined}
+                    onRespond={(value) =>
+                      table.send(
+                        value === undefined
+                          ? { type: "pass", prompt_id: pend.prompt_id }
+                          : { type: "respond", prompt_id: pend.prompt_id, value },
+                      )
+                    }
+                  />
+                ) : (
+                  <div className="action-bar">
+                    {mine.buttons.map((button) => (
+                      <button
+                        type="button"
+                        key={`${button.label}-${JSON.stringify(button.action)}`}
+                        className={KIND_CLASS[button.kind] ?? ""}
+                        onClick={() => table.send({ ...button.action })}
+                      >
+                        {button.label}
+                      </button>
+                    ))}
+                    {mine.chips.map((chip) => (
+                      <button
+                        type="button"
+                        key={chip.label}
+                        className="is-chip"
+                        onPointerDown={(event) => startDrag(event, chip.payload)}
+                      >
+                        {chip.image ? <img src={chip.image} alt="" draggable={false} /> : null}
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {waiting && <p className="hint is-center">{waiting}</p>}
+                {mine.buttons.length === 0 && mine.chips.length === 0 && !waiting && !pend && (
+                  <p className="hint is-center">当前没有可选操作。</p>
+                )}
               </div>
-            )}
-
-            {waiting && <p className="hint is-center">{waiting}</p>}
-            {mine.buttons.length === 0 && mine.chips.length === 0 && !waiting && (
-              <p className="hint is-center">当前没有可选操作。</p>
-            )}
+            </section>
           </section>
 
-          <aside className="rail rail-info">
-            <PlayerInspector
-              state={state}
-              priv={snap.priv}
-              me={me.player_id}
-              targetId={hovered ?? pinned ?? me.player_id}
-              labelOf={cardName}
-            />
-            <LogPanel log={snap.log} />
+          {pinned && <button type="button" className="drawer-scrim" onClick={() => setPinned(null)} aria-label="关闭角色卡" />}
+          <aside className={`player-drawer${pinned ? " is-open" : ""}`}>
+            {pinned && (
+              <PlayerInspector
+                state={state}
+                priv={snap.priv}
+                me={me.player_id}
+                targetId={pinned}
+                labelOf={cardName}
+                onClose={() => setPinned(null)}
+              />
+            )}
           </aside>
+
+          <details className="log-drawer">
+            <summary>巻物 <span>{snap.log.length}</span></summary>
+            <LogPanel log={snap.log} />
+          </details>
+
+          <TableEffects
+            key={
+              snap.lastEvent
+                ? `${snap.lastEvent.seq}-${snap.lastEvent.type}-${JSON.stringify(snap.lastEvent.data)}`
+                : "idle"
+            }
+            event={snap.lastEvent}
+            state={state}
+          />
         </main>
       )}
 

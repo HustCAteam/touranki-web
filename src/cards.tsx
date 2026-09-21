@@ -1,11 +1,8 @@
-// 牌面视觉：场所卡、身份卡、装备卡、命莲寺卡与玩家棋子。
-//
-// 注意事项：卡面文字与卡牌身份都来自服务端；有实物卡面（resources 里的扫描件转出的
-// public/cards/<id>.webp）就直接用图，没有（例如六张场所卡）才用排版版式。
-
+// 牌桌实体：场地卡、完整角色卡、装备卡与带玩家主题色的棋子。
 import { CardFace, artFallback, cardImage, sceneImage, tip } from "./assets.tsx";
 import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
+import { playerTheme, playerThemeStyle } from "./themes.ts";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
 
@@ -18,25 +15,39 @@ export function kanjiNumber(value: number): string {
 export function PlaceCard({
   place,
   occupants,
+  playerIndex,
   current,
   droppable,
   onDropTap,
   onPick,
   pickable,
+  onPlayerPick,
+  movingPlayer,
 }: {
   place: PlaceState;
   occupants: PlayerState[];
+  playerIndex: ReadonlyMap<string, number>;
   current?: boolean | undefined;
   droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined;
   pickable?: boolean | undefined;
   onPick?: (() => void) | undefined;
+  onPlayerPick?: ((playerId: string) => void) | undefined;
+  movingPlayer?: string | undefined;
 }) {
   const style = PLACE_STYLE[place.place] ?? { kana: "" };
   const effect = PLACE_EFFECT[place.place] ?? "場所行動なし";
+  const image = sceneImage(place.place) ?? "";
   return (
     <article
-      {...tip(`${place.name}｜掷骰合计 ${place.numbers.join("、")} 时到达。\n场所行动：${effect}`)}
+      {...tip({
+        title: place.name,
+        kicker: `第 ${kanjiNumber(place.slot + 1)} 场`,
+        summary: `骰子合计 ${place.numbers.join("、")} 时移动到这里`,
+        detail: `场所行动\n${effect}`,
+        meta: "同一虚线框中的两处场地互为相邻；攻击范围与相邻关系由牌桌区域决定。",
+        image,
+      })}
       className={[
         "place-card",
         `place-${place.place}`,
@@ -54,7 +65,7 @@ export function PlaceCard({
       role={pickable || droppable ? "button" : undefined}
     >
       <div className="place-scene" aria-hidden="true">
-        <img src={sceneImage(place.place) ?? ""} alt="" draggable={false} loading="lazy" />
+        <img src={image} alt="" draggable={false} />
       </div>
       <header className="place-head">
         <span className="place-index">第 {kanjiNumber(place.slot + 1)} 場</span>
@@ -66,33 +77,61 @@ export function PlaceCard({
         </h3>
         <div className="place-dice" aria-label={`到达点数：${place.numbers.join("、")}`}>
           {place.numbers.map((number) => (
-            <span className="die" key={number} {...tip(`骰目 ${number}：${GLOSSARY.dice}`)}>
+            <span
+              className="die"
+              key={number}
+              {...tip({
+                title: `${number} 点`,
+                kicker: "到达骰目",
+                summary: GLOSSARY.dice,
+              })}
+            >
               {number}
             </span>
           ))}
         </div>
       </header>
-      <div className="place-action">
-        <span className="place-action-label">場所行動</span>
-        <p>{effect}</p>
-      </div>
-      <div className="place-occupants">
-        <span className="occupant-label">滞在</span>
-        <ul className="occupants">
-          {occupants.map((player) => (
-            <li key={player.id} className={player.alive ? "" : "is-fallen"}>
-              <span className="seal-mark" aria-hidden="true">
-                {player.name.slice(0, 1)}
-              </span>
-              <span className="occupant-name">{player.name}</span>
-              <span className="occupant-hp">
-                {player.damage}
-                {player.hp === undefined ? "" : `/${player.hp}`}
-              </span>
-            </li>
-          ))}
-          {occupants.length === 0 && <li className="is-empty">無人</li>}
-        </ul>
+
+      <span className="place-action-mark" {...tip({ title: "場所行動", summary: effect })}>
+        ◆ 場所行動
+      </span>
+
+      <div className="place-pieces" aria-label={`${place.name}的玩家`}>
+        {occupants.map((player) => {
+          const index = playerIndex.get(player.id) ?? 0;
+          const theme = playerTheme(index);
+          return (
+            <button
+              type="button"
+              key={player.id}
+              style={playerThemeStyle(index)}
+              className={[
+                "player-piece",
+                player.alive ? "" : "is-fallen",
+                player.id === movingPlayer ? "is-moving" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              onClick={(event) => {
+                event.stopPropagation();
+                onPlayerPick?.(player.id);
+              }}
+              {...tip({
+                title: player.name,
+                kicker: `${theme.name}棋子`,
+                summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}`,
+                detail: player.revealed && player.role
+                  ? `${player.role.name} · ${campLabel(player.role.camp)}`
+                  : "角色卡尚未公开",
+                meta: "点击棋子查看该玩家的完整公开信息与角色卡。",
+              })}
+            >
+              <span className="piece-glyph" aria-hidden="true">{theme.piece}</span>
+              <span className="piece-name">{player.name}</span>
+              <span className="piece-damage">{player.damage}</span>
+            </button>
+          );
+        })}
       </div>
     </article>
   );
@@ -115,6 +154,7 @@ export function RoleCardView({
     return (
       <div className="role-card is-sealed">
         <span className="role-seal">封</span>
+        <span className="role-card-back-pattern" aria-hidden="true" />
         <p className="role-hidden">身份未明</p>
         <p className="role-hint">{owner} 尚未公开角色卡</p>
       </div>
@@ -123,11 +163,16 @@ export function RoleCardView({
   return (
     <figure
       className={`role-card camp-${role.camp} has-face`}
-      {...tip(
-        `${role.name}（${campLabel(role.camp)}）｜体力 ${role.hp}\n胜利条件：${role.win_condition}\n${roleAbilityTip(role.id)}`,
-      )}
+      {...tip({
+        title: role.name,
+        kicker: `${campLabel(role.camp)} · 体力 ${role.hp}`,
+        summary: role.win_condition,
+        detail: roleAbilityTip(role.id),
+        meta: "角色卡以完整实体卡面展示；文字说明仅用于放大阅读。",
+        image: `/cards/${role.id}.webp`,
+      })}
     >
-      <CardFace id={role.id} alt={`${role.name} 的角色卡`} />
+      <CardFace id={role.id} alt={`${role.name} 的完整角色卡`} />
       <figcaption>
         <span className="camp-tag">{campLabel(role.camp)}</span>
         <span className="role-name">{role.name}</span>
@@ -139,6 +184,7 @@ export function RoleCardView({
 
 export function PlayerSeal({
   player,
+  themeIndex,
   isTurn,
   isMe,
   droppable,
@@ -146,15 +192,18 @@ export function PlayerSeal({
   onDragStart,
 }: {
   player: PlayerState;
+  themeIndex: number;
   isTurn?: boolean | undefined;
   isMe?: boolean | undefined;
   droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined;
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
+  const theme = playerTheme(themeIndex);
   return (
     <button
       type="button"
+      style={playerThemeStyle(themeIndex)}
       onPointerDown={onDragStart}
       className={[
         "player-seal",
@@ -167,22 +216,22 @@ export function PlayerSeal({
         .join(" ")}
       data-drop={playerDropId(player.id)}
       onClick={droppable && onDropTap ? onDropTap : undefined}
+      {...tip({
+        title: player.name,
+        kicker: `${theme.name}${isMe ? " · 自分" : ""}`,
+        summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}`,
+        detail: player.revealed && player.role
+          ? `${player.role.name}\n${campLabel(player.role.camp)}`
+          : "角色卡未公开",
+        meta: "点击座席打开完整角色卡；自己的棋子可在合法移动时拖到场地。",
+      })}
     >
-      <span className="seal-face" aria-hidden="true">
-        {player.name.slice(0, 1)}
-      </span>
+      <span className="seal-face" aria-hidden="true">{theme.piece}</span>
       <span className="seal-body">
-        <span className="seal-name">
-          {player.name}
-          {isMe ? "（自分）" : ""}
-        </span>
-        <span className="seal-meta" {...tip(GLOSSARY.damage)}>
-          伤害 {player.damage}
-          {player.hp === undefined ? "" : `/${player.hp}`}
-          {player.is_judge ? " · 審判" : ""}
-        </span>
+        <span className="seal-name">{player.name}{isMe ? "（自分）" : ""}</span>
+        <span className="seal-meta">伤害 {player.damage}{player.hp === undefined ? "" : `/${player.hp}`}</span>
       </span>
-      {onDragStart ? <span className="seal-hint">拖动移动</span> : null}
+      {isTurn && <span className="seal-turn">手番</span>}
     </button>
   );
 }
@@ -203,19 +252,28 @@ export function EquipmentCard({
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
   const image = cardImage(id);
+  const explanation = cardTip(id);
+  const divider = explanation.indexOf("｜");
+  const summary = divider >= 0 ? explanation.slice(divider + 1) : explanation;
   return (
     <figure
       style={{ ["--tilt" as string]: `${tilt}deg` }}
-      {...tip(cardTip(id))}
-      className={`equip-card${droppable ? " is-droppable" : ""}${
-        onDragStart ? " is-draggable" : ""
-      }`}
+      {...tip({
+        title: label,
+        kicker: "完整实体卡面",
+        summary,
+        detail: "卡面名称、类别与正文以实体素材为准。拖拽目标只在当前动作合法时高亮。",
+        meta: "若卡面文字或排版有误，请在 /card-review 审核并导出修订 JSON。",
+        image: image ?? undefined,
+      })}
+      className={`equip-card${droppable ? " is-droppable" : ""}${onDragStart ? " is-draggable" : ""}`}
       onPointerDown={onDragStart}
+      onClick={droppable ? onDropTap : undefined}
     >
       {image ? (
         <img
           src={image}
-          alt={label}
+          alt={`${label} 完整卡面`}
           onError={(event) => artFallback(event, id)}
           draggable={false}
           loading="lazy"
