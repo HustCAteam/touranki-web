@@ -19,6 +19,24 @@ pnpm dev          # http://127.0.0.1:5173，/api（含 WS）反向代理到服�
 
 服务端地址可用 `TOURANKI_SERVER_URL` 覆盖（默认 `http://127.0.0.1:8080`）。
 
+## 卡牌文字审核
+
+打开 `http://127.0.0.1:5173/card-review`。审核台只把完整实体卡面作为对照，不会在图片上叠字；
+右栏直接校订卡名、逐行正文、换行和逐字颜色。选中文字后可使用黑／黄／红／紫／绿预设，
+也可用取色器写入任意六位十六进制颜色。`Enter` 断行，行首 `Backspace` 合并上一行。
+
+审核清单是 `public/card-review.json`（schema 3）。`name` / `text` 保存纯文本，
+`name_runs` / `lines` 保存分段颜色；自定义色段形如
+`{"text":"文字","tone":"custom","color":"#8759c7"}`。生成命令：
+
+```bash
+python scripts/build_card_review.py
+python ../资源卡/_extracted/tools/build_card_assets.py
+```
+
+生成器会保留已人工修改的文字与颜色。`public/cards/<id>.webp` 必须是带标题和规则区的完整卡面；
+纯插画只能写入 `art_<id>.webp`，不能覆盖审核或游戏使用的实体卡面。
+
 ## 分层
 
 | 文件 | 职责 |
@@ -29,6 +47,7 @@ pnpm dev          # http://127.0.0.1:5173，/api（含 WS）反向代理到服�
 | `src/format.ts` | 公开事件 → 一行中文（只用事件里公开的字段） |
 | `src/cards.tsx` `table.tsx` `actions.tsx` `lobby.tsx` `App.tsx` | 牌面、棋盘、行动栏、大厅、外壳 |
 | `src/styles.css` | 和紙＋漆黒 主题；明朝体与ルビ只用系统字体（CSP `font-src 'self'`） |
+| `src/card-review.tsx` `src/review.css` | OCR 文字、换行、颜色与审核状态校订 |
 
 ## 与权威仓库的边界
 

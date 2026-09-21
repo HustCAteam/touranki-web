@@ -1,0 +1,4163 @@
+{
+  "schema_version": 3,
+  "generated_from": [
+    "touranki-core/internal/content/cards.go",
+    "资源卡/_extracted/cards.json",
+    "资源卡/_extracted/white_dual_ocr.json"
+  ],
+  "cards": [
+    {
+      "id": "hakurei_eientei_heal",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_eientei_heal.webp",
+      "source": "资源卡/红卡/psd/红卡_永远亭的治疗.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "永远亭的治疗",
+        "text": "【使用后舍弃】 给一名其他玩家回复1d6的伤害值。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 给一名其他玩家回复1d6的伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "永远亭的治疗",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "永远亭的治疗",
+          "tone": "plain"
+        }
+      ],
+      "name": "永远亭的治疗",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 给一名其他玩家回复1d6的伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 给一名其他玩家回复1d6的伤害值。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_eientei_malpractice",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_eientei_malpractice.webp",
+      "source": "资源卡/红卡/psd/红卡_永远亭的医疗事故.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "永远亭的医疗事故",
+        "text": "【使用后舍弃】 将一名玩家的伤害值调至【7】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 将一名玩家的伤害值调至",
+            "tone": "plain"
+          },
+          {
+            "text": "【7】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "永远亭的医疗事故",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "永远亭的医疗事故",
+          "tone": "plain"
+        }
+      ],
+      "name": "永远亭的医疗事故",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 将一名玩家的伤害值调至",
+            "tone": "plain"
+          },
+          {
+            "text": "【7】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 将一名玩家的伤害值调至【7】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_frog_snake_ornament",
+      "deck": "hakurei",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/hakurei_frog_snake_ornament.webp",
+      "source": "资源卡/红卡/psd/红卡_蛙与蛇的发饰.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "蛙与蛇的发饰",
+        "text": "【装备】 【永远亭】的伤害效果对你无效。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          },
+          {
+            "text": "【永远亭】",
+            "tone": "value"
+          },
+          {
+            "text": "的伤害效果对你无效。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "蛙与蛇的发饰",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "蛙与蛇的发饰",
+          "tone": "plain"
+        }
+      ],
+      "name": "蛙与蛇的发饰",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          },
+          {
+            "text": "【永远亭】",
+            "tone": "value"
+          },
+          {
+            "text": "的伤害效果对你无效。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 【永远亭】的伤害效果对你无效。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_gungnir",
+      "deck": "hakurei",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/hakurei_gungnir.webp",
+      "source": "资源卡/红卡/psd/红卡_神枪.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "神枪「冈格尼尔」",
+        "text": "【装备】 若你是自机阵营或【蕾米莉亚·斯卡雷特】：你可以不受【通常能力·限制】的影响而公开身份。公开身份后，你的攻击伤害【+2】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是",
+            "tone": "plain"
+          },
+          {
+            "text": "自机阵营",
+            "tone": "key"
+          },
+          {
+            "text": "或",
+            "tone": "plain"
+          },
+          {
+            "text": "【蕾米莉亚·斯卡雷特】",
+            "tone": "value"
+          },
+          {
+            "text": "：你可以不受",
+            "tone": "plain"
+          },
+          {
+            "text": "【通常能力·限制】",
+            "tone": "value"
+          },
+          {
+            "text": "的影响而公开身份。公开身份后，你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+2】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "神枪「冈格尼尔」",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "神枪「冈格尼尔」",
+          "tone": "plain"
+        }
+      ],
+      "name": "神枪「冈格尼尔」",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是",
+            "tone": "plain"
+          },
+          {
+            "text": "自机阵营",
+            "tone": "key"
+          },
+          {
+            "text": "或",
+            "tone": "plain"
+          },
+          {
+            "text": "【蕾米莉亚·斯卡雷特】",
+            "tone": "value"
+          },
+          {
+            "text": "：你可以不受",
+            "tone": "plain"
+          },
+          {
+            "text": "【通常能力·限制】",
+            "tone": "value"
+          },
+          {
+            "text": "的影响而公开身份。公开身份后，你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+2】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 若你是自机阵营或【蕾米莉亚·斯卡雷特】：你可以不受【通常能力·限制】的影响而公开身份。公开身份后，你的攻击伤害【+2】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_hakurouken",
+      "deck": "hakurei",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/hakurei_hakurouken.webp",
+      "source": "资源卡/红卡/psd/红卡_白楼剑.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "白楼剑",
+        "text": "【装备】 当你击杀一名玩家后，你可以获得该玩家的全部装备。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 当你击杀一名玩家后，你可以获得该玩家的全部装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "白楼剑",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "白楼剑",
+          "tone": "plain"
+        }
+      ],
+      "name": "白楼剑",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 当你击杀一名玩家后，你可以获得该玩家的全部装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 当你击杀一名玩家后，你可以获得该玩家的全部装备。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_incident_resolved",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_incident_resolved.webp",
+      "source": "资源卡/红卡/psd/红卡_异变解决.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "异变解决",
+        "text": "【使用后舍弃】 【永远亭】的伤害效果对你无效。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          },
+          {
+            "text": "【永远亭】",
+            "tone": "value"
+          },
+          {
+            "text": "的伤害效果对你无效。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "异变解决",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "异变解决",
+          "tone": "plain"
+        }
+      ],
+      "name": "异变解决",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          },
+          {
+            "text": "【永远亭】",
+            "tone": "value"
+          },
+          {
+            "text": "的伤害效果对你无效。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 【永远亭】的伤害效果对你无效。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_last_judgement",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_last_judgement.webp",
+      "source": "资源卡/红卡/psd/红卡_审判.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "审判「Last Judgement」",
+        "text": "【使用后舍弃】 除你以外，其他玩家受到【2】点伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 除你以外，其他玩家受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【2】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "审判「Last Judgement」",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "审判「Last Judgement」",
+          "tone": "plain"
+        }
+      ],
+      "name": "审判「Last Judgement」",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 除你以外，其他玩家受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【2】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 除你以外，其他玩家受到【2】点伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_offering_box",
+      "deck": "hakurei",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/hakurei_offering_box.webp",
+      "source": "资源卡/红卡/psd/红卡_博丽神社的赛钱箱.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "博丽神社的赛钱箱",
+        "text": "【装备】 守矢神社卡造成的伤害对你无效",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 守矢神社卡造成的伤害对你无效",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "博丽神社的赛钱箱",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "博丽神社的赛钱箱",
+          "tone": "plain"
+        }
+      ],
+      "name": "博丽神社的赛钱箱",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 守矢神社卡造成的伤害对你无效",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 守矢神社卡造成的伤害对你无效",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_pad",
+      "deck": "hakurei",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/hakurei_pad.webp",
+      "source": "资源卡/红卡/psd/红卡_pad.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "外界的****",
+        "text": "【装备】 你造成的攻击伤害【-1】。你受到的攻击伤害【-1】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你造成的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【-1】",
+            "tone": "value"
+          },
+          {
+            "text": "。你受到的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【-1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "外界的****",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "外界的****",
+          "tone": "plain"
+        }
+      ],
+      "name": "外界的****",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你造成的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【-1】",
+            "tone": "value"
+          },
+          {
+            "text": "。你受到的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【-1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你造成的攻击伤害【-1】。你受到的攻击伤害【-1】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_pendulum",
+      "deck": "hakurei",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/hakurei_pendulum.webp",
+      "source": "资源卡/红卡/psd/红卡_灵摆.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "灵摆",
+        "text": "【装备】 移动时，你可以多投掷一次骰子，并在投掷的结果中选择一处进行移动。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 移动时，你可以多投掷一次骰子，并在投掷的结果中选择一处进行移动。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "灵摆",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "灵摆",
+          "tone": "plain"
+        }
+      ],
+      "name": "灵摆",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 移动时，你可以多投掷一次骰子，并在投掷的结果中选择一处进行移动。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 移动时，你可以多投掷一次骰子，并在投掷的结果中选择一处进行移动。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_pocket_watch",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_pocket_watch.webp",
+      "source": "资源卡/红卡/psd/红卡_咲夜的怀表.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "咲夜的怀表",
+        "text": "【使用后舍弃】 本回合结束后，你立即进行一个额外的回合。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 本回合结束后，你立即进行一个额外的回合。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "咲夜的怀表",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "咲夜的怀表",
+          "tone": "plain"
+        }
+      ],
+      "name": "咲夜的怀表",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 本回合结束后，你立即进行一个额外的回合。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 本回合结束后，你立即进行一个额外的回合。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_sake",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 2,
+      "asset": "/cards/hakurei_sake.webp",
+      "source": "资源卡/红卡/psd/红卡_酒.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "酒",
+        "text": "【使用后舍弃】 回复【2】点伤害值。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 回复",
+            "tone": "plain"
+          },
+          {
+            "text": "【2】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "酒",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "酒",
+          "tone": "plain"
+        }
+      ],
+      "name": "酒",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 回复",
+            "tone": "plain"
+          },
+          {
+            "text": "【2】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 回复【2】点伤害值。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_sangetsu_hideout",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_sangetsu_hideout.webp",
+      "source": "资源卡/红卡/psd/红卡_三月精的隐蔽处.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "三月精的隐蔽处",
+        "text": "【使用后舍弃】 直到你的下次移动开始，你不受攻击造成的伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 直到你的下次移动开始，你不受攻击造成的伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "三月精的隐蔽处",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "三月精的隐蔽处",
+          "tone": "plain"
+        }
+      ],
+      "name": "三月精的隐蔽处",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 直到你的下次移动开始，你不受攻击造成的伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 直到你的下次移动开始，你不受攻击造成的伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_satori_third_eye",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_satori_third_eye.webp",
+      "source": "资源卡/红卡/psd/红卡_觉的第三只眼睛.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "觉的第三只眼睛",
+        "text": "【使用后舍弃】 若你是BOSS阵营（【封兽鵺】除外），则你必须立即公开你的身份。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是",
+            "tone": "plain"
+          },
+          {
+            "text": "BOSS阵营",
+            "tone": "key"
+          },
+          {
+            "text": "（",
+            "tone": "plain"
+          },
+          {
+            "text": "【封兽鵺】",
+            "tone": "value"
+          },
+          {
+            "text": "除外），则你必须立即公开你的身份。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "觉的第三只眼睛",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "觉的第三只眼睛",
+          "tone": "plain"
+        }
+      ],
+      "name": "觉的第三只眼睛",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是",
+            "tone": "plain"
+          },
+          {
+            "text": "BOSS阵营",
+            "tone": "key"
+          },
+          {
+            "text": "（",
+            "tone": "plain"
+          },
+          {
+            "text": "【封兽鵺】",
+            "tone": "value"
+          },
+          {
+            "text": "除外），则你必须立即公开你的身份。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 若你是BOSS阵营（【封兽鵺】除外），则你必须立即公开你的身份。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "hakurei_shaved_ice",
+      "deck": "hakurei",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/hakurei_shaved_ice.webp",
+      "source": "资源卡/红卡/psd/红卡_刨冰.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "琪露诺的刨冰",
+        "text": "【使用后舍弃】 若你是：自机阵营或BOSS阵营：【HP:10】及以下。野次马阵营：【HP:9】及以下。则你可以立刻公开身份并将你的伤害值置为【0】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是：",
+            "tone": "plain"
+          },
+          {
+            "text": "自机阵营",
+            "tone": "key"
+          },
+          {
+            "text": "或",
+            "tone": "plain"
+          },
+          {
+            "text": "BOSS阵营",
+            "tone": "key"
+          },
+          {
+            "text": "：",
+            "tone": "plain"
+          },
+          {
+            "text": "【HP:10】",
+            "tone": "value"
+          },
+          {
+            "text": "及以下。",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马阵营",
+            "tone": "key"
+          },
+          {
+            "text": "：",
+            "tone": "plain"
+          },
+          {
+            "text": "【HP:9】",
+            "tone": "value"
+          },
+          {
+            "text": "及以下。则你可以立刻公开身份并将你的伤害值置为",
+            "tone": "plain"
+          },
+          {
+            "text": "【0】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "琪露诺的刨冰",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "琪露诺的刨冰",
+          "tone": "plain"
+        }
+      ],
+      "name": "琪露诺的刨冰",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是：",
+            "tone": "plain"
+          },
+          {
+            "text": "自机阵营",
+            "tone": "key"
+          },
+          {
+            "text": "或",
+            "tone": "plain"
+          },
+          {
+            "text": "BOSS阵营",
+            "tone": "key"
+          },
+          {
+            "text": "：",
+            "tone": "plain"
+          },
+          {
+            "text": "【HP:10】",
+            "tone": "value"
+          },
+          {
+            "text": "及以下。",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马阵营",
+            "tone": "key"
+          },
+          {
+            "text": "：",
+            "tone": "plain"
+          },
+          {
+            "text": "【HP:9】",
+            "tone": "value"
+          },
+          {
+            "text": "及以下。则你可以立刻公开身份并将你的伤害值置为",
+            "tone": "plain"
+          },
+          {
+            "text": "【0】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 若你是：自机阵营或BOSS阵营：【HP:10】及以下。野次马阵营：【HP:9】及以下。则你可以立刻公开身份并将你的伤害值置为【0】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "expanded_onbashira",
+      "deck": "moriya",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/expanded_onbashira.webp",
+      "source": "资源卡/绿卡/psd/绿卡_扩展御柱.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "扩展御柱",
+        "text": "【装备】 你的攻击伤害【+1】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "扩展御柱",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "扩展御柱",
+          "tone": "plain"
+        }
+      ],
+      "name": "扩展御柱",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你的攻击伤害【+1】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_cursed_doll",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/moriya_cursed_doll.webp",
+      "source": "资源卡/绿卡/psd/绿卡_诅咒的毒人偶.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "诅咒的毒人偶",
+        "text": "【使用后舍弃】 你须指定一名其他玩家并投掷一次六面骰，按结果发动以下效果：1~4：对方受到【3】点伤害。5~6：自己受到【3】点伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你须指定一名其他玩家并投掷一次六面骰，按结果发动以下效果：1~4：对方受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【3】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。5~6：自己受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【3】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "诅咒的毒人偶",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "诅咒的毒人偶",
+          "tone": "plain"
+        }
+      ],
+      "name": "诅咒的毒人偶",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你须指定一名其他玩家并投掷一次六面骰，按结果发动以下效果：1~4：对方受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【3】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。5~6：自己受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【3】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 你须指定一名其他玩家并投掷一次六面骰，按结果发动以下效果：1~4：对方受到【3】点伤害。5~6：自己受到【3】点伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_hisou_sword",
+      "deck": "moriya",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/moriya_hisou_sword.webp",
+      "source": "资源卡/绿卡/psd/绿卡_绯想之剑.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "绯想之剑",
+        "text": "【装备】 你的攻击伤害【+1】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "绯想之剑",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "绯想之剑",
+          "tone": "plain"
+        }
+      ],
+      "name": "绯想之剑",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你的攻击伤害【+1】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_incident_occurs",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/moriya_incident_occurs.webp",
+      "source": "资源卡/绿卡/psd/绿卡_异变发生.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "异变发生",
+        "text": "【使用后舍弃】 若你是BOSS阵营，你可以立刻公开身份并将伤害值调至【0】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是",
+            "tone": "plain"
+          },
+          {
+            "text": "BOSS阵营",
+            "tone": "key"
+          },
+          {
+            "text": "，你可以立刻公开身份并将伤害值调至",
+            "tone": "plain"
+          },
+          {
+            "text": "【0】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "异变发生",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "异变发生",
+          "tone": "plain"
+        }
+      ],
+      "name": "异变发生",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 若你是",
+            "tone": "plain"
+          },
+          {
+            "text": "BOSS阵营",
+            "tone": "key"
+          },
+          {
+            "text": "，你可以立刻公开身份并将伤害值调至",
+            "tone": "plain"
+          },
+          {
+            "text": "【0】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 若你是BOSS阵营，你可以立刻公开身份并将伤害值调至【0】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_kaguya_treasure",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 2,
+      "asset": "/cards/moriya_kaguya_treasure.webp",
+      "source": "资源卡/绿卡/psd/绿卡_辉夜的宝物收集.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "辉夜的宝物收集",
+        "text": "【使用后舍弃】 你可以获得场上的一件装备。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你可以获得场上的一件装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "辉夜的宝物收集",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "辉夜的宝物收集",
+          "tone": "plain"
+        }
+      ],
+      "name": "辉夜的宝物收集",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你可以获得场上的一件装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 你可以获得场上的一件装备。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_little_devil",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/moriya_little_devil.webp",
+      "source": "资源卡/绿卡/psd/绿卡_小恶魔.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "出现失误的小恶魔",
+        "text": "【使用后舍弃】 你须将你的一件装备交给一名其他玩家。若你没有装备，则你受到【1】点伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你须将你的一件装备交给一名其他玩家。若你没有装备，则你受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "出现失误的小恶魔",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "出现失误的小恶魔",
+          "tone": "plain"
+        }
+      ],
+      "name": "出现失误的小恶魔",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你须将你的一件装备交给一名其他玩家。若你没有装备，则你受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 你须将你的一件装备交给一名其他玩家。若你没有装备，则你受到【1】点伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_master_spark",
+      "deck": "moriya",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/moriya_master_spark.webp",
+      "source": "资源卡/绿卡/psd/绿卡_魔炮.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "恋符「Master Spark」",
+        "text": "【装备】 你可以攻击到你攻击领域内的全部目标，自己也会受到伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你可以攻击到你攻击领域内的全部目标，自己也会受到伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "恋符「Master Spark」",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "恋符「Master Spark」",
+          "tone": "plain"
+        }
+      ],
+      "name": "恋符「Master Spark」",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你可以攻击到你攻击领域内的全部目标，自己也会受到伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你可以攻击到你攻击领域内的全部目标，自己也会受到伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_patchouli_magic",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/moriya_patchouli_magic.webp",
+      "source": "资源卡/绿卡/psd/绿卡_帕秋莉的大魔法.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "帕秋莉的大魔法",
+        "text": "【使用后舍弃】 你令自己和一名你指定的其他玩家同时受到【2】点伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你令自己和一名你指定的其他玩家同时受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【2】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "帕秋莉的大魔法",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "帕秋莉的大魔法",
+          "tone": "plain"
+        }
+      ],
+      "name": "帕秋莉的大魔法",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你令自己和一名你指定的其他玩家同时受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【2】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 你令自己和一名你指定的其他玩家同时受到【2】点伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_phoenix",
+      "deck": "moriya",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/moriya_phoenix.webp",
+      "source": "资源卡/绿卡/psd/绿卡_凤翼天翔.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "不死「火鸟　-凤翼天翔-」",
+        "text": "【装备】 你的攻击伤害改为1d4。若你有攻击目标，则你必须攻击。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害改为1d4。若你有攻击目标，则你必须攻击。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "不死「火鸟　-凤翼天翔-」",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "不死「火鸟　-凤翼天翔-」",
+          "tone": "plain"
+        }
+      ],
+      "name": "不死「火鸟　-凤翼天翔-」",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害改为1d4。若你有攻击目标，则你必须攻击。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你的攻击伤害改为1d4。若你有攻击目标，则你必须攻击。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_poet_and_animal",
+      "deck": "moriya",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/moriya_poet_and_animal.webp",
+      "source": "资源卡/绿卡/psd/绿卡_歌仙和动物.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "歌仙和动物",
+        "text": "【装备】 你将你的攻击范围修改为：可以攻击到领域外的目标，不能攻击到领域内的目标。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你将你的攻击范围修改为：可以攻击到领域外的目标，不能攻击到领域内的目标。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "歌仙和动物",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "歌仙和动物",
+          "tone": "plain"
+        }
+      ],
+      "name": "歌仙和动物",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你将你的攻击范围修改为：可以攻击到领域外的目标，不能攻击到领域内的目标。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你将你的攻击范围修改为：可以攻击到领域外的目标，不能攻击到领域内的目标。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_reaper_scythe",
+      "deck": "moriya",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/moriya_reaper_scythe.webp",
+      "source": "资源卡/绿卡/psd/绿卡_死神镰刀.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "死神镰刀",
+        "text": "【装备】 你的攻击伤害【+1】。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "死神镰刀",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "死神镰刀",
+          "tone": "plain"
+        }
+      ],
+      "name": "死神镰刀",
+      "lines": [
+        [
+          {
+            "text": "【装备】",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击伤害",
+            "tone": "plain"
+          },
+          {
+            "text": "【+1】",
+            "tone": "value"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【装备】 你的攻击伤害【+1】。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_servant_flier",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 3,
+      "asset": "/cards/moriya_servant_flier.webp",
+      "source": "资源卡/绿卡/psd/绿卡_Servant Flier.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "Servant flier",
+        "text": "【使用后舍弃】 你对一名玩家造成2点伤害，随后你回复1点体力。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你对一名玩家造成2点伤害，随后你回复1点体力。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "Servant flier",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "Servant flier",
+          "tone": "plain"
+        }
+      ],
+      "name": "Servant flier",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你对一名玩家造成2点伤害，随后你回复1点体力。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 你对一名玩家造成2点伤害，随后你回复1点体力。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "moriya_underground_rose",
+      "deck": "moriya",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/moriya_underground_rose.webp",
+      "source": "资源卡/绿卡/psd/绿卡_地底蔷薇.psd",
+      "evidence": "PSD 文字图层（逐字）＋ 卡面页眉 OCR 确认卡组",
+      "scan": {
+        "name": "地底蔷薇",
+        "text": "【使用后舍弃】 你投掷一次两颗骰子，并令二者结果之和对应的场所中的所有玩家受到【3】点伤害。",
+        "raw": []
+      },
+      "seed": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你投掷一次两颗骰子，并令二者结果之和对应的场所中的所有玩家受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【3】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "地底蔷薇",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "地底蔷薇",
+          "tone": "plain"
+        }
+      ],
+      "name": "地底蔷薇",
+      "lines": [
+        [
+          {
+            "text": "【使用后舍弃】",
+            "tone": "value"
+          },
+          {
+            "text": " 你投掷一次两颗骰子，并令二者结果之和对应的场所中的所有玩家受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【3】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【使用后舍弃】 你投掷一次两颗骰子，并令二者结果之和对应的场所中的所有玩家受到【3】点伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_a1",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 2,
+      "asset": "/cards/kleinji_a1.webp",
+      "source": "资源卡/白卡/A1（2张）.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是自机阵营或BOSS阵营吗？",
+        "text": "若是的话，受到【1】点伤害哦",
+        "raw": [
+          "命莲寺",
+          "你是自机阵营或BOSS阵营吗？",
+          "若是的话，受到【1】点伤害哦"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗？",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗？",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是自机阵营或BOSS阵营吗？",
+      "lines": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，受到【1】点伤害哦",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_a2",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 2,
+      "asset": "/cards/kleinji_a2.webp",
+      "source": "资源卡/白卡/A2（2张）.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是自机阵营或野次马阵营吗？",
+        "text": "若是的话，受到【1】点伤害哦",
+        "raw": [
+          "命莲寺",
+          "你是自机阵营或野次马阵营吗？",
+          "若是的话，受到【1】点伤害哦"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗？",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗？",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是自机阵营或野次马阵营吗？",
+      "lines": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，受到【1】点伤害哦",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_a3",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 2,
+      "asset": "/cards/kleinji_a3.webp",
+      "source": "资源卡/白卡/A3（2张）.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是BOSS阵营或野次马阵营吗？",
+        "text": "若是的话，受到【1】点伤害哦",
+        "raw": [
+          "命莲寺",
+          "你是BOSS阵营或野次马阵营吗？",
+          "若是的话，受到【1】点伤害哦"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗？",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗？",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是BOSS阵营或野次马阵营吗？",
+      "lines": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，受到【1】点伤害哦",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_b1",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_b1.webp",
+      "source": "资源卡/白卡/B1.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你的现有HP在13及以上吗?",
+        "text": "若是的话，受到【1】点伤害哦",
+        "raw": [
+          "命莲寺",
+          "你的现有HP在13及以上吗?",
+          "若是的话，受到【1】点伤害哦"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你的现有HP在13及以上吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你的现有HP在13及以上吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你的现有HP在13及以上吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害哦",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，受到【1】点伤害哦",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_b2",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_b2.webp",
+      "source": "资源卡/白卡/B2.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你的现有HP在10及以下吗?",
+        "text": "如果是的话，回复【1】点体力哦~ ·····不是吗？ 那就受到【1】 点伤害喵~",
+        "raw": [
+          "命莲寺",
+          "你的现有HP在10及以下吗?",
+          "如果是的话，回复【1】点体力哦~",
+          "·····不是吗？",
+          "那就受到【1】",
+          "点伤害喵~"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "如果是的话，回复",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点体力哦~",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "·····不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "点伤害喵~",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你的现有HP在10及以下吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你的现有HP在10及以下吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你的现有HP在10及以下吗?",
+      "lines": [
+        [
+          {
+            "text": "如果是的话，回复",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点体力哦~",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "·····不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "点伤害喵~",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "如果是的话，回复【1】点体力哦~\n·····不是吗？\n那就受到【1】\n点伤害喵~",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_c1",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_c1.webp",
+      "source": "资源卡/白卡/C1.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是自机阵营吗?",
+        "text": "若是的话，给我受到【1】点伤害！ 如果你的当前HP在12以上 那就再受到【1】点伤害！",
+        "raw": [
+          "命莲寺",
+          "你是自机阵营吗?",
+          "若是的话，给我受到【1】点伤害！",
+          "如果你的当前HP在12以上",
+          "那就再受到【1】点伤害！"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，给我受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果你的当前HP在12以上",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就再受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是自机阵营吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，给我受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果你的当前HP在12以上",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就再受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，给我受到【1】点伤害！\n如果你的当前HP在12以上\n那就再受到【1】点伤害！",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_c2",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_c2.webp",
+      "source": "资源卡/白卡/C2.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是BOSS阵营吗?",
+        "text": "若是的话，给我受到【1】点伤害！ 如果你的当前HP在12以上 那就再受到【1】点伤害！",
+        "raw": [
+          "命莲寺",
+          "你是BOSS阵营吗?",
+          "若是的话，给我受到【1】点伤害！",
+          "如果你的当前HP在12以上",
+          "那就再受到【1】点伤害！"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，给我受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果你的当前HP在12以上",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就再受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是BOSS阵营吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，给我受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果你的当前HP在12以上",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就再受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，给我受到【1】点伤害！\n如果你的当前HP在12以上\n那就再受到【1】点伤害！",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_c3",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_c3.webp",
+      "source": "资源卡/白卡/C3.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是野次马阵营吗?",
+        "text": "若是的话，给我受到【1】点伤害！ 如果你的当前HP在12以上 那就再受到【1】点伤害！",
+        "raw": [
+          "命莲寺",
+          "你是野次马阵营吗?",
+          "若是的话，给我受到【1】点伤害！",
+          "如果你的当前HP在12以上",
+          "那就再受到【1】点伤害！"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，给我受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果你的当前HP在12以上",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就再受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是野次马阵营吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，给我受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果你的当前HP在12以上",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就再受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害！",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，给我受到【1】点伤害！\n如果你的当前HP在12以上\n那就再受到【1】点伤害！",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_d1",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_d1.webp",
+      "source": "资源卡/白卡/D1.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是野次马阵营的话请遵循以下指示：",
+        "text": "当前HP在10以下：回复【2】点伤害值。当前HP在11以上：回复【1】点伤害值。若你当前的伤害值为0，则不进行回复改为受到【1】点伤害。",
+        "raw": [
+          "命莲寺",
+          "你是野次马阵营的话请遵循以下指示：",
+          "当前HP在10以下：回复",
+          "8",
+          "点伤害值",
+          "当前HP在11以上：回复",
+          "点伤害值。",
+          "若你当前的伤害值为0，则不进行回复改为受到【1】点",
+          "伤害。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "当前HP在10以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在11以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示：",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示：",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是野次马阵营的话请遵循以下指示：",
+      "lines": [
+        [
+          {
+            "text": "当前HP在10以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在11以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "当前HP在10以下：回复\n8\n点伤害值\n当前HP在11以上：回复\n点伤害值。\n若你当前的伤害值为0，则不进行回复改为受到【1】点\n伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_d2",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_d2.webp",
+      "source": "资源卡/白卡/D2.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是自机阵营或野次马阵营的话请遵循以下指示：",
+        "text": "当前HP在11以下：回复【2】点伤害值。当前HP在12以上：回复【1】点伤害值。若你当前的伤害值为0，则不进行回复改为受到【1】点伤害。",
+        "raw": [
+          "命莲寺",
+          "你是自机阵营或野次马阵营的话请遵循以下指示：",
+          "当前HP在11以下：回复",
+          "8",
+          "点伤害值。",
+          "当前HP在12以上：回复",
+          "点伤害值。",
+          "若你当前的伤害值为0，则不进行回复改为受到【1】点",
+          "伤害。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "当前HP在11以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在12以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示：",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示：",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是自机阵营或野次马阵营的话请遵循以下指示：",
+      "lines": [
+        [
+          {
+            "text": "当前HP在11以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在12以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "当前HP在11以下：回复\n8\n点伤害值。\n当前HP在12以上：回复\n点伤害值。\n若你当前的伤害值为0，则不进行回复改为受到【1】点\n伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_d3",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_d3.webp",
+      "source": "资源卡/白卡/D3.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是BOSS阵营或野次马阵营的话请遵循以下指示：",
+        "text": "当前HP在11以下：回复【2】点伤害值。当前HP在12以上：回复【1】点伤害值。若你当前的伤害值为0，则不进行回复改为受到【1】点伤害。",
+        "raw": [
+          "命莲寺",
+          "你是BOSS阵营或野次马阵营的话请遵循以下指示：",
+          "当前HP在11以下：回复",
+          "8",
+          "点伤害值。",
+          "当前HP在12以上：回复",
+          "点伤害值。",
+          "若你当前的伤害值为0，则不进行回复改为受到【1】点",
+          "伤害。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "当前HP在11以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在12以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示：",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示：",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是BOSS阵营或野次马阵营的话请遵循以下指示：",
+      "lines": [
+        [
+          {
+            "text": "当前HP在11以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在12以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "当前HP在11以下：回复\n8\n点伤害值。\n当前HP在12以上：回复\n点伤害值。\n若你当前的伤害值为0，则不进行回复改为受到【1】点\n伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_d4",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_d4.webp",
+      "source": "资源卡/白卡/D4.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是BOSS阵营或自机阵营的话请遵循以下指示",
+        "text": "当前HP在11以下：回复【2】点伤害值。当前HP在12以上：回复【1】点伤害值。若你当前的伤害值为0，则不进行回复改为受到【1】点伤害。",
+        "raw": [
+          "命莲寺",
+          "你是BOSS阵营或自机阵营的话请遵循以下指示",
+          "当前HP在11以下：回复",
+          "8",
+          "点伤害值。",
+          "当前HP在12以上：回复",
+          "点伤害值。",
+          "若你当前的伤害值为0，则不进行回复改为受到【1】点",
+          "伤害。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "当前HP在11以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在12以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "或",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "的话请遵循以下指示",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是BOSS阵营或自机阵营的话请遵循以下指示",
+      "lines": [
+        [
+          {
+            "text": "当前HP在11以下：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "8",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当前HP在12以上：回复",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "点伤害值。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若你当前的伤害值为0，则不进行回复改为受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "当前HP在11以下：回复\n8\n点伤害值。\n当前HP在12以上：回复\n点伤害值。\n若你当前的伤害值为0，则不进行回复改为受到【1】点\n伤害。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_e1",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_e1.webp",
+      "source": "资源卡/白卡/E1.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是自机阵营吗?",
+        "text": "若是的话，你要交给我一件装备， （若没有装备则受到【1】点伤害） …·什么？不是吗？ 那就拿走我的一件装备吧。",
+        "raw": [
+          "命莲寺",
+          "你是自机阵营吗?",
+          "若是的话，你要交给我一件装备，",
+          "（若没有装备则受到【1】点伤害）",
+          "…·什么？不是吗？",
+          "那就拿走我的一件装备吧。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，你要交给我一件装备，",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（若没有装备则受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "…·什么？不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就拿走我的一件装备吧。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "自机阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是自机阵营吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，你要交给我一件装备，",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（若没有装备则受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "…·什么？不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就拿走我的一件装备吧。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，你要交给我一件装备，\n（若没有装备则受到【1】点伤害）\n…·什么？不是吗？\n那就拿走我的一件装备吧。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_e2",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_e2.webp",
+      "source": "资源卡/白卡/E2.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是BOSS阵营吗?",
+        "text": "若是的话，你要交给我一件装备， （若没有装备则受到【1】点伤害） …·什么？不是吗？ 那就拿走我的一件装备吧。",
+        "raw": [
+          "命莲寺",
+          "你是BOSS阵营吗?",
+          "若是的话，你要交给我一件装备，",
+          "（若没有装备则受到【1】点伤害）",
+          "…·什么？不是吗？",
+          "那就拿走我的一件装备吧。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，你要交给我一件装备，",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（若没有装备则受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "…·什么？不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就拿走我的一件装备吧。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "BOSS阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是BOSS阵营吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，你要交给我一件装备，",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（若没有装备则受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "…·什么？不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就拿走我的一件装备吧。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，你要交给我一件装备，\n（若没有装备则受到【1】点伤害）\n…·什么？不是吗？\n那就拿走我的一件装备吧。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_e3",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_e3.webp",
+      "source": "资源卡/白卡/E3.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "你是野次马阵营吗?",
+        "text": "若是的话，你要交给我一件装备， （若没有装备则受到【1】点伤害） …·什么？不是吗？ 那就拿走我的一件装备吧。",
+        "raw": [
+          "命莲寺",
+          "你是野次马阵营吗?",
+          "若是的话，你要交给我一件装备，",
+          "（若没有装备则受到【1】点伤害）",
+          "…·什么？不是吗？",
+          "那就拿走我的一件装备吧。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "若是的话，你要交给我一件装备，",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（若没有装备则受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "…·什么？不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就拿走我的一件装备吧。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "你是",
+          "tone": "plain"
+        },
+        {
+          "text": "野次马阵营",
+          "tone": "key"
+        },
+        {
+          "text": "吗?",
+          "tone": "plain"
+        }
+      ],
+      "name": "你是野次马阵营吗?",
+      "lines": [
+        [
+          {
+            "text": "若是的话，你要交给我一件装备，",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（若没有装备则受到",
+            "tone": "plain"
+          },
+          {
+            "text": "【1】",
+            "tone": "value"
+          },
+          {
+            "text": "点伤害）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "…·什么？不是吗？",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "那就拿走我的一件装备吧。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "若是的话，你要交给我一件装备，\n（若没有装备则受到【1】点伤害）\n…·什么？不是吗？\n那就拿走我的一件装备吧。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_hourin_scripture",
+      "deck": "kleinji",
+      "category": "equipment",
+      "copies": 1,
+      "asset": "/cards/kleinji_hourin_scripture.webp",
+      "source": "资源卡/白卡/法力经典.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "法力经典",
+        "text": "1 【装备 这张牌发给其他玩家时没有效果，当你获得这张牌的时 候，你可以将其置于你的装备区内。 若这张牌在你的装备区内，在你的回合开始时，你从牌 山中获得一张命莲寺卡，且必须立即使用。",
+        "raw": [
+          "命莲寺",
+          "法力经典",
+          "1",
+          "【装备",
+          "这张牌发给其他玩家时没有效果，当你获得这张牌的时",
+          "候，你可以将其置于你的装备区内。",
+          "若这张牌在你的装备区内，在你的回合开始时，你从牌",
+          "山中获得一张命莲寺卡，且必须立即使用。"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "1",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【装备",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "这张牌发给其他玩家时没有效果，当你获得这张牌的时",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "候，你可以将其置于你的装备区内。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若这张牌在你的装备区内，在你的回合开始时，你从牌",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "山中获得一张命莲寺卡，且必须立即使用。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "法力经典",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "法力经典",
+          "tone": "plain"
+        }
+      ],
+      "name": "法力经典",
+      "lines": [
+        [
+          {
+            "text": "1",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【装备",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "这张牌发给其他玩家时没有效果，当你获得这张牌的时",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "候，你可以将其置于你的装备区内。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若这张牌在你的装备区内，在你的回合开始时，你从牌",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "山中获得一张命莲寺卡，且必须立即使用。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "1\n【装备\n这张牌发给其他玩家时没有效果，当你获得这张牌的时\n候，你可以将其置于你的装备区内。\n若这张牌在你的装备区内，在你的回合开始时，你从牌\n山中获得一张命莲寺卡，且必须立即使用。",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kleinji_namusam",
+      "deck": "kleinji",
+      "category": "once",
+      "copies": 1,
+      "asset": "/cards/kleinji_namusam.webp",
+      "source": "资源卡/白卡/南无三.png",
+      "evidence": "RapidOCR(3×)＋tesseract(5×) 双引擎比对；页眉 OCR 确认卡组",
+      "scan": {
+        "name": "这张卡适用于所有角色",
+        "text": "包括封兽在内的一切正体不明之物！ 向我展示你的真身吧！南无三 （你必须将你的角色卡交给递给你此卡的人物）",
+        "raw": [
+          "命莲寺",
+          "这张卡适用于所有角色",
+          "包括封兽在内的一切正体不明之物！",
+          "向我展示你的真身吧！南无三",
+          "（你必须将你的角色卡交给递给你此卡的人物）"
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "包括封兽在内的一切正体不明之物！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "向我展示你的真身吧！南无三",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（你必须将你的角色卡交给递给你此卡的人物）",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "这张卡适用于所有角色",
+          "tone": "plain"
+        }
+      ],
+      "name_runs": [
+        {
+          "text": "这张卡适用于所有角色",
+          "tone": "plain"
+        }
+      ],
+      "name": "这张卡适用于所有角色",
+      "lines": [
+        [
+          {
+            "text": "包括封兽在内的一切正体不明之物！",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "向我展示你的真身吧！南无三",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（你必须将你的角色卡交给递给你此卡的人物）",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "包括封兽在内的一切正体不明之物！\n向我展示你的真身吧！南无三\n（你必须将你的角色卡交给递给你此卡的人物）",
+      "review": {
+        "status": "pending",
+        "notes": ""
+      }
+    }
+  ]
+}
