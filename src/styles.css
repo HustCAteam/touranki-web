@@ -1201,9 +1201,8 @@ select:focus {
   bottom: 0;
   height: 74%;
   z-index: 0;
-  opacity: 0.34;
+  opacity: 0.52;
   pointer-events: none;
-  mask-image: radial-gradient(ellipse 78% 82% at 62% 72%, #000 42%, transparent 76%);
 }
 
 .place-card > :not(.place-scene) {
