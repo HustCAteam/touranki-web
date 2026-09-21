@@ -4,7 +4,7 @@
 // public/cards/<id>.webp）就直接用图，没有（例如六张场所卡）才用排版版式。
 
 import { CardFace, artFallback, cardImage, sceneImage, tip } from "./assets.tsx";
-import { GLOSSARY, PLACE_EFFECT } from "./glossary.ts";
+import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
@@ -32,12 +32,14 @@ export function PlaceCard({
   pickable?: boolean | undefined;
   onPick?: (() => void) | undefined;
 }) {
-  const style = PLACE_STYLE[place.place] ?? { kana: "", art: 0 };
+  const style = PLACE_STYLE[place.place] ?? { kana: "" };
+  const effect = PLACE_EFFECT[place.place] ?? "場所行動なし";
   return (
     <article
-      {...tip(`${place.name}｜${GLOSSARY.dice} 场所行动：${PLACE_EFFECT[place.place] ?? "—"}`)}
+      {...tip(`${place.name}｜掷骰合计 ${place.numbers.join("、")} 时到达。\n场所行动：${effect}`)}
       className={[
         "place-card",
+        `place-${place.place}`,
         current ? "is-current" : "",
         pickable ? "is-pickable" : "",
         droppable ? "is-droppable" : "",
@@ -51,40 +53,47 @@ export function PlaceCard({
       }}
       role={pickable || droppable ? "button" : undefined}
     >
-      <div className="place-scene">
+      <div className="place-scene" aria-hidden="true">
         <img src={sceneImage(place.place) ?? ""} alt="" draggable={false} loading="lazy" />
       </div>
       <header className="place-head">
+        <span className="place-index">第 {kanjiNumber(place.slot + 1)} 場</span>
         <h3 className="place-title">
           <ruby>
             {place.name}
             <rt>{style.kana}</rt>
           </ruby>
         </h3>
-        <div className="place-dice">
+        <div className="place-dice" aria-label={`到达点数：${place.numbers.join("、")}`}>
           {place.numbers.map((number) => (
             <span className="die" key={number} {...tip(`骰目 ${number}：${GLOSSARY.dice}`)}>
-              {kanjiNumber(number)}
+              {number}
             </span>
           ))}
         </div>
       </header>
-      <p className="place-effect">{PLACE_EFFECT[place.place] ?? ""}</p>
-      <ul className="occupants">
-        {occupants.map((player) => (
-          <li key={player.id} className={player.alive ? "" : "is-fallen"}>
-            <span className="seal-mark" aria-hidden="true">
-              {player.name.slice(0, 1)}
-            </span>
-            {player.name}
-            <span className="occupant-hp">
-              {player.damage}
-              {player.hp === undefined ? "" : `/${player.hp}`}
-            </span>
-          </li>
-        ))}
-        {occupants.length === 0 && <li className="is-empty">——</li>}
-      </ul>
+      <div className="place-action">
+        <span className="place-action-label">場所行動</span>
+        <p>{effect}</p>
+      </div>
+      <div className="place-occupants">
+        <span className="occupant-label">滞在</span>
+        <ul className="occupants">
+          {occupants.map((player) => (
+            <li key={player.id} className={player.alive ? "" : "is-fallen"}>
+              <span className="seal-mark" aria-hidden="true">
+                {player.name.slice(0, 1)}
+              </span>
+              <span className="occupant-name">{player.name}</span>
+              <span className="occupant-hp">
+                {player.damage}
+                {player.hp === undefined ? "" : `/${player.hp}`}
+              </span>
+            </li>
+          ))}
+          {occupants.length === 0 && <li className="is-empty">無人</li>}
+        </ul>
+      </div>
     </article>
   );
 }
@@ -114,7 +123,9 @@ export function RoleCardView({
   return (
     <figure
       className={`role-card camp-${role.camp} has-face`}
-      {...tip(`${role.name}（${campLabel(role.camp)}）体力 ${role.hp}｜胜利条件：${role.win_condition}`)}
+      {...tip(
+        `${role.name}（${campLabel(role.camp)}）｜体力 ${role.hp}\n胜利条件：${role.win_condition}\n${roleAbilityTip(role.id)}`,
+      )}
     >
       <CardFace id={role.id} alt={`${role.name} 的角色卡`} />
       <figcaption>
@@ -171,7 +182,7 @@ export function PlayerSeal({
           {player.is_judge ? " · 審判" : ""}
         </span>
       </span>
-      {onDragStart ? <span className="seal-hint">拖我</span> : null}
+      {onDragStart ? <span className="seal-hint">拖动移动</span> : null}
     </button>
   );
 }
@@ -195,7 +206,7 @@ export function EquipmentCard({
   return (
     <figure
       style={{ ["--tilt" as string]: `${tilt}deg` }}
-      {...tip(label)}
+      {...tip(cardTip(id))}
       className={`equip-card${droppable ? " is-droppable" : ""}${
         onDragStart ? " is-draggable" : ""
       }`}

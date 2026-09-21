@@ -6,6 +6,7 @@ import { buildDragSources, waitingText, PromptPanel } from "./actions.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { DragGhost, cancelDrag, dropTap, startDrag } from "./drag.tsx";
 import { Lobby } from "./lobby.tsx";
+import { cardName } from "./glossary.ts";
 import { TooltipLayer } from "./tooltip.tsx";
 import { table } from "./store.ts";
 import {
@@ -55,7 +56,7 @@ export function App() {
   const state = snap.state;
   const playing = room?.phase === "running" || room?.phase === "finished";
   const pend = snap.pending;
-  const mine = state && me ? buildDragSources(state, snap.legal, pend, me.player_id, snap.cards) : null;
+  const mine = state && me ? buildDragSources(state, snap.legal, pend, me.player_id) : null;
   const waiting = state && me ? waitingText(state, snap.legal, snap.waitingFor, me.player_id) : null;
   const placeChoices =
     pend?.kind === "choose_place" && pend.player === me?.player_id
@@ -81,7 +82,7 @@ export function App() {
             <span className="room-title">{room.name}</span>
             <code>{room.room_id}</code>
             <span className={`conn conn-${snap.status}`}>
-              {STATUS_LABEL[snap.status] ?? snap.status}
+              {STATUS_LABEL[snap.status] ?? "狀態不明"}
             </span>
             <button type="button" className="is-ghost" onClick={() => void table.leaveRoom()}>
               離席
@@ -109,7 +110,7 @@ export function App() {
           胜负已定：
           {state.result.winners.map((winner) => (
             <span key={winner.player} className={`winner camp-${winner.camp}`}>
-              {state.players.find((player) => player.id === winner.player)?.name ?? winner.player}
+              {state.players.find((player) => player.id === winner.player)?.name ?? "未知玩家"}
               （{campLabel(winner.camp)}）
             </span>
           ))}
@@ -163,7 +164,7 @@ export function App() {
                 onDropTap={dropTap}
                 equipmentPayloads={mine.equipment}
                 onDragStart={dragStart}
-                labelOf={(id) => snap.cards[id] ?? id}
+                labelOf={cardName}
                 sealPayload={mine.ownSeal}
                 pinned={pinned === player.id}
                 onHover={setHovered}
@@ -197,7 +198,7 @@ export function App() {
               me={me.player_id}
               equipmentPayloads={mine.equipment}
               onDragStart={dragStart}
-              labelOf={(id) => snap.cards[id] ?? id}
+              labelOf={cardName}
             />
             <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
 
@@ -252,7 +253,7 @@ export function App() {
               priv={snap.priv}
               me={me.player_id}
               targetId={hovered ?? pinned ?? me.player_id}
-              labelOf={(id) => snap.cards[id] ?? id}
+              labelOf={cardName}
             />
             <LogPanel log={snap.log} />
           </aside>

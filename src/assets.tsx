@@ -18,7 +18,7 @@ export function roleImage(id: string | null | undefined): string | null {
   return `/cards/${id}.webp`;
 }
 
-/** sceneImage 取某处场所的场景插画（由角色卡画像裁出，前端的 CSS 再做成墨绘）。 */
+/** sceneImage 取场地背景原图；场地卡负责等比裁切与渐隐遮罩。 */
 export function sceneImage(place: string | null | undefined): string | null {
   if (!place) return null;
   if (!/^[a-z_]+$/.test(place)) return null;

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { CardFace, artFallback, cardImage, tip } from "./assets.tsx";
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
-import { GLOSSARY } from "./glossary.ts";
+import { GLOSSARY, abilityName, abilityTip, roleAbilityTip } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { STEP_LABEL, campLabel } from "./types.ts";
@@ -30,13 +30,15 @@ export function Board({
   const byId = new Map(state.players.map((player) => [player.id, player]));
   const turnSlot = byId.get(state.turn.player)?.slot ?? -1;
 
-  // 布局说明：六处场所按「區域」成块——相邻关系就是同一區域里的另一张卡，所以一对必须挨着。
-  // 不规则感来自块内的错位与倾斜（流式布局内），不用绝对定位，避免卡片飞出棋盘压住别的元素。
+  // 六处场所按「區域」成块：虚线框就是规则中的相邻关系；三种框色只帮助辨组，
+  // 不参与规则。布局保持在正常文档流内，避免卡片越界遮挡。
   return (
     <div className="board">
       {state.board.ranges.map((pair, index) => (
         <section className={`area area-${index}`} key={`${pair[0]}-${pair[1]}`}>
-          <span className="area-name">{["其の一", "其の二", "其の三"][index] ?? ""}</span>
+          <span className="area-name" {...tip(GLOSSARY.adjacent)}>
+            {["相邻區域・壹", "相邻區域・貳", "相邻區域・參"][index] ?? "相邻區域"}
+          </span>
           {pair.map((slot) => {
             const place = state.board.places.find((entry) => entry.slot === slot);
             if (!place) return null;
@@ -75,10 +77,10 @@ export function TableStatus({
   const nameOf = (id: string): string =>
     room?.players.find((player) => player.player_id === id)?.name ??
     state.players.find((player) => player.id === id)?.name ??
-    id;
+    "未知玩家";
   return (
     <div className="table-status">
-      <div className="status-stamp">{STEP_LABEL[state.turn.step] ?? state.turn.step}</div>
+      <div className="status-stamp">{STEP_LABEL[state.turn.step] ?? "進行"}</div>
       <div className="status-lines">
         <span className="status-round">第 {state.round} 回合</span>
         <span className="status-turn">
@@ -131,7 +133,7 @@ export function DeckRow({
             onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
             {...(payload ? tip(payload.label) : {})}
           >
-            <span className="deck-name">{label[key] ?? key}</span>
+            <span className="deck-name">{label[key] ?? "卡組"}</span>
             <span className="deck-count">
               山 {deck.remaining} · 捨 {deck.discard_visible ? deck.discard : "伏"}
             </span>
@@ -283,7 +285,10 @@ export function PlayerInspector({
       {isMe && priv?.role_card ? (
         <RoleCardView role={priv.role_card} hidden={false} owner="自分" />
       ) : revealed && player.role ? (
-        <figure className={`role-card has-face camp-${player.role.camp}`} {...tip(GLOSSARY.reveal)}>
+        <figure
+          className={`role-card has-face camp-${player.role.camp}`}
+          {...tip(`${GLOSSARY.reveal}\n${roleAbilityTip(player.role.id)}`)}
+        >
           <CardFace id={player.role.id} alt={`${player.role.name} 的角色卡`} />
           <figcaption>
             <span className="camp-tag">{campLabel(player.role.camp)}</span>
@@ -319,8 +324,12 @@ export function PlayerInspector({
       {isMe && priv?.abilities && priv.abilities.length > 0 && (
         <ul className="ability-list">
           {priv.abilities.map((ability) => (
-            <li className={ability.used ? "is-used" : ability.usable ? "is-usable" : ""} key={ability.id}>
-              {ability.id.replaceAll("_", " ")}
+            <li
+              className={ability.used ? "is-used" : ability.usable ? "is-usable" : ""}
+              key={ability.id}
+              {...tip(abilityTip(ability.id))}
+            >
+              {abilityName(ability.id)}
               <span className="ability-state">
                 {ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
               </span>
@@ -398,8 +407,12 @@ export function PlayZone({
             審判 {mine.is_judge ? "有" : "无"}
           </li>
           {(priv?.abilities ?? []).map((ability) => (
-            <li className={ability.used ? "" : "is-on"} key={ability.id}>
-              {ability.id.replaceAll("_", " ")}・{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
+            <li
+              className={ability.used ? "" : "is-on"}
+              key={ability.id}
+              {...tip(abilityTip(ability.id))}
+            >
+              {abilityName(ability.id)}・{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
             </li>
           ))}
           {memory.length === 0 && <li className="is-on">未受命莲寺卡</li>}

@@ -101,23 +101,51 @@ ruby rt {
   letter-spacing: 0.16em;
 }
 
+.app {
+  min-height: 100dvh;
+}
+
+@media (min-width: 1241px) {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .masthead,
+  .banner,
+  .toast {
+    flex: none;
+  }
+
+  .lobby,
+  .gate {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 /* ── 顶部 ─────────────────────────────────────────────────────────────── */
 
 .masthead {
   display: flex;
-  align-items: baseline;
-  gap: 18px;
-  flex-wrap: wrap;
-  padding: 14px 22px 12px;
+  align-items: center;
+  gap: 12px;
+  min-height: 51px;
+  padding: 7px 14px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(20, 24, 31, 0.96), rgba(11, 13, 17, 0.86));
 }
 
 .brand {
+  flex: none;
   margin: 0;
-  font-size: 27px;
+  font-size: 22px;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  line-height: 1.35;
+  letter-spacing: 0.18em;
 }
 
 .masthead-room,
@@ -183,15 +211,25 @@ ruby rt {
 
 .table-layout {
   display: grid;
-  grid-template-columns: 262px minmax(0, 1fr) 330px;
-  gap: 18px;
-  padding: 18px 22px 40px;
-  align-items: start;
+  grid-template-columns: 160px minmax(0, 1fr) 210px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px 12px;
+  align-items: stretch;
+  overflow: hidden;
 }
 
 @media (max-width: 1240px) {
+  .masthead {
+    flex-wrap: wrap;
+  }
+
   .table-layout {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    padding: 12px 16px 28px;
+    overflow: visible;
   }
 }
 
@@ -215,16 +253,28 @@ ruby rt {
 .rail {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  min-height: 0;
+}
+
+.rail-players {
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.rail-info {
+  display: grid;
+  grid-template-rows: minmax(0, 1.9fr) minmax(130px, 1fr);
+  overflow: hidden;
 }
 
 /* ── 座席 ─────────────────────────────────────────────────────────────── */
 
 .player-panel {
   position: relative;
-  padding: 10px 12px;
+  padding: 7px 9px;
   border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 6px;
+  border-radius: 4px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
   color: #1c1a16;
   box-shadow: var(--shadow);
@@ -367,14 +417,19 @@ ruby rt {
 .center {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .table-status {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 10px 14px;
+  gap: 12px;
+  flex: none;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 2px;
   background: rgba(20, 24, 31, 0.7);
@@ -383,13 +438,13 @@ ruby rt {
 .status-stamp {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   border: 1px solid rgba(0, 0, 0, 0.4);
   border-radius: 2px;
   background: linear-gradient(180deg, #b83326, #7f2318);
   color: #fdf6ec;
-  font-size: 17px;
+  font-size: 15px;
   letter-spacing: 0.06em;
 }
 
@@ -416,7 +471,8 @@ ruby rt {
 }
 
 .clock-num {
-  font-size: 30px;
+  font-size: 24px;
+  line-height: 1;
   letter-spacing: 0.02em;
 }
 
@@ -443,22 +499,264 @@ ruby rt {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  flex: none;
   min-width: 0;
 }
 
-/* 三角形构图：上一对居中，下两对分列左右 */
+/* 三组相邻区域横向排成一排；每个虚线框内的两张卡互为相邻。 */
+.area {
+  --area-accent: #b8796f;
+  --area-fill: rgba(111, 48, 43, 0.14);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-self: stretch;
+  width: min(100%, 340px);
+  gap: 6px;
+  padding: 24px 7px 7px;
+  min-width: 0;
+  border: 1px dashed color-mix(in srgb, var(--area-accent) 78%, transparent);
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg, var(--area-fill), transparent 72%),
+    rgba(12, 15, 20, 0.46);
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--area-accent) 8%, transparent);
+}
+
 .area-0 {
-  grid-column: 2 / 4;
+  --area-accent: #c98579;
+  --area-fill: rgba(131, 54, 48, 0.2);
 }
 
 .area-1 {
-  grid-column: 1 / 3;
+  --area-accent: #7898b4;
+  --area-fill: rgba(47, 80, 105, 0.24);
 }
 
 .area-2 {
-  grid-column: 3 / 5;
+  --area-accent: #86a477;
+  --area-fill: rgba(70, 101, 65, 0.22);
+}
+
+.area .place-card:nth-child(2) {
+  transform: translateY(-2px) rotate(-0.35deg);
+}
+
+.area .place-card:nth-child(3) {
+  transform: translateY(2px) rotate(0.35deg);
+}
+
+.area-name {
+  position: absolute;
+  top: 3px;
+  left: 9px;
+  color: var(--area-accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+/* 场地卡：固定竖版比例；原图做背景，规则信息作为独立 UI 覆盖。 */
+.place-card {
+  --place-accent: #9c2e24;
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(20, 18, 14, 0.72);
+  border-top: 3px solid var(--place-accent);
+  border-radius: 3px;
+  background: linear-gradient(155deg, #f7f0e5, #d6c8ae);
+  color: #1d1914;
+  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.34);
+}
+
+.place-hakurei,
+.place-eientei {
+  --place-accent: #a83a31;
+}
+
+.place-moriya,
+.place-magic_forest {
+  --place-accent: #506f4e;
+}
+
+.place-kleinji,
+.place-human_village {
+  --place-accent: #425f7b;
+}
+
+.place-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(247, 240, 229, 0.96) 0%, rgba(247, 240, 229, 0.5) 46%, transparent 76%),
+    linear-gradient(0deg, rgba(35, 29, 22, 0.18), transparent 44%);
+  pointer-events: none;
+}
+
+.place-card.is-current {
+  box-shadow: 0 0 0 2px var(--kin), 0 7px 16px rgba(0, 0, 0, 0.42);
+}
+
+.place-head {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 3px;
+}
+
+.place-index {
+  grid-column: 1 / -1;
+  color: var(--place-accent);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+}
+
+.place-title {
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(12px, 1.1vw, 15px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.04em;
+}
+
+.place-title ruby {
+  white-space: nowrap;
+}
+
+.place-title ruby rt {
+  color: #6c5e4d;
+  font-size: 0.42em;
+}
+
+.place-dice {
+  display: flex;
+  gap: 2px;
+}
+
+.die {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 1px solid rgba(28, 23, 18, 0.72);
+  border-radius: 2px;
+  background: rgba(248, 242, 232, 0.9);
+  color: #281f18;
+  font: 700 11px/1 ui-monospace, monospace;
+  box-shadow: 1px 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.place-action {
+  position: absolute;
+  z-index: 2;
+  left: 6px;
+  right: 6px;
+  bottom: 31px;
+  min-height: 45px;
+  padding: 4px 5px 4px 7px;
+  border-left: 3px solid var(--place-accent);
+  background: rgba(247, 240, 229, 0.91);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(2px);
+}
+
+.place-action-label {
+  display: block;
+  color: var(--place-accent);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.16em;
+}
+
+.place-action p {
+  margin: 2px 0 0;
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.place-occupants {
+  position: absolute;
+  z-index: 2;
+  right: 6px;
+  bottom: 5px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 8px;
+}
+
+.occupant-label {
+  flex: none;
+  color: var(--place-accent);
+  font-weight: 700;
+}
+
+.occupants {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.occupants li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 1px 3px;
+  border: 1px solid rgba(39, 31, 24, 0.3);
+  border-radius: 2px;
+  background: rgba(247, 240, 229, 0.88);
+}
+
+.occupants li.is-empty {
+  color: #766b5d;
+}
+
+.seal-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  background: var(--place-accent);
+  color: #fff8ed;
+  font-size: 8px;
+}
+
+.occupant-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.occupant-hp {
+  flex: none;
+  color: #7e261f;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 900px) {
@@ -470,42 +768,8 @@ ruby rt {
   .area-1,
   .area-2 {
     grid-column: auto;
+    width: min(100%, 320px);
   }
-}
-
-.area {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 8px 8px 10px;
-  min-width: 0;
-}
-
-/* 三块各自错开一点：错位、倾斜都留在流式布局内，不会压到别的元素 */
-.area .place-card:nth-child(2) {
-  transform: translateY(-9px) rotate(-1.4deg);
-}
-
-.area .place-card:nth-child(3) {
-  transform: translateY(9px) rotate(1.4deg);
-}
-
-.area-1 {
-  transform: rotate(-0.5deg);
-}
-
-.area-2 {
-  transform: rotate(0.5deg);
-}
-
-.area-name {
-  position: absolute;
-  top: 6px;
-  right: 10px;
-  color: var(--kin);
-  font-size: 11px;
-  letter-spacing: 0.3em;
 }
 
 /* ── 行动栏与询问 ─────────────────────────────────────────────────────── */
@@ -515,8 +779,9 @@ ruby rt {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: 6px;
+  flex: none;
+  padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 2px;
   background: rgba(20, 24, 31, 0.82);
@@ -601,7 +866,7 @@ ruby rt {
 .private-panel,
 .log-panel,
 .lobby-block {
-  padding: 12px 14px;
+  padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: 2px;
   background: rgba(20, 24, 31, 0.7);
@@ -637,6 +902,12 @@ ruby rt {
   border: 1px solid rgba(0, 0, 0, 0.55);
   background: #10141b;
   overflow: hidden;
+}
+
+.rail-info .role-card.has-face .card-face {
+  max-height: 236px;
+  object-fit: cover;
+  object-position: center 12%;
 }
 
 .role-card figcaption {
@@ -746,12 +1017,13 @@ ruby rt {
 }
 
 .log-list {
+  flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  list-style: none;
-  max-height: 46vh;
   overflow-y: auto;
-  font-size: 13px;
+  list-style: none;
+  font-size: 12px;
 }
 
 .log-list li {
@@ -785,6 +1057,60 @@ ruby rt {
   font-size: 12px;
 }
 
+.log-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.decks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  flex: none;
+}
+
+.deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  background: rgba(20, 24, 31, 0.72);
+}
+
+.deck-hakurei {
+  border-left-color: var(--shu);
+}
+
+.deck-moriya {
+  border-left-color: var(--matcha);
+}
+
+.deck-kleinji {
+  border-left-color: var(--ai);
+}
+
+.deck-name {
+  color: var(--text);
+  letter-spacing: 0.14em;
+}
+
+.deck-count {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck.is-draggable {
+  cursor: grab;
+}
 .equip-row {
   display: flex;
   flex-wrap: wrap;
@@ -1068,6 +1394,7 @@ select:focus {
   font-size: 12px;
   line-height: 1.55;
   letter-spacing: 0.02em;
+  white-space: pre-line;
   box-shadow: var(--shadow);
   pointer-events: none;
 }
@@ -1087,10 +1414,15 @@ select:focus {
 
 .inspector,
 .play-zone {
-  padding: 12px 14px;
+  min-height: 0;
+  padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   background: rgba(20, 24, 31, 0.7);
+}
+
+.inspector {
+  overflow-y: auto;
 }
 
 .inspector-facts {
@@ -1128,7 +1460,12 @@ select:focus {
 .play-zone {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 8px;
+  flex: none;
+}
+
+.play-zone .section-sub {
+  margin: 0 0 4px;
 }
 
 @media (max-width: 900px) {
@@ -1143,9 +1480,10 @@ select:focus {
 
 .hand-fan {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 5px;
   align-items: flex-start;
+  overflow-x: auto;
 }
 
 .hand-fan .equip-card {
@@ -1192,27 +1530,45 @@ select:focus {
   color: var(--text);
 }
 
-/* ── 场地卡：角色当背景层（贴右下、淡到不碍读字） ─────────────────────── */
-
-/* 插画当背景：柔边淡出，避免硬边和噪点 */
+/* 场地背景：指定原图等比裁切，仅向左侧文字区渐隐；不抠像、不做椭圆阴影。 */
 .place-scene {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  height: 74%;
+  inset: 0;
   z-index: 0;
-  opacity: 0.52;
+  opacity: 0.68;
   pointer-events: none;
-}
-
-.place-card > :not(.place-scene) {
-  position: relative;
-  z-index: 1;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.32) 24%, #000 58%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.32) 24%, #000 58%);
 }
 
 .place-scene img {
+  display: block;
+  width: 100%;
   height: 100%;
-  width: auto;
-  object-fit: contain;
-  object-position: right bottom;
+  object-fit: cover;
+  object-position: center;
+}
+
+.place-hakurei .place-scene img {
+  object-position: 54% center;
+}
+
+.place-moriya .place-scene img {
+  object-position: 48% center;
+}
+
+.place-kleinji .place-scene img {
+  object-position: 58% center;
+}
+
+.place-human_village .place-scene img {
+  object-position: 52% center;
+}
+
+.place-eientei .place-scene img {
+  object-position: 55% center;
+}
+
+.place-magic_forest .place-scene img {
+  object-position: 50% center;
 }

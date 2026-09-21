@@ -252,25 +252,20 @@ export type ServerMessage =
 
 export interface PlaceStyle {
   kana: string;
-  art: number;
 }
 
-/** 六张场所卡的展示信息：假名（ルビ）与装饰画编号。 */
+/** 六张场所卡的展示信息：只保留读音；人物抠像由 scene_<place>.webp 提供。 */
 export const PLACE_STYLE: Record<string, PlaceStyle> = {
-  hakurei: { kana: "はくれいじんじゃ", art: 0 },
-  moriya: { kana: "もりやじんじゃ", art: 1 },
-  kleinji: { kana: "みょうれんじ", art: 4 },
-  human_village: { kana: "にんげんむら", art: 2 },
-  eientei: { kana: "えいえんてい", art: 3 },
-  magic_forest: { kana: "まほうのもり", art: 5 },
+  hakurei: { kana: "はくれいじんじゃ" },
+  moriya: { kana: "もりやじんじゃ" },
+  kleinji: { kana: "みょうれんじ" },
+  human_village: { kana: "にんげんむら" },
+  eientei: { kana: "えいえんてい" },
+  magic_forest: { kana: "まほうのもり" },
 };
 
-/** 三大区域的名字（只用于画框，不参与规则；分组本身来自 state.board.ranges）。 */
-export const AREA_LABEL = ["其の一", "其の二", "其の三"];
 
-export const AREA_KANA = ["そのいち", "そのに", "そのさん"];
-
-/** 步骤名：盘面中央的“印章”。 */
+/** 步骤名：盘面中央的“印章”；未知值也不直接暴露协议英文。 */
 export const STEP_LABEL: Record<string, string> = {
   move: "移動",
   area: "場所",

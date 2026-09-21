@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { tip } from "./assets.tsx";
+import { MODE_LABEL } from "./glossary.ts";
 import { api } from "./api.ts";
 import { table } from "./store.ts";
 import type { Room, Session } from "./types.ts";
@@ -89,10 +90,10 @@ function RoomBrowser({ me }: { me: Session }) {
           <label>
             难度
             <select value={mode} onChange={(event) => setMode(event.target.value)}>
-              <option value="normal">Normal</option>
-              <option value="hard">Hard</option>
-              <option value="lunatic">Lunatic</option>
-              <option value="basic">Basic（无能力）</option>
+              <option value="normal">通常</option>
+              <option value="hard">困難</option>
+              <option value="lunatic">極難</option>
+              <option value="basic">基礎（特殊能力なし）</option>
             </select>
           </label>
           <label>
@@ -150,7 +151,8 @@ function RoomBrowser({ me }: { me: Session }) {
             <li key={entry.room_id}>
               <span className="room-name">{entry.name}</span>
               <span className="room-meta">
-                {entry.players.length}/{entry.max_players} 人 · {entry.ruleset.mode}
+                {entry.players.length}/{entry.max_players} 人 ·{" "}
+                {MODE_LABEL[entry.ruleset.mode] ?? "規則不明"}
                 {entry.ruleset.abilities ? " · 能力" : ""}
               </span>
               <code>{entry.room_id}</code>
@@ -177,7 +179,7 @@ function WaitingRoom({ room, me }: { room: Room; me: Session }) {
         <p className="room-head">
           {room.name} <code>{room.room_id}</code>
           <span className="room-meta">
-            {room.ruleset.mode}
+            {MODE_LABEL[room.ruleset.mode] ?? "規則不明"}
             {room.ruleset.abilities ? " · 能力" : ""} · {room.players.length}/{room.max_players}
           </span>
         </p>

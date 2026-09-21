@@ -4,6 +4,7 @@
 // 前端只负责把每条 action 变成可点/可拖的入口，并原样回发。空列表＝只能等待。
 
 import { cardImage, tip } from "./assets.tsx";
+import { PROMPT_LABEL, abilityName, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import type { LegalAction, Pending, State } from "./types.ts";
@@ -45,7 +46,7 @@ const PLACE_LABEL: Record<string, string> = {
 };
 
 function areaLabel(action: LegalAction): string {
-  const place = PLACE_LABEL[action.place ?? ""] ?? action.place ?? "场所";
+  const place = PLACE_LABEL[action.place ?? ""] ?? "场所";
   switch (action.place) {
     case "hakurei":
       return "抽博麗卡";
@@ -54,7 +55,7 @@ function areaLabel(action: LegalAction): string {
     case "kleinji":
       return "抽命蓮寺卡";
     case "human_village":
-      return `自选卡组：${DECK_LABEL[action.deck ?? ""] ?? action.deck ?? "?"}`;
+      return `自选卡组：${DECK_LABEL[action.deck ?? ""] ?? "卡組"}`;
     case "eientei":
       return action.mode === "heal" ? "永远亭：回复 1" : "永远亭：伤害 2";
     case "magic_forest":
@@ -70,11 +71,10 @@ export function buildDragSources(
   legal: LegalAction[],
   pending: Pending | null,
   me: string,
-  cards: Record<string, string>,
 ): DragSources {
   const nameOf = (id: string): string =>
-    state.players.find((player) => player.id === id)?.name ?? id;
-  const label = (id: string): string => cards[id] ?? id;
+    state.players.find((player) => player.id === id)?.name ?? "未知玩家";
+  const label = (id: string): string => cardName(id);
   const buttons: ActionButton[] = [];
   const chips: DragSource[] = [];
   const equipment = new Map<string, DropPayload>();
@@ -147,15 +147,16 @@ export function buildDragSources(
       }
       case "ability": {
         const target = action.params?.["target"];
+        const name = abilityName(action.ability ?? "");
         if (target) {
           const payload: DropPayload = {
-            label: `能力 → ${nameOf(target)}`,
+            label: `${name} → ${nameOf(target)}`,
             image: null,
             actions: new Map([[playerDropId(target), action]]),
           };
           chips.push({ label: payload.label, image: null, payload });
         } else {
-          buttons.push({ label: `能力：${action.ability ?? ""}`, action, kind: "normal" });
+          buttons.push({ label: `能力：${name}`, action, kind: "normal" });
         }
         break;
       }
@@ -171,7 +172,7 @@ export function buildDragSources(
         break;
       default:
         if (action.type !== "respond") {
-          buttons.push({ label: action.type, action, kind: "normal" });
+          buttons.push({ label: "可用操作", action, kind: "normal" });
         }
         break;
     }
@@ -220,7 +221,7 @@ export function waitingText(
 ): string | null {
   if (legal.length > 0) return null;
   if (waitingFor && waitingFor !== me) {
-    const name = state.players.find((player) => player.id === waitingFor)?.name ?? waitingFor;
+    const name = state.players.find((player) => player.id === waitingFor)?.name ?? "未知玩家";
     return `等待 ${name} 处理询问…`;
   }
   const turnName = state.players.find((player) => player.id === state.turn.player)?.name ?? "";
@@ -242,7 +243,7 @@ export function PromptPanel({
   return (
     <div className="prompt-panel">
       <header className="prompt-head">
-        <span className="prompt-kind">{pending.kind}</span>
+        <span className="prompt-kind">{PROMPT_LABEL[pending.kind] ?? "待处理选择"}</span>
         <p className="prompt-text">{pending.text}</p>
       </header>
       {card && (

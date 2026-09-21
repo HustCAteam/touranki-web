@@ -1,7 +1,8 @@
 // 事件流水的文案化：把服务端下发的事件转成一行中文。
 //
-// 注意事项：只使用事件里公开的字段；名字查不到时退化成 id，不隐藏信息也不猜信息。
+// 注意事项：只使用事件里公开的字段；名字查不到时显示中文兜底，不把协议 id 暴露给玩家。
 
+import { CARD_COPY, MODE_LABEL } from "./glossary.ts";
 import type { GameEvent, Room, State } from "./types.ts";
 
 export interface TextContext {
@@ -29,20 +30,22 @@ function seatName(ctx: TextContext, id: string): string {
   const fromState = ctx.state?.players.find((player) => player.id === id);
   if (fromState) return fromState.name;
   const fromRoom = ctx.room?.players.find((player) => player.player_id === id);
-  return fromRoom?.name ?? id;
+  return fromRoom?.name ?? "未知玩家";
 }
 
 function placeName(ctx: TextContext, slot: number): string {
   const place = ctx.state?.board.places.find((entry) => entry.slot === slot);
-  return place ? place.name : `#${slot}`;
+  return place ? place.name : "未知场所";
 }
 
 function cardLabel(ctx: TextContext, data: Record<string, unknown>): string {
   const brief = asRecord(data["card"]);
   const id = textOf(brief, "id") || textOf(data, "card_id");
   if (!id) return "？";
-  const text = textOf(brief, "text") || ctx.cards[id];
-  return text ? `${text}` : id;
+  const observed = textOf(brief, "text") || ctx.cards[id];
+  const copy = CARD_COPY[id];
+  if (copy && observed) return `${copy.name}：${observed}`;
+  return copy?.name ?? observed ?? "未识别卡牌";
 }
 
 /** CAUSE_LABEL 是事件里 damage/heal 的 cause 取值。 */
@@ -64,7 +67,9 @@ export function eventText(event: GameEvent, ctx: TextContext): string {
     case "game_created": {
       const mode = textOf(data, "mode");
       const seed = intOf(data, "seed");
-      return `对局建立${mode ? `（${mode}）` : ""}${seed ? `，种子 ${seed}` : ""}`;
+      return `对局建立${mode ? `（${MODE_LABEL[mode] ?? "規則不明"}）` : ""}${
+        seed ? `，种子 ${seed}` : ""
+      }`;
     }
     case "game_started":
       return "对局开始：各就各位";
@@ -103,7 +108,7 @@ export function eventText(event: GameEvent, ctx: TextContext): string {
     case "klein_resolved":
       return `${who} ${
         textOf(data, "direction") === "obey" ? "遵从指示" : "宣言「什么都不会发生」"
-      }（${textOf(data, "card_id")}）`;
+      }（${cardLabel(ctx, data)}）`;
     case "damage": {
       const cause = CAUSE_LABEL[textOf(data, "cause")] ?? "未知";
       const from = textOf(data, "by");
@@ -138,6 +143,6 @@ export function eventText(event: GameEvent, ctx: TextContext): string {
       return `对局结束：${names || "无人胜出"}`;
     }
     default:
-      return `【${event.type}】`;
+      return "记录了一项未识别事件";
   }
 }
