@@ -15,6 +15,17 @@ import type { DeckState, PlayerState, Private, RoleCard, Room, State } from "./t
 
 type DragStart = (event: React.PointerEvent, payload: DropPayload) => void;
 
+/** SLOT_LAYOUT 是六处场所在棋盘上的散落位置（百分比 + 倾斜 + 缩放）。
+ *  注意事项：配对必须挨着——相邻关系就是同一區域里的另一张卡，所以三对各自占一侧。 */
+const SLOT_LAYOUT: Record<number, { x: number; y: number; tilt: number; scale: number }> = {
+  0: { x: 22, y: 20, tilt: -3.2, scale: 1.02 }, // 守矢神社 ┐ 一對
+  5: { x: 9, y: 62, tilt: 2.4, scale: 0.94 }, //  人类村落 ┘
+  1: { x: 74, y: 16, tilt: 3.4, scale: 0.96 }, // 永远亭   ┐ 一對
+  4: { x: 90, y: 58, tilt: -2.6, scale: 1.04 }, // 博丽神社 ┘
+  2: { x: 30, y: 88, tilt: 2.2, scale: 0.98 }, // 魔法之森 ┐ 一對
+  3: { x: 68, y: 92, tilt: -2.8, scale: 1.0 }, // 命莲寺   ┘
+};
+
 export function Board({
   state,
   onPickSlot,
@@ -29,37 +40,56 @@ export function Board({
   const drag = useDrag();
   const byId = new Map(state.players.map((player) => [player.id, player]));
   const turnSlot = byId.get(state.turn.player)?.slot ?? -1;
+  const layout = (slot: number): { x: number; y: number; tilt: number; scale: number } =>
+    SLOT_LAYOUT[slot] ?? { x: 50, y: 50, tilt: 0, scale: 1 };
+
   return (
     <div className="board">
-      {state.board.ranges.map((pair, index) => (
-        <section className="area" key={`${pair[0]}-${pair[1]}`}>
-          <header className="area-head">
-            <span className="area-name">{["其の一", "其の二", "其の三"][index] ?? ""}</span>
-          </header>
-          <div className="area-body">
-            {pair.map((slot) => {
-              const place = state.board.places.find((entry) => entry.slot === slot);
-              if (!place) return null;
-              const occupants = place.players
-                .map((id) => byId.get(id))
-                .filter((player): player is PlayerState => player !== undefined);
-              const dropId = placeDropId(slot);
-              return (
-                <PlaceCard
-                  key={slot}
-                  place={place}
-                  occupants={occupants}
-                  current={turnSlot === slot}
-                  droppable={drag?.payload.actions.has(dropId) ?? false}
-                  onDropTap={() => onDropTap(dropId)}
-                  pickable={pickSlots?.includes(slot) ?? false}
-                  onPick={onPickSlot ? () => onPickSlot(slot) : undefined}
-                />
-              );
-            })}
+      <svg className="area-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {state.board.ranges.map(([a, b]) => {
+          const from = layout(a);
+          const to = layout(b);
+          return (
+            <line
+              key={`${a}-${b}`}
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              vectorEffect="non-scaling-stroke"
+            />
+          );
+        })}
+      </svg>
+      {state.board.places.map((place) => {
+        const spot = layout(place.slot);
+        const occupants = place.players
+          .map((id) => byId.get(id))
+          .filter((player): player is PlayerState => player !== undefined);
+        const dropId = placeDropId(place.slot);
+        return (
+          <div
+            className="place-spot"
+            key={place.slot}
+            style={{
+              left: `${spot.x}%`,
+              top: `${spot.y}%`,
+              ["--tilt" as string]: `${spot.tilt}deg`,
+              ["--scale" as string]: `${spot.scale}`,
+            }}
+          >
+            <PlaceCard
+              place={place}
+              occupants={occupants}
+              current={turnSlot === place.slot}
+              droppable={drag?.payload.actions.has(dropId) ?? false}
+              onDropTap={() => onDropTap(dropId)}
+              pickable={pickSlots?.includes(place.slot) ?? false}
+              onPick={onPickSlot ? () => onPickSlot(place.slot) : undefined}
+            />
           </div>
-        </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

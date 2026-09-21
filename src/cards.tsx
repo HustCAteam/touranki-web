@@ -35,7 +35,6 @@ export function PlaceCard({
   const style = PLACE_STYLE[place.place] ?? { kana: "", art: 0 };
   return (
     <article
-      style={{ ["--tilt" as string]: `${((place.slot % 3) - 1) * 1.1}deg` }}
       {...tip(`${place.name}｜${GLOSSARY.dice} 场所行动：${PLACE_EFFECT[place.place] ?? "—"}`)}
       className={[
         "place-card",
