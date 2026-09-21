@@ -11,8 +11,9 @@ import {
   Board,
   DeckRow,
   LogPanel,
+  PlayZone,
+  PlayerInspector,
   PlayerPanel,
-  PrivatePanel,
   TableStatus,
 } from "./table.tsx";
 import { campLabel } from "./types.ts";
@@ -33,6 +34,8 @@ const KIND_CLASS: Record<string, string> = {
 export function App() {
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [name, setName] = useState("");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
 
   useEffect(() => {
     if (table.getSnapshot().me) table.connect();
@@ -149,7 +152,7 @@ export function App() {
       {me && playing && state && mine && (
         <main className="table-layout">
           <aside className="rail rail-players">
-            <h2 className="section-title">座席</h2>
+            <h2 className="section-title">座席<span className="section-sub-inline">悬停查看</span></h2>
             {state.players.map((player) => (
               <PlayerPanel
                 key={player.id}
@@ -161,6 +164,11 @@ export function App() {
                 onDragStart={dragStart}
                 labelOf={(id) => snap.cards[id] ?? id}
                 sealPayload={mine.ownSeal}
+                pinned={pinned === player.id}
+                onHover={setHovered}
+                onPick={() =>
+                  setPinned((current) => (current === player.id ? null : player.id))
+                }
               />
             ))}
           </aside>
@@ -181,6 +189,14 @@ export function App() {
                   : undefined
               }
               onDropTap={dropTap}
+            />
+            <PlayZone
+              state={state}
+              priv={snap.priv}
+              me={me.player_id}
+              equipmentPayloads={mine.equipment}
+              onDragStart={dragStart}
+              labelOf={(id) => snap.cards[id] ?? id}
             />
             <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
 
@@ -230,7 +246,13 @@ export function App() {
           </section>
 
           <aside className="rail rail-info">
-            <PrivatePanel priv={snap.priv} labelOf={(id) => snap.cards[id] ?? id} />
+            <PlayerInspector
+              state={state}
+              priv={snap.priv}
+              me={me.player_id}
+              targetId={hovered ?? pinned ?? me.player_id}
+              labelOf={(id) => snap.cards[id] ?? id}
+            />
             <LogPanel log={snap.log} />
           </aside>
         </main>

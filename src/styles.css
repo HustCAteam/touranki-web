@@ -52,7 +52,7 @@ button {
   cursor: pointer;
   padding: 7px 14px;
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: 999px;
   background: linear-gradient(180deg, #1d2330, #12161d);
   letter-spacing: 0.08em;
   transition: border-color 0.15s, transform 0.06s, background 0.15s;
@@ -224,10 +224,19 @@ ruby rt {
   position: relative;
   padding: 10px 12px;
   border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 2px;
+  border-radius: 26px 12px 24px 14px;
+  transform: rotate(-0.35deg);
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
   color: #1c1a16;
   box-shadow: var(--shadow);
+}
+
+.player-panel:nth-child(even) {
+  transform: rotate(0.45deg);
+}
+
+.player-panel.is-pinned {
+  box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.75), var(--shadow);
 }
 
 .player-panel.is-turn {
@@ -363,7 +372,7 @@ ruby rt {
 .center {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .table-status {
@@ -440,21 +449,23 @@ ruby rt {
 .board {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .area {
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  padding: 10px 12px 12px;
-  background: rgba(255, 255, 255, 0.015);
+  padding: 0 2px 4px;
+  background: none;
+}
+
+.area + .area {
+  margin-top: 2px;
 }
 
 .area-head {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .area-name {
@@ -472,14 +483,15 @@ ruby rt {
 
 .place-card {
   position: relative;
+  transform: rotate(var(--tilt, 0deg));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 4px 12px;
-  min-height: 132px;
+  min-height: 150px;
   padding: 10px 12px;
   border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 2px;
+  border-radius: 30px 12px 34px 14px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
   color: #1c1a16;
   box-shadow: var(--shadow);
@@ -499,17 +511,20 @@ ruby rt {
   box-shadow: 0 0 0 2px rgba(187, 58, 43, 0.55), var(--shadow);
 }
 
-.place-art {
+.place-scene {
   grid-column: 1 / -1;
-  height: 44px;
+  height: 88px;
   overflow: hidden;
-  color: #7a6f5c;
-  opacity: 0.55;
+  border-radius: 20px 8px 24px 10px;
 }
 
-.place-art svg {
+.place-scene img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.08);
+  mix-blend-mode: multiply;
+  opacity: 0.5;
 }
 
 .place-head {
@@ -600,9 +615,10 @@ ruby rt {
 
 .deck {
   flex: 1;
-  padding: 7px 10px;
+  padding: 7px 12px;
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: 20px 8px 22px 10px;
+  transform: rotate(-0.5deg);
   background: rgba(20, 24, 31, 0.7);
 }
 
@@ -725,7 +741,7 @@ ruby rt {
   padding: 10px 12px;
   border: 1px solid rgba(0, 0, 0, 0.5);
   border-left-width: 5px;
-  border-radius: 2px;
+  border-radius: 16px 6px 18px 8px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
   color: #1c1a16;
 }
@@ -908,8 +924,9 @@ ruby rt {
 .equip-card {
   width: 104px;
   margin: 0;
+  transform: rotate(var(--tilt, 0deg));
   border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 3px;
+  border-radius: 14px 5px 16px 7px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
   color: #2b2620;
   box-shadow: var(--shadow);
@@ -1162,4 +1179,147 @@ select:focus {
 
 .drag-ghost.is-armed {
   animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* ── 悬停解释 ─────────────────────────────────────────────────────────── */
+
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  z-index: 60;
+  width: max-content;
+  max-width: min(24em, 70vw);
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(9, 11, 16, 0.97);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+/* ── 查看面板与出牌区 ─────────────────────────────────────────────────── */
+
+.section-sub-inline {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+}
+
+.inspector,
+.play-zone {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px 10px 24px 12px;
+  background: rgba(20, 24, 31, 0.7);
+}
+
+.inspector-facts {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.inspector-facts > div {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px dotted rgba(201, 162, 39, 0.2);
+}
+
+.inspector-facts dt {
+  flex: none;
+  width: 44px;
+  color: var(--kin);
+}
+
+.inspector-facts dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--shu);
+  border-radius: 999px;
+  color: var(--shu);
+  font-size: 11px;
+}
+
+.play-zone {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .play-zone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.zone {
+  min-width: 0;
+}
+
+.hand-fan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.hand-fan .equip-card {
+  width: 74px;
+}
+
+.hand-fan .equip-card figcaption {
+  font-size: 10px;
+}
+
+.klein-mini {
+  width: 58px;
+  margin: 0;
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.klein-mini img {
+  display: block;
+  width: 100%;
+  border-radius: 10px 4px 12px 5px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+
+.klein-mini figcaption {
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.status-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.status-list li {
+  padding: 3px 0;
+  border-bottom: 1px dotted rgba(201, 162, 39, 0.16);
+}
+
+.status-list li.is-on {
+  color: var(--text);
 }

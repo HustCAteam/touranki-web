@@ -5,7 +5,9 @@
 
 import { useEffect, useState } from "react";
 
+import { CardFace, cardImage, tip } from "./assets.tsx";
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
+import { GLOSSARY } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { STEP_LABEL, campLabel } from "./types.ts";
@@ -150,6 +152,9 @@ export function PlayerPanel({
   onDragStart,
   labelOf,
   sealPayload,
+  onHover,
+  onPick,
+  pinned,
 }: {
   player: PlayerState;
   isTurn: boolean;
@@ -159,6 +164,9 @@ export function PlayerPanel({
   onDragStart: DragStart;
   labelOf: (id: string) => string;
   sealPayload: DropPayload | null;
+  onHover: (playerId: string | null) => void;
+  onPick: () => void;
+  pinned: boolean;
 }) {
   const drag = useDrag();
   const dropId = playerDropId(player.id);
@@ -169,10 +177,15 @@ export function PlayerPanel({
         "player-panel",
         isTurn ? "is-turn" : "",
         isMe ? "is-me" : "",
+        pinned ? "is-pinned" : "",
         player.alive ? "" : "is-fallen",
       ]
         .filter(Boolean)
         .join(" ")}
+      onMouseEnter={() => onHover(player.id)}
+      onMouseLeave={() => onHover(null)}
+      onClick={onPick}
+      title="悬停查看 / 点击固定"
     >
       <PlayerSeal
         player={player}
@@ -215,52 +228,6 @@ export function PlayerPanel({
   );
 }
 
-export function PrivatePanel({
-  priv,
-  labelOf,
-}: {
-  priv: Private | null;
-  labelOf: (id: string) => string;
-}) {
-  const role: RoleCard | null = priv?.role_card ?? null;
-  return (
-    <section className="private-panel">
-      <h2 className="section-title">御身</h2>
-      <RoleCardView role={role} hidden={role === null} owner="自分" />
-      {priv?.abilities && priv.abilities.length > 0 && (
-        <ul className="ability-list">
-          {priv.abilities.map((ability) => (
-            <li
-              className={ability.used ? "is-used" : ability.usable ? "is-usable" : ""}
-              key={ability.id}
-            >
-              {ability.id.replaceAll("_", " ")}
-              <span className="ability-state">
-                {ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {priv?.klein_memory && priv.klein_memory.length > 0 && (
-        <div className="klein-memory">
-          <h3 className="section-sub">受け取った命蓮寺卡</h3>
-          <ul>
-            {priv.klein_memory.map((entry) => (
-              <li key={`${entry.seq}-${entry.card_id}`}>
-                <span className={`direction direction-${entry.direction}`}>
-                  {entry.direction === "obey" ? "遵" : "宣"}
-                </span>
-                {entry.text || labelOf(entry.card_id)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function LogPanel({
   log,
 }: {
@@ -279,6 +246,181 @@ export function LogPanel({
         ))}
         {log.length === 0 && <li className="is-empty">尚无记载</li>}
       </ol>
+    </section>
+  );
+}
+
+/** PlayerInspector 是右侧的查看面板：悬停或点击某名玩家时展示他的角色卡与状态。 */
+export function PlayerInspector({
+  state,
+  priv,
+  me,
+  targetId,
+  labelOf,
+}: {
+  state: State;
+  priv: Private | null;
+  me: string;
+  targetId: string;
+  labelOf: (id: string) => string;
+}) {
+  const player = state.players.find((entry) => entry.id === targetId);
+  if (!player) return null;
+  const place = state.board.places.find((entry) => entry.slot === player.slot);
+  const isMe = player.id === me;
+  const revealed = player.revealed && player.role !== null;
+
+  return (
+    <section className="inspector">
+      <h2 className="section-title">
+        {isMe ? "御身" : `${player.name}`}
+        {player.is_judge ? (
+          <span className="badge" {...tip(GLOSSARY.judge)}>
+            審判
+          </span>
+        ) : null}
+      </h2>
+
+      {isMe && priv?.role_card ? (
+        <RoleCardView role={priv.role_card} hidden={false} owner="自分" />
+      ) : revealed && player.role ? (
+        <figure className={`role-card has-face camp-${player.role.camp}`} {...tip(GLOSSARY.reveal)}>
+          <CardFace id={player.role.id} alt={`${player.role.name} 的角色卡`} />
+          <figcaption>
+            <span className="camp-tag">{campLabel(player.role.camp)}</span>
+            <span className="role-name">{player.role.name}</span>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="role-card is-sealed" {...tip(GLOSSARY.hidden)}>
+          <span className="role-seal">封</span>
+          <p className="role-hidden">身份未明</p>
+          <p className="role-hint">悬停或点击玩家只看得到公开信息</p>
+        </div>
+      )}
+
+      <dl className="inspector-facts">
+        <div {...tip(GLOSSARY.damage)}>
+          <dt>伤害</dt>
+          <dd>
+            {player.damage}
+            {player.hp === undefined ? "" : ` / ${player.hp}`}
+          </dd>
+        </div>
+        <div {...tip(GLOSSARY.area)}>
+          <dt>所在</dt>
+          <dd>{place?.name ?? "未落位"}</dd>
+        </div>
+        <div {...tip(GLOSSARY.equipment)}>
+          <dt>装备</dt>
+          <dd>{player.equipment.length === 0 ? "无" : player.equipment.map(labelOf).join("、")}</dd>
+        </div>
+      </dl>
+
+      {isMe && priv?.abilities && priv.abilities.length > 0 && (
+        <ul className="ability-list">
+          {priv.abilities.map((ability) => (
+            <li className={ability.used ? "is-used" : ability.usable ? "is-usable" : ""} key={ability.id}>
+              {ability.id.replaceAll("_", " ")}
+              <span className="ability-state">
+                {ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {isMe && priv?.klein_memory && priv.klein_memory.length > 0 && (
+        <div className="klein-memory">
+          <h3 className="section-sub" {...tip(GLOSSARY.kleinji)}>
+            受け取った命蓮寺卡
+          </h3>
+          <ul>
+            {priv.klein_memory.map((entry) => (
+              <li key={`${entry.seq}-${entry.card_id}`}>
+                <span className={`direction direction-${entry.direction}`}>
+                  {entry.direction === "obey" ? "遵" : "宣"}
+                </span>
+                {entry.text || labelOf(entry.card_id)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** PlayZone 是出牌区：装备、状态与命莲寺记录各自成区，装备可拖到目标身上使用。 */
+export function PlayZone({
+  state,
+  priv,
+  me,
+  equipmentPayloads,
+  onDragStart,
+  labelOf,
+}: {
+  state: State;
+  priv: Private | null;
+  me: string;
+  equipmentPayloads: Map<string, DropPayload>;
+  onDragStart: DragStart;
+  labelOf: (id: string) => string;
+}) {
+  const mine = state.players.find((player) => player.id === me);
+  if (!mine) return null;
+  const memory = priv?.klein_memory ?? [];
+  return (
+    <section className="play-zone">
+      <div className="zone zone-hand">
+        <h3 className="section-sub" {...tip(GLOSSARY.play)}>
+          装備区
+        </h3>
+        {mine.equipment.length === 0 && <p className="hint">尚无装备</p>}
+        <div className="hand-fan">
+          {mine.equipment.map((id, index) => {
+            const payload = equipmentPayloads.get(id);
+            return (
+              <EquipmentCard
+                key={id}
+                id={id}
+                label={labelOf(id)}
+                tilt={((index % 5) - 2) * 1.6}
+                onDragStart={payload ? (event) => onDragStart(event, payload) : undefined}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="zone zone-status">
+        <h3 className="section-sub">状態</h3>
+        <ul className="status-list">
+          <li className={mine.is_judge ? "is-on" : ""} {...tip(GLOSSARY.judge)}>
+            審判 {mine.is_judge ? "有" : "无"}
+          </li>
+          {(priv?.abilities ?? []).map((ability) => (
+            <li className={ability.used ? "" : "is-on"} key={ability.id}>
+              {ability.id.replaceAll("_", " ")}・{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
+            </li>
+          ))}
+          {memory.length === 0 && <li className="is-on">未受命莲寺卡</li>}
+        </ul>
+      </div>
+
+      <div className="zone zone-klein">
+        <h3 className="section-sub" {...tip(GLOSSARY.kleinji)}>
+          命蓮寺
+        </h3>
+        {memory.length === 0 && <p className="hint">尚无记录</p>}
+        <div className="hand-fan">
+          {memory.map((entry, index) => (
+            <figure className="klein-mini" key={`${entry.seq}-${entry.card_id}`} style={{ ["--tilt" as string]: `${((index % 5) - 2) * 1.8}deg` }}>
+              <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} draggable={false} loading="lazy" />
+              <figcaption>{entry.direction === "obey" ? "遵从" : "宣言"}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

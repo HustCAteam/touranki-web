@@ -10,6 +10,18 @@ export function cardImage(id: string | null | undefined): string | null {
   return `/cards/${id}.webp`;
 }
 
+/** sceneImage 取某处场所的场景插画（由角色卡画像裁出，前端的 CSS 再做成墨绘）。 */
+export function sceneImage(place: string | null | undefined): string | null {
+  if (!place) return null;
+  if (!/^[a-z_]+$/.test(place)) return null;
+  return `/cards/scene_${place}.webp`;
+}
+
+/** tip 是悬停名词解释的属性（说明文案见 glossary.ts）。 */
+export function tip(text: string | undefined): { "data-tip": string } | Record<string, never> {
+  return text ? { "data-tip": text } : {};
+}
+
 /** CardFace 渲染一张真实卡面；缺图时渲染 children 作为回退。 */
 export function CardFace({
   id,

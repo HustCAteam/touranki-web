@@ -3,8 +3,8 @@
 // 注意事项：卡面文字与卡牌身份都来自服务端；有实物卡面（resources 里的扫描件转出的
 // public/cards/<id>.webp）就直接用图，没有（例如六张场所卡）才用排版版式。
 
-import { CardFace, cardImage } from "./assets.tsx";
-import { Landscape } from "./art.tsx";
+import { CardFace, cardImage, sceneImage, tip } from "./assets.tsx";
+import { GLOSSARY } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
@@ -35,6 +35,8 @@ export function PlaceCard({
   const style = PLACE_STYLE[place.place] ?? { kana: "", art: 0 };
   return (
     <article
+      style={{ ["--tilt" as string]: `${((place.slot % 3) - 1) * 1.1}deg` }}
+      {...tip(`${place.name}｜${GLOSSARY.dice} ${GLOSSARY.area}`)}
       className={[
         "place-card",
         current ? "is-current" : "",
@@ -50,8 +52,8 @@ export function PlaceCard({
       }}
       role={pickable || droppable ? "button" : undefined}
     >
-      <div className="place-art">
-        <Landscape variant={style.art} />
+      <div className="place-scene">
+        <img src={sceneImage(place.place) ?? ""} alt="" draggable={false} loading="lazy" />
       </div>
       <header className="place-head">
         <h3 className="place-title">
@@ -62,7 +64,7 @@ export function PlaceCard({
         </h3>
         <div className="place-dice">
           {place.numbers.map((number) => (
-            <span className="die" key={number} title={`骰目 ${number}`}>
+            <span className="die" key={number} {...tip(`骰目 ${number}：${GLOSSARY.dice}`)}>
               {kanjiNumber(number)}
             </span>
           ))}
@@ -160,7 +162,7 @@ export function PlayerSeal({
           {player.name}
           {isMe ? "（自分）" : ""}
         </span>
-        <span className="seal-meta">
+        <span className="seal-meta" {...tip(GLOSSARY.damage)}>
           伤害 {player.damage}
           {player.hp === undefined ? "" : `/${player.hp}`}
           {player.is_judge ? " · 審判" : ""}
@@ -174,12 +176,14 @@ export function PlayerSeal({
 export function EquipmentCard({
   id,
   label,
+  tilt = 0,
   droppable,
   onDropTap,
   onDragStart,
 }: {
   id: string;
   label: string;
+  tilt?: number | undefined;
   droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined;
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
@@ -187,6 +191,8 @@ export function EquipmentCard({
   const image = cardImage(id);
   return (
     <figure
+      style={{ ["--tilt" as string]: `${tilt}deg` }}
+      {...tip(GLOSSARY.equipment)}
       className={`equip-card${droppable ? " is-droppable" : ""}${
         onDragStart ? " is-draggable" : ""
       }`}
