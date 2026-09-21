@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 
-import { CardFace, cardImage, tip } from "./assets.tsx";
+import { CardFace, artFallback, cardImage, tip } from "./assets.tsx";
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
 import { GLOSSARY } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
@@ -419,7 +419,13 @@ export function PlayZone({
             style={{ ["--tilt" as string]: `${((index % 5) - 2) * 1.8}deg` }}
             {...tip(entry.text || labelOf(entry.card_id))}
           >
-              <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} draggable={false} loading="lazy" />
+              <img
+                src={cardImage(entry.card_id) ?? ""}
+                alt={entry.text}
+                onError={(event) => artFallback(event, entry.card_id)}
+                draggable={false}
+                loading="lazy"
+              />
               <figcaption>{entry.direction === "obey" ? "遵从" : "宣言"}</figcaption>
             </figure>
           ))}

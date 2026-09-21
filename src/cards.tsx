@@ -3,7 +3,7 @@
 // 注意事项：卡面文字与卡牌身份都来自服务端；有实物卡面（resources 里的扫描件转出的
 // public/cards/<id>.webp）就直接用图，没有（例如六张场所卡）才用排版版式。
 
-import { CardFace, cardImage, sceneImage, tip } from "./assets.tsx";
+import { CardFace, artFallback, cardImage, sceneImage, tip } from "./assets.tsx";
 import { GLOSSARY, PLACE_EFFECT } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
 import { PLACE_STYLE, campLabel } from "./types.ts";
@@ -202,7 +202,14 @@ export function EquipmentCard({
       onPointerDown={onDragStart}
     >
       {image ? (
-        <img src={image} alt={label} draggable={false} loading="lazy" decoding="async" />
+        <img
+          src={image}
+          alt={label}
+          onError={(event) => artFallback(event, id)}
+          draggable={false}
+          loading="lazy"
+          decoding="async"
+        />
       ) : (
         <span className="equip-text">{label}</span>
       )}
