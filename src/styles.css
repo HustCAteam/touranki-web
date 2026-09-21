@@ -52,7 +52,7 @@ button {
   cursor: pointer;
   padding: 7px 14px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 3px;
   background: linear-gradient(180deg, #1d2330, #12161d);
   letter-spacing: 0.08em;
   transition: border-color 0.15s, transform 0.06s, background 0.15s;
@@ -488,8 +488,8 @@ ruby rt {
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 4px 12px;
-  min-height: 150px;
-  padding: 10px 12px;
+  min-height: 0;
+  padding: 8px 11px;
   border: 1px solid rgba(0, 0, 0, 0.5);
   border-radius: 30px 12px 34px 14px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
@@ -513,7 +513,7 @@ ruby rt {
 
 .place-scene {
   grid-column: 1 / -1;
-  height: 88px;
+  height: 48px;
   overflow: hidden;
   border-radius: 20px 8px 24px 10px;
 }
@@ -537,11 +537,11 @@ ruby rt {
 
 .place-title {
   margin: 0;
-  font-size: 19px;
-  letter-spacing: 0.08em;
+  font-size: 16px;
+  letter-spacing: 0.06em;
   writing-mode: vertical-rl;
-  /* 竖排：四个汉字约 76px，留足余量免得截字 */
-  height: 104px;
+  /* 竖排：四个汉字约 64px，留足余量免得截字 */
+  height: 70px;
 }
 
 .place-dice {
@@ -559,6 +559,14 @@ ruby rt {
   color: var(--shu-deep);
   background: rgba(187, 58, 43, 0.07);
   font-size: 14px;
+}
+
+.place-effect {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #5a5245;
 }
 
 .occupants {
@@ -1183,22 +1191,16 @@ select:focus {
 
 /* ── 悬停解释 ─────────────────────────────────────────────────────────── */
 
-[data-tip] {
-  position: relative;
-}
-
-[data-tip]:hover::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 6px);
-  transform: translateX(-50%);
-  z-index: 60;
+/* 悬停提示由 TooltipLayer 渲染（卡片带 transform 会形成层叠上下文，CSS ::after 会被盖住）。 */
+.tip-layer {
+  position: fixed;
+  z-index: 200;
+  transform: translate(-50%, -100%);
   width: max-content;
-  max-width: min(24em, 70vw);
+  max-width: min(26em, 74vw);
   padding: 7px 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
   background: rgba(9, 11, 16, 0.97);
   color: var(--text);
   font-size: 12px;
@@ -1206,6 +1208,10 @@ select:focus {
   letter-spacing: 0.02em;
   box-shadow: var(--shadow);
   pointer-events: none;
+}
+
+.tip-layer.is-below {
+  transform: translate(-50%, 0);
 }
 
 /* ── 查看面板与出牌区 ─────────────────────────────────────────────────── */
@@ -1252,7 +1258,7 @@ select:focus {
   margin-left: 8px;
   padding: 1px 8px;
   border: 1px solid var(--shu);
-  border-radius: 999px;
+  border-radius: 3px;
   color: var(--shu);
   font-size: 11px;
 }

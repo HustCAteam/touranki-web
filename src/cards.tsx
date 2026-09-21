@@ -4,7 +4,7 @@
 // public/cards/<id>.webp）就直接用图，没有（例如六张场所卡）才用排版版式。
 
 import { CardFace, cardImage, sceneImage, tip } from "./assets.tsx";
-import { GLOSSARY } from "./glossary.ts";
+import { GLOSSARY, PLACE_EFFECT } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
@@ -36,7 +36,7 @@ export function PlaceCard({
   return (
     <article
       style={{ ["--tilt" as string]: `${((place.slot % 3) - 1) * 1.1}deg` }}
-      {...tip(`${place.name}｜${GLOSSARY.dice} ${GLOSSARY.area}`)}
+      {...tip(`${place.name}｜${GLOSSARY.dice} 场所行动：${PLACE_EFFECT[place.place] ?? "—"}`)}
       className={[
         "place-card",
         current ? "is-current" : "",
@@ -70,6 +70,7 @@ export function PlaceCard({
           ))}
         </div>
       </header>
+      <p className="place-effect">{PLACE_EFFECT[place.place] ?? ""}</p>
       <ul className="occupants">
         {occupants.map((player) => (
           <li key={player.id} className={player.alive ? "" : "is-fallen"}>
@@ -112,7 +113,10 @@ export function RoleCardView({
     );
   }
   return (
-    <figure className={`role-card camp-${role.camp} has-face`}>
+    <figure
+      className={`role-card camp-${role.camp} has-face`}
+      {...tip(`${role.name}（${campLabel(role.camp)}）体力 ${role.hp}｜胜利条件：${role.win_condition}`)}
+    >
       <CardFace id={role.id} alt={`${role.name} 的角色卡`} />
       <figcaption>
         <span className="camp-tag">{campLabel(role.camp)}</span>
@@ -192,11 +196,10 @@ export function EquipmentCard({
   return (
     <figure
       style={{ ["--tilt" as string]: `${tilt}deg` }}
-      {...tip(GLOSSARY.equipment)}
+      {...tip(label)}
       className={`equip-card${droppable ? " is-droppable" : ""}${
         onDragStart ? " is-draggable" : ""
       }`}
-      title={label}
       onPointerDown={onDragStart}
     >
       {image ? (

@@ -3,7 +3,7 @@
 // 注意事项：这里**不做任何合法性判断**——能做什么完全由服务端的 legal_actions 决定，
 // 前端只负责把每条 action 变成可点/可拖的入口，并原样回发。空列表＝只能等待。
 
-import { cardImage } from "./assets.tsx";
+import { cardImage, tip } from "./assets.tsx";
 import { placeDropId, playerDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import type { LegalAction, Pending, State } from "./types.ts";
@@ -249,7 +249,7 @@ export function PromptPanel({
         <figure
           className={`prompt-card${onDragCard ? " is-draggable" : ""}`}
           onPointerDown={onDragCard}
-          title={source?.label ?? ""}
+          {...(source ? tip(source.label) : {})}
         >
           <img src={cardImage(card.id) ?? ""} alt="命莲寺卡" draggable={false} />
           <figcaption>{card.text}</figcaption>

@@ -6,6 +6,7 @@ import { buildDragSources, waitingText, PromptPanel } from "./actions.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { DragGhost, cancelDrag, dropTap, startDrag } from "./drag.tsx";
 import { Lobby } from "./lobby.tsx";
+import { TooltipLayer } from "./tooltip.tsx";
 import { table } from "./store.ts";
 import {
   Board,
@@ -259,6 +260,7 @@ export function App() {
       )}
 
       <DragGhost />
+      <TooltipLayer />
     </div>
   );
 }

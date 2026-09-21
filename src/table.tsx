@@ -130,7 +130,7 @@ export function DeckRow({
             className={`deck deck-${key}${payload ? " is-draggable" : ""}`}
             key={key}
             onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
-            title={payload?.label ?? ""}
+            {...(payload ? tip(payload.label) : {})}
           >
             <span className="deck-name">{label[key] ?? key}</span>
             <span className="deck-count">
@@ -185,7 +185,7 @@ export function PlayerPanel({
       onMouseEnter={() => onHover(player.id)}
       onMouseLeave={() => onHover(null)}
       onClick={onPick}
-      title="悬停查看 / 点击固定"
+      {...tip("悬停查看这名玩家；点击固定到右侧面板")}
     >
       <PlayerSeal
         player={player}
@@ -414,7 +414,12 @@ export function PlayZone({
         {memory.length === 0 && <p className="hint">尚无记录</p>}
         <div className="hand-fan">
           {memory.map((entry, index) => (
-            <figure className="klein-mini" key={`${entry.seq}-${entry.card_id}`} style={{ ["--tilt" as string]: `${((index % 5) - 2) * 1.8}deg` }}>
+            <figure
+            className="klein-mini"
+            key={`${entry.seq}-${entry.card_id}`}
+            style={{ ["--tilt" as string]: `${((index % 5) - 2) * 1.8}deg` }}
+            {...tip(entry.text || labelOf(entry.card_id))}
+          >
               <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} draggable={false} loading="lazy" />
               <figcaption>{entry.direction === "obey" ? "遵从" : "宣言"}</figcaption>
             </figure>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { tip } from "./assets.tsx";
 import { api } from "./api.ts";
 import { table } from "./store.ts";
 import type { Room, Session } from "./types.ts";
@@ -208,7 +209,7 @@ function WaitingRoom({ room, me }: { room: Room; me: Session }) {
               type="button"
               className="is-primary"
               disabled={!readyEnough}
-              title={readyEnough ? "" : "至少 3 人且全员准备后才能开局"}
+              {...tip(readyEnough ? "开局：发角色卡、开局落位、进入第一回合" : "至少 3 人且全员准备后才能开局")}
               onClick={() => void table.start().catch((error: unknown) => table.fail("开局失败", error))}
             >
               開始対局

@@ -20,4 +20,14 @@ export const GLOSSARY = {
   play: "出牌区：你手上的装备与状态都摆在这里，拖到目标身上即可使用。",
 } as const;
 
+/** PLACE_EFFECT 是六处场所的场所行动效果（core README 4.6，写在场地卡上）。 */
+export const PLACE_EFFECT: Record<string, string> = {
+  hakurei: "抽一张博丽神社卡并遵从",
+  moriya: "抽一张守矢神社卡并遵从",
+  kleinji: "抽一张命莲寺卡，交给任意一名玩家",
+  human_village: "自选一种卡组，效果同对应场所",
+  eientei: "对一名玩家造成 2 点伤害，或回复 1 点",
+  magic_forest: "夺取另一名玩家的一件装备",
+};
+
 export type GlossaryKey = keyof typeof GLOSSARY;
