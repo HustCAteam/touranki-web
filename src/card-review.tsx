@@ -1083,12 +1083,13 @@ export function CardReviewApp() {
                   rows={2}
                   value={active.review.notes}
                   placeholder="记录仍无法从卡面确认的字、标点或规则疑问"
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const notes = event.currentTarget.value;
                     patchCard((card) => ({
                       ...card,
-                      review: { ...card.review, notes: event.currentTarget.value },
-                    }))
-                  }
+                      review: { ...card.review, notes },
+                    }));
+                  }}
                 />
               </label>
 
