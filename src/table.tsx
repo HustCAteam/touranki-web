@@ -10,7 +10,7 @@ import { GLOSSARY, abilityName, abilityTip, cardName, roleAbilityTip } from "./g
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { campAccent, cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
-import { STEP_LABEL, campLabel } from "./types.ts";
+import { campLabel } from "./types.ts";
 import type {
   DeckState,
   GameEvent,
@@ -111,6 +111,27 @@ export function Board({
   );
 }
 
+const TURN_PHASES = [
+  { key: "move", label: "移动", note: "必须" },
+  { key: "area", label: "场所", note: "可选" },
+  { key: "attack", label: "攻击", note: "可选" },
+] as const;
+
+function turnInstruction(state: State): string {
+  if (state.turn.step === "move") {
+    return "掷一颗 D4 与一颗 D6；点数合计决定目的地，合计 7 时可任选场所。";
+  }
+  if (state.turn.step === "area") {
+    return "移动已完成。点击当前场地、牌堆或玩家执行场所行动；不使用则明确跳过。";
+  }
+  if (state.turn.step === "attack") {
+    return state.round === 1
+      ? "第一回合不能攻击；结束回合后轮到下一位玩家。"
+      : "点击高亮玩家发动攻击；不攻击则结束回合。通常伤害取 |D6 − D4|。";
+  }
+  return "按桌面高亮对象继续当前结算。";
+}
+
 export function TableStatus({
   state,
   deadline,
@@ -131,18 +152,39 @@ export function TableStatus({
     state.players.find((player) => player.id === id)?.name ??
     "未知玩家";
   const turnIndex = Math.max(0, state.players.findIndex((player) => player.id === state.turn.player));
+  const activePhase = TURN_PHASES.findIndex((phase) => phase.key === state.turn.step);
   return (
     <div className="table-status" style={playerThemeStyle(turnIndex)}>
-      <div className="status-stamp">{STEP_LABEL[state.turn.step] ?? "進行"}</div>
-      <div className="status-lines">
+      <header className="status-owner">
         <span className="status-round">第 {state.round} 回合</span>
         <span className="status-turn">
-          <span className="status-piece" aria-hidden="true">♟</span>
+          <span className="status-piece" aria-hidden="true">{playerTheme(turnIndex).piece}</span>
           <strong>{nameOf(state.turn.player)}</strong>
-          {state.turn.extra_turns > 0 ? ` · 追加 ${state.turn.extra_turns}` : ""}
+          {state.turn.extra_turns > 0 && <small>追加回合 {state.turn.extra_turns}</small>}
         </span>
-      </div>
-      {notice && <span className="status-notice" title={notice}>{notice}</span>}
+        <Clock deadline={deadline} />
+      </header>
+      <ol className="phase-track" aria-label="回合顺序">
+        {TURN_PHASES.map((phase, index) => (
+          <li
+            key={phase.key}
+            className={
+              index === activePhase
+                ? "is-active"
+                : activePhase >= 0 && index < activePhase
+                  ? "is-complete"
+                  : "is-upcoming"
+            }
+            aria-current={index === activePhase ? "step" : undefined}
+          >
+            <span className="phase-marker">{index + 1}</span>
+            <strong>{phase.label}</strong>
+            <small>{phase.note}</small>
+          </li>
+        ))}
+      </ol>
+      <p className="status-guidance">{turnInstruction(state)}</p>
+      {notice && <p className="status-notice">{notice}</p>}
       {actions.length > 0 && (
         <div className="turn-tools" aria-label="当前回合操作">
           {actions.map((action) => (
@@ -150,8 +192,6 @@ export function TableStatus({
               type="button"
               key={`${action.label}-${JSON.stringify(action.action)}`}
               className={`turn-tool action-${action.visual}${action.kind === "normal" ? "" : ` is-${action.kind}`}`}
-              aria-label={action.label}
-              title={action.label}
               onClick={() => onAction(action)}
             >
               <ActionGlyph visual={action.visual} />
@@ -160,7 +200,6 @@ export function TableStatus({
           ))}
         </div>
       )}
-      <Clock deadline={deadline} />
     </div>
   );
 }
@@ -636,7 +675,35 @@ function visualEventDuration(event: GameEvent): number {
     return eventText(eventRecord(event.data), "cause") === "setup" ? 1100 : 1650;
   }
   if (event.type === "card_drawn" || event.type === "klein_drawn") return 1750;
+  if (event.type === "damage") {
+    const data = eventRecord(event.data);
+    if (eventNumber(data, "d4") || eventNumber(data, "d6")) return 1650;
+  }
   return 1050;
+}
+
+function DicePair({ d4, d6 }: { d4: number; d6: number }) {
+  const label = [
+    d4 > 0 ? `四面骰 ${d4}` : "",
+    d6 > 0 ? `六面骰 ${d6}` : "",
+  ].filter(Boolean).join("，");
+  return (
+    <div className="dice-pair" aria-label={label}>
+      {d4 > 0 && (
+        <span className="effect-die die-d4">
+          <small>D4</small>
+          <b>{d4}</b>
+        </span>
+      )}
+      {d4 > 0 && d6 > 0 && <span className="effect-plus">＋</span>}
+      {d6 > 0 && (
+        <span className="effect-die die-d6">
+          <small>D6</small>
+          <b>{d6}</b>
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function TableEffects({ events, state }: { events: GameEvent[]; state: State }) {
@@ -738,11 +805,7 @@ export function TableEffects({ events, state }: { events: GameEvent[]; state: St
       >
         <div className="dice-tray">
           <span className="effect-player">{playerName}</span>
-          <div className="dice-pair" aria-label={`四面骰 ${d4}，六面骰 ${d6}`}>
-            <span className="effect-die die-d4">{d4}</span>
-            <span className="effect-plus">＋</span>
-            <span className="effect-die die-d6">{d6}</span>
-          </div>
+          <DicePair d4={d4} d6={d6} />
           <strong>{event.type === "reroll" ? `合计 ${sum} · 重掷` : `合计 ${sum}`}</strong>
         </div>
       </div>
@@ -751,6 +814,22 @@ export function TableEffects({ events, state }: { events: GameEvent[]; state: St
 
   if (event.type === "damage" || event.type === "heal") {
     const amount = eventNumber(data, "amount");
+    const d4 = eventNumber(data, "d4");
+    const d6 = eventNumber(data, "d6");
+    if (event.type === "damage" && (d4 > 0 || d6 > 0)) {
+      const cause = eventText(data, "cause");
+      return (
+        <div key={eventKey} className="sequence-layer sequence-dice is-attack-roll" aria-live="polite">
+          <div className="dice-tray">
+            <span className="effect-player">
+              {playerName} · {cause === "attack" ? "攻击判定" : "骰子判定"}
+            </span>
+            <DicePair d4={d4} d6={d6} />
+            <strong>造成 {amount} 点伤害</strong>
+          </div>
+        </div>
+      );
+    }
     return (
       <div key={eventKey} className={`table-effect effect-${event.type}`} aria-live="polite">
         <span>{playerName}</span>

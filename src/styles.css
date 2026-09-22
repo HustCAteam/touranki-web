@@ -1615,7 +1615,7 @@ button.is-danger {
   .table-status {
     z-index: 30;
     justify-self: center;
-    width: min(680px, 100%);
+    width: min(760px, 100%);
   }
 
   .table-arena {
@@ -1712,22 +1712,21 @@ button.is-danger {
   min-width: 0;
 }
 
-.table-top {
-  min-width: 0;
-}
-
 .table-status {
   position: relative;
   display: grid;
-  grid-template-columns: 38px minmax(60px, 1fr) auto auto;
+  grid-template-areas:
+    "owner tools"
+    "phases tools"
+    "guide tools"
+    "notice notice";
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 5px 12px;
   min-width: 0;
-  min-height: 58px;
-  padding: 6px 9px 10px;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--player-color, var(--kin)) 66%, transparent);
-  border-radius: 4px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--player-color, var(--kin)) 48%, #303743);
+  border-radius: 5px;
   background: #0d1118;
   box-shadow: none;
 }
@@ -1736,29 +1735,24 @@ button.is-danger {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 1px;
+  height: 2px;
   background: var(--player-color, var(--kin));
-  opacity: 0.55;
+  opacity: 0.68;
 }
 
-.status-stamp {
-  width: 38px;
-  height: 38px;
-  border-color: var(--player-color, var(--kin));
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--player-color, var(--shu)) 58%, #11151c);
-  box-shadow: none;
-}
-
-.status-lines {
+.status-owner {
+  grid-area: owner;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
 .status-round {
-  overflow: hidden;
+  flex: 0 0 auto;
   color: var(--text-dim);
   font-size: 10px;
-  text-overflow: ellipsis;
+  letter-spacing: 0.12em;
   white-space: nowrap;
 }
 
@@ -1767,7 +1761,7 @@ button.is-danger {
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .status-turn strong {
@@ -1777,52 +1771,166 @@ button.is-danger {
   white-space: nowrap;
 }
 
-.status-piece {
-  color: var(--player-color, var(--kin));
+.status-turn small {
+  color: #c7b271;
+  font-size: 8px;
 }
 
-.clock-num {
-  font-size: clamp(18px, 1.55vw, 30px);
+.status-piece {
+  color: var(--player-color, var(--kin));
+  font-size: 16px;
 }
-.status-notice {
-  position: absolute;
-  right: 8px;
-  bottom: 1px;
-  left: 55px;
+
+.status-owner .clock {
+  margin-left: auto;
+}
+
+.status-owner .clock-num {
+  font-size: 17px;
+}
+
+.status-owner .clock-unit {
+  font-size: 9px;
+}
+
+.phase-track {
+  grid-area: phases;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-track li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #303743;
+  border-radius: 3px;
+  background: #111720;
+  color: #757e88;
+}
+
+.phase-track li.is-complete {
+  border-color: #435449;
+  color: #91a397;
+}
+
+.phase-track li.is-active {
+  border-color: var(--player-color, var(--kin));
+  background: color-mix(in srgb, var(--player-color, var(--kin)) 16%, #111720);
+  color: #f1e5ce;
+}
+
+.phase-marker {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 600 9px/1 ui-monospace, monospace;
+}
+
+.phase-track li.is-complete .phase-marker::before {
+  content: "✓";
+}
+
+.phase-track li.is-complete .phase-marker {
+  font-size: 0;
+}
+
+.phase-track strong {
   overflow: hidden;
-  color: #8e877b;
-  font-size: 8px;
-  line-height: 1.2;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.phase-track small {
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.status-guidance,
+.status-notice {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+}
+
+.status-guidance {
+  grid-area: guide;
+  color: #c9c0b0;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.status-notice {
+  grid-area: notice;
+  color: #8e877b;
+  font-size: 9px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .turn-tools {
+  grid-area: tools;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  min-width: 142px;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .turn-tool {
-  display: grid;
-  place-items: center;
-  min-width: 36px;
-  padding: 0;
-  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid #424b57;
+  border-radius: 4px;
+  background: #141a23;
+  color: #e8deca;
+  text-align: left;
+  letter-spacing: 0;
+}
+
+.turn-tool.is-primary {
+  border-color: #a8893d;
+  background: #272116;
+}
+
+.turn-tool.is-danger {
+  border-color: #88403b;
+  background: #2d1919;
+}
+
+.turn-tool.is-ghost {
+  border-color: #3c4651;
   background: transparent;
 }
 
 .turn-tool:hover:not(:disabled) {
-  border-color: transparent;
-  background: rgba(255, 255, 255, 0.04);
+  border-color: #e2c26e;
+  background: #1b222c;
 }
 
 .turn-tool .action-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  color: inherit;
+  font-size: 10px;
+  line-height: 1.25;
+  clip-path: none;
 }
 
 .player-panel.is-targetable {
@@ -2675,31 +2783,54 @@ button.is-danger {
 }
 
 .glyph-dice {
-  grid-template-columns: repeat(2, 23px);
-  width: 52px;
+  display: flex;
+  width: 58px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   border: 0;
   background: transparent;
 }
 
-.glyph-dice i {
+.glyph-dice .die-model {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid #4a4032;
-  border-radius: 4px;
-  background: #eadfca;
+  flex: 0 0 auto;
   color: #17130f;
-  font: 400 20px/1 sans-serif;
   font-style: normal;
 }
 
-.glyph-dice i:first-child {
-  transform: rotate(-8deg);
+.glyph-dice .die-model b {
+  position: relative;
+  z-index: 1;
+  font: 700 8px/1 ui-monospace, monospace;
 }
 
-.glyph-dice i:last-child {
-  transform: translate(-2px, 7px) rotate(7deg);
+.glyph-dice .die-model-d4 {
+  width: 29px;
+  height: 27px;
+  padding-top: 8px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: #554735;
+}
+
+.glyph-dice .die-model-d4::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: #eadfca;
+}
+
+.glyph-dice .die-model-d6 {
+  width: 25px;
+  height: 25px;
+  border: 2px solid #554735;
+  border-radius: 3px;
+  background: #eadfca;
+  box-shadow: 3px -3px 0 #a99b81;
 }
 
 
@@ -3089,21 +3220,72 @@ button.is-danger {
 }
 
 .sequence-dice .effect-die {
-  width: 58px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px;
   height: 58px;
-  font-size: 27px;
+  border: 0;
+  border-radius: 0;
+  color: #17130f;
+}
+
+.sequence-dice .effect-die small,
+.sequence-dice .effect-die b {
+  position: relative;
+  z-index: 2;
+  font-family: ui-monospace, monospace;
+  font-style: normal;
+}
+
+.sequence-dice .effect-die small {
+  align-self: end;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.sequence-dice .effect-die b {
+  align-self: start;
+  font-size: 25px;
+  line-height: 1;
 }
 
 .sequence-dice .die-d4 {
+  padding-top: 19px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: #574834;
   animation: dice-roll-a 850ms cubic-bezier(0.3, 0.7, 0.25, 1) both;
 }
 
+.sequence-dice .die-d4::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 3px;
+  clip-path: inherit;
+  background: #f1e5ce;
+}
+
 .sequence-dice .die-d6 {
+  width: 58px;
+  border: 2px solid #574834;
+  border-radius: 7px;
+  background: #f1e5ce;
+  box-shadow: 7px -7px 0 #b8aa90;
   animation: dice-roll-b 930ms cubic-bezier(0.3, 0.7, 0.25, 1) both;
 }
 
-.sequence-dice.is-reroll .effect-die {
-  border-color: #9a3a34;
+.sequence-dice.is-reroll .die-d4 {
+  background: #863f39;
+}
+
+.sequence-dice.is-reroll .die-d6,
+.sequence-dice.is-attack-roll .die-d6 {
+  border-color: #863f39;
+}
+
+.sequence-dice.is-attack-roll .dice-tray {
+  border-color: #863f39;
 }
 
 .dice-tray > strong {
@@ -3708,6 +3890,31 @@ button.is-danger {
 
   .table-status {
     width: 100%;
+  }
+
+  .table-status {
+    grid-template-areas:
+      "owner"
+      "phases"
+      "guide"
+      "notice"
+      "tools";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .status-guidance,
+  .status-notice {
+    white-space: normal;
+  }
+
+  .turn-tools {
+    width: 100%;
+    min-width: 0;
+    flex-flow: row wrap;
+  }
+
+  .turn-tool {
+    flex: 1 1 140px;
   }
 
   .table-arena {

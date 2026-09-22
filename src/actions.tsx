@@ -24,8 +24,8 @@ export function ActionGlyph({ visual }: { visual: ActionVisual }) {
   if (visual === "dice") {
     return (
       <span className="action-glyph glyph-dice" aria-hidden="true">
-        <i>⚃</i>
-        <i>⚅</i>
+        <i className="die-model die-model-d4"><b>D4</b></i>
+        <i className="die-model die-model-d6"><b>D6</b></i>
       </span>
     );
   }
@@ -126,7 +126,7 @@ export function buildDragSources(
         if (action.mode === "adjacent" && action.slot !== undefined) {
           adjacent.set(placeDropId(action.slot), action);
         } else if (action.mode === "dice") {
-          table.push({ label: "擲骰移動", action, kind: "primary", visual: "dice" });
+          table.push({ label: "掷 D4 + D6 移动", action, kind: "primary", visual: "dice" });
         }
         break;
       case "area": {
@@ -202,7 +202,12 @@ export function buildDragSources(
       }
       case "pass":
         table.push({
-          label: state.turn.step === "attack" ? "放弃攻击" : "不進行",
+          label:
+            state.turn.step === "attack"
+              ? "结束回合"
+              : state.turn.step === "area"
+                ? "跳过场所行动"
+                : "不用此能力",
           action,
           kind: "ghost",
           visual: "pass",
