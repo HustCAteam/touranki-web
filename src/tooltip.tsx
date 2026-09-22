@@ -1,5 +1,6 @@
 // document 级多级悬停面板：一级摘要，停留后展开二级规则与三级素材信息。
 import { useEffect, useSyncExternalStore } from "react";
+import type { CSSProperties } from "react";
 
 type TipSide = "left" | "right" | "center";
 
@@ -10,6 +11,7 @@ interface TipState {
   detail: string;
   meta: string;
   image: string;
+  color: string;
   x: number;
   y: number;
   side: TipSide;
@@ -72,6 +74,7 @@ function show(host: HTMLElement): void {
     detail,
     meta,
     image,
+    color: host.dataset["tipColor"] ?? "#c9a227",
     ...place(host, detail, meta),
     level: 1,
   };
@@ -146,11 +149,12 @@ export function TooltipLayer() {
   }, []);
 
   if (!current) return null;
+  const accentStyle = { "--tip-accent": current.color } as CSSProperties;
   return (
     <>
       <div
         className={`tip-stack is-${current.side} level-${current.level}`}
-        style={{ left: current.x, top: current.y }}
+        style={{ ...accentStyle, left: current.x, top: current.y }}
         role="tooltip"
       >
         <section className="tip-panel tip-primary">
@@ -163,7 +167,7 @@ export function TooltipLayer() {
         </section>
       </div>
       {current.level >= 2 && (current.detail || current.image || current.meta) && (
-        <div className={`tip-secondary is-${current.side}`}>
+        <div className={`tip-secondary is-${current.side}`} style={accentStyle}>
           {(current.detail || current.image) && (
             <section className="tip-panel tip-detail">
               {current.image && <img src={current.image} alt="" />}

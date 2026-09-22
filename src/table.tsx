@@ -9,7 +9,7 @@ import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from 
 import { GLOSSARY, abilityName, abilityTip, cardName, roleAbilityTip } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
-import { playerTheme, playerThemeStyle } from "./themes.ts";
+import { campAccent, cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import { STEP_LABEL, campLabel } from "./types.ts";
 import type {
   DeckState,
@@ -222,6 +222,7 @@ export function DeckRow({
                   payload?.label ?? "当前阶段不能从这副牌堆抽牌"
                 }`,
                 image: face ?? undefined,
+                color: cardAccent(DECK_FACE[key]),
               })}
             >
               <span className="deck-edge edge-one" aria-hidden="true" />
@@ -235,6 +236,7 @@ export function DeckRow({
               {...tip({
                 title: `${label[key] ?? "卡组"}弃牌堆`,
                 summary: deck.discard_visible ? `${deck.discard} 张` : "背面不可见",
+                color: cardAccent(DECK_FACE[key]),
               })}
             >
               <i aria-hidden="true">棄</i>
@@ -251,6 +253,7 @@ export function PlayerPanel({
   player,
   themeIndex,
   isTurn,
+  position,
   isMe,
   onDropTap,
   sealPayload,
@@ -263,6 +266,7 @@ export function PlayerPanel({
   player: PlayerState;
   themeIndex: number;
   isTurn: boolean;
+  position: string;
   isMe: boolean;
   onDropTap: (id: string) => void;
   sealPayload: DropPayload | null;
@@ -277,6 +281,7 @@ export function PlayerPanel({
   return (
     <article
       style={playerThemeStyle(themeIndex)}
+      data-seat-position={position}
       className={[
         "player-panel",
         isTurn ? "is-turn" : "",
@@ -317,12 +322,6 @@ export function PlayerPanel({
           ))}
         </div>
       )}
-      <div className="player-public">
-        <span className="role-brief">
-          {player.revealed && player.role ? player.role.name : "身份未明"}
-        </span>
-        {player.equipment.length > 0 && <span className="equipment-count">装備 {player.equipment.length}</span>}
-      </div>
     </article>
   );
 }
@@ -394,6 +393,7 @@ export function PlayerInspector({
               summary: GLOSSARY.reveal,
               detail: roleAbilityTip(player.role.id),
               image: `/cards/${player.role.id}.webp`,
+              color: campAccent(player.role.camp),
             })}
           >
             <CardFace id={player.role.id} alt={`${player.role.name} 的完整角色卡`} />
@@ -456,6 +456,7 @@ export function PlayerInspector({
                   kicker: entry.direction === "obey" ? "遵从" : "宣言",
                   summary: entry.text,
                   image: roleImage(entry.card_id) ?? undefined,
+                  color: cardAccent(entry.card_id),
                 })}
               >
                 <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} onError={(event) => artFallback(event, entry.card_id)} />
@@ -532,6 +533,7 @@ export function PlayZone({
                   summary: roleAction ? "点击角色卡公开身份" : role.win_condition,
                   detail: roleAbilityTip(role.id),
                   image: `/cards/${role.id}.webp`,
+                  color: campAccent(role.camp),
                 })}
               >
                 <CardFace id={role.id} alt="" />
@@ -592,6 +594,7 @@ export function PlayZone({
                 kicker: entry.direction === "obey" ? "遵从" : "宣言",
                 summary: entry.text,
                 image: roleImage(entry.card_id) ?? undefined,
+                color: cardAccent(entry.card_id),
               })}
             >
               <img

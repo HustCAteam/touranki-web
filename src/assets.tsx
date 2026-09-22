@@ -32,6 +32,7 @@ export interface TipContent {
   detail?: string | undefined;
   meta?: string | undefined;
   image?: string | undefined;
+  color?: string | undefined;
 }
 
 type TipAttributes = Record<`data-tip-${string}`, string>;
@@ -60,6 +61,7 @@ export function tip(value: string | TipContent | undefined): TipAttributes {
     ...(value.detail ? { "data-tip-detail": value.detail } : {}),
     ...(value.meta ? { "data-tip-meta": value.meta } : {}),
     ...(value.image ? { "data-tip-image": value.image } : {}),
+    ...(value.color ? { "data-tip-color": value.color } : {}),
   };
 }
 

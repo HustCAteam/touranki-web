@@ -2,7 +2,7 @@
 import { CardFace, artFallback, cardImage, sceneImage, tip } from "./assets.tsx";
 import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
-import { playerTheme, playerThemeStyle } from "./themes.ts";
+import { campAccent, cardAccent, placeAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
 import type { ObjectAction } from "./actions.tsx";
@@ -55,6 +55,7 @@ export function PlaceCard({
         summary: `骰子合计 ${place.numbers.join("、")} 时移动到这里`,
         detail: `场所行动\n${effect}${actions.length > 0 ? `\n\n当前可执行\n${actions.map((action) => action.label).join("、")}` : ""}\n\n相邻规则\n${GLOSSARY.adjacent}`,
         image,
+        color: placeAccent(place.place),
       })}
       className={[
         "place-card",
@@ -93,6 +94,7 @@ export function PlaceCard({
                 title: `${number} 点`,
                 kicker: "到达骰目",
                 summary: GLOSSARY.dice,
+                color: placeAccent(place.place),
               })}
             >
               {number}
@@ -155,6 +157,7 @@ export function PlaceCard({
                         ? `${player.role.name} · ${campLabel(player.role.camp)}`
                         : "角色卡尚未公开"
                     }\n点击棋子查看该玩家的公开角色卡、装备与所在场地。`,
+                color: player.revealed && player.role ? campAccent(player.role.camp) : theme.color,
               })}
             >
               <span className="piece-glyph" aria-hidden="true">{theme.piece}</span>
@@ -183,7 +186,15 @@ export function RoleCardView({
 }) {
   if (!role || hidden) {
     return (
-      <div className="role-card is-sealed">
+      <div
+        className="role-card is-sealed"
+        {...tip({
+          title: `${owner}的隐藏角色卡`,
+          kicker: "身份未明",
+          summary: GLOSSARY.hidden,
+          color: "#c9a65a",
+        })}
+      >
         <span className="role-seal">封</span>
         <span className="role-card-back-pattern" aria-hidden="true" />
         <p className="role-hidden">身份未明</p>
@@ -200,6 +211,7 @@ export function RoleCardView({
         summary: role.win_condition,
         detail: roleAbilityTip(role.id),
         image: `/cards/${role.id}.webp`,
+        color: campAccent(role.camp),
       })}
     >
       <CardFace id={role.id} alt={`${role.name} 的完整角色卡`} />
@@ -230,13 +242,20 @@ export function PlayerSeal({
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
   const theme = playerTheme(themeIndex);
+  const revealedRole = player.revealed ? player.role : null;
+  const accent = revealedRole ? campAccent(revealedRole.camp) : theme.color;
+  const remainingHp = player.hp === undefined ? null : Math.max(0, player.hp - player.damage);
+  const detail = revealedRole
+    ? `${campLabel(revealedRole.camp)}\n${roleAbilityTip(revealedRole.id)}`
+    : `${GLOSSARY.hidden}\n身份公开前只显示卡背。`;
   return (
     <button
       type="button"
-      style={playerThemeStyle(themeIndex)}
+      style={{ ...playerThemeStyle(themeIndex), "--card-accent": accent } as React.CSSProperties}
       onPointerDown={onDragStart}
       className={[
         "player-seal",
+        revealedRole ? `is-revealed camp-${revealedRole.camp}` : "is-hidden",
         player.alive ? "" : "is-fallen",
         isTurn ? "is-turn" : "",
         isMe ? "is-me" : "",
@@ -254,21 +273,55 @@ export function PlayerSeal({
           : undefined
       }
       {...tip({
-        title: player.name,
-        kicker: `${theme.name}${isMe ? " · 自分" : ""}`,
-        summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}`,
-        detail: `${
-          player.revealed && player.role
-            ? `${player.role.name}\n${campLabel(player.role.camp)}`
-            : "角色卡未公开"
-        }\n点击座席查看角色卡；合法移动时可直接拖动自己的棋子。`,
+        title: revealedRole?.name ?? `${player.name}的隐藏角色卡`,
+        kicker: revealedRole
+          ? `${campLabel(revealedRole.camp)} · ${player.name}`
+          : `${theme.name}${isMe ? " · 自分" : ""}`,
+        summary: `${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}`,
+        detail,
+        image: revealedRole ? `/cards/${revealedRole.id}.webp` : undefined,
+        color: accent,
       })}
     >
-      <span className="seal-face" aria-hidden="true">{theme.piece}</span>
-      <span className="seal-body">
-        <span className="seal-name">{player.name}{isMe ? "（自分）" : ""}</span>
-        <span className="seal-meta">伤害 {player.damage}{player.hp === undefined ? "" : `/${player.hp}`}</span>
+      <span className="player-card-media" aria-hidden="true">
+        {revealedRole ? (
+          <CardFace id={revealedRole.id} alt="" />
+        ) : (
+          <span className="player-card-back">
+            <span className="player-card-back-frame" />
+            <strong>闘</strong>
+            <small>TOURANKI</small>
+          </span>
+        )}
       </span>
+      <span className="player-card-name">
+        <strong>{player.name}</strong>
+        {isMe && <small>自分</small>}
+      </span>
+      <span
+        className="player-vitals"
+        aria-label={
+          remainingHp === null
+            ? `累计伤害 ${player.damage}`
+            : `剩余体力 ${remainingHp}，累计伤害 ${player.damage}`
+        }
+      >
+        {remainingHp !== null && (
+          <span className="player-health">
+            <strong>{remainingHp}</strong>
+            <small>残</small>
+          </span>
+        )}
+        <span className="player-damage">
+          <strong>{player.damage}</strong>
+          <small>傷</small>
+        </span>
+      </span>
+      {player.equipment.length > 0 && (
+        <span className="player-equipment-count" aria-label={`${player.equipment.length} 件装备`}>
+          装 {player.equipment.length}
+        </span>
+      )}
       {isTurn && <span className="seal-turn">手番</span>}
     </button>
   );
@@ -302,6 +355,7 @@ export function EquipmentCard({
         summary,
         detail: "当前存在合法目标时，直接把卡拖到高亮的玩家或区域即可执行。",
         image: image ?? undefined,
+        color: cardAccent(id),
       })}
       className={`equip-card${droppable ? " is-droppable" : ""}${onDragStart ? " is-draggable" : ""}`}
       onPointerDown={onDragStart}

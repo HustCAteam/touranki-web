@@ -28,6 +28,33 @@ const STATUS_LABEL: Record<string, string> = {
   online: "在線",
   offline: "切断",
 };
+
+type SeatPosition =
+  | "bottom"
+  | "bottom-left"
+  | "left"
+  | "top-left"
+  | "top"
+  | "top-right"
+  | "right"
+  | "bottom-right";
+
+const SEAT_POSITIONS: Record<number, readonly SeatPosition[]> = {
+  1: ["bottom"],
+  2: ["bottom", "top"],
+  3: ["bottom", "top-left", "top-right"],
+  4: ["bottom", "left", "top", "right"],
+  5: ["bottom", "bottom-left", "top-left", "top-right", "bottom-right"],
+  6: ["bottom", "bottom-left", "left", "top", "right", "bottom-right"],
+  7: ["bottom", "bottom-left", "left", "top-left", "top-right", "right", "bottom-right"],
+  8: ["bottom", "bottom-left", "left", "top-left", "top", "top-right", "right", "bottom-right"],
+};
+
+function seatPosition(count: number, playerIndex: number, selfIndex: number): SeatPosition {
+  const order = SEAT_POSITIONS[count] ?? SEAT_POSITIONS[8]!;
+  const relative = (playerIndex - Math.max(0, selfIndex) + count) % count;
+  return order[relative % order.length] ?? "top";
+}
 export function App() {
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [name, setName] = useState("");
@@ -60,6 +87,9 @@ export function App() {
       : undefined;
   const pendingForMe = pend?.player === me?.player_id ? pend : null;
   const focusedPrompt = pendingForMe?.private_info?.card ? pendingForMe : null;
+  const selfIndex = state && me
+    ? state.players.findIndex((player) => player.id === me.player_id)
+    : 0;
 
   const dragStart = (event: React.PointerEvent, payload: DropPayload): void =>
     startDrag(event, payload);
@@ -160,21 +190,22 @@ export function App() {
       {me && playing && state && mine && (
         <main className="table-layout">
           <section className="table-stage">
-            <div className="table-top">
-              <TableStatus
-                state={state}
-                deadline={room?.turn_deadline}
-                room={room}
-                actions={mine.table}
-                notice={pendingForMe?.text ?? waiting}
-                onAction={sendObject}
-              />
+            <TableStatus
+              state={state}
+              deadline={room?.turn_deadline}
+              room={room}
+              actions={mine.table}
+              notice={pendingForMe?.text ?? waiting}
+              onAction={sendObject}
+            />
+            <section className="table-arena">
               <div className="player-dock" aria-label="玩家座席">
                 {state.players.map((player, index) => (
                   <PlayerPanel
                     key={player.id}
                     player={player}
                     themeIndex={index}
+                    position={seatPosition(state.players.length, index, selfIndex)}
                     isTurn={state.turn.player === player.id}
                     isMe={player.id === me.player_id}
                     onDropTap={dropTap}
@@ -189,7 +220,6 @@ export function App() {
                   />
                 ))}
               </div>
-            </div>
 
             <Board
               state={state}
@@ -211,6 +241,7 @@ export function App() {
               onDropTap={dropTap}
               onPlayerPick={(playerId) => setPinned(playerId)}
             />
+            </section>
 
             <section className="table-console">
               <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />

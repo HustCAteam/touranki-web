@@ -7,6 +7,7 @@ import { CardFace, roleImage, tip } from "./assets.tsx";
 import { PROMPT_LABEL, abilityName, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
+import { cardAccent } from "./themes.ts";
 import type { LegalAction, Pending, State } from "./types.ts";
 
 export type ActionVisual = "dice" | "area" | "attack" | "ability" | "pass" | "reveal" | "action";
@@ -307,7 +308,13 @@ export function PromptPanel({
         <figure
           className={`prompt-card${onDragCard ? " is-draggable" : ""}`}
           onPointerDown={onDragCard}
-          {...(source ? tip(source.label) : {})}
+          {...tip({
+            title: cardName(card.id),
+            kicker: source?.label ?? "当前卡牌",
+            summary: card.text,
+            image: roleImage(card.id) ?? undefined,
+            color: cardAccent(card.id),
+          })}
         >
           <CardFace id={card.id} alt={cardName(card.id)} />
           <figcaption>{card.text}</figcaption>
