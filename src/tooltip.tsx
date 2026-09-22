@@ -174,7 +174,7 @@ export function TooltipLayer() {
         {(current.image || showCardBack) && (
           <div className="tip-art">
             {current.image ? (
-              <img src={current.image} alt={`${current.title}角色卡`} />
+              <img src={current.image} alt={`${current.title}卡面`} />
             ) : (
               <div className="tip-card-back" aria-label="尚未公开的角色卡">
                 <span />

@@ -120,3 +120,47 @@ test("三名玩家完成一回合", async ({ browser }) => {
 
   for (const context of contexts) await context.close();
 });
+
+test("房主可以用两个测试 Bot 开局并查看完整角色说明", async ({ browser }) => {
+  const context = await browser.newContext();
+  const host = await seatPlayer(context, `Bot検証${stamp}`);
+
+  await host.getByLabel("定员").selectOption("3");
+  await host.getByLabel("难度").selectOption("basic");
+  await host.getByLabel("种子（可空）").fill("55");
+  await host.getByRole("button", { name: "開宴" }).click();
+  await host.getByRole("button", { name: "补足至 3 人" }).click();
+
+  await expect(host.locator(".seat-list li")).toHaveCount(3);
+  await expect(host.locator(".seat-list li.is-bot")).toHaveCount(2);
+  await expect(host.locator(".seat-list li.is-bot").first()).toContainText("自动操作");
+  await expect(host.getByRole("button", { name: "添加 Bot" })).toBeDisabled();
+
+  await host.getByRole("button", { name: "準備完了" }).click();
+  await expect(host.getByRole("button", { name: "開始対局" })).toBeEnabled();
+  await host.getByRole("button", { name: "開始対局" }).click();
+  await expect(host.locator(".player-panel")).toHaveCount(3);
+
+  // 固定种子下 Bot 先行动；Server 应自动完成合法动作并把手番交给唯一真人。
+  await expect(host.locator(".player-panel.is-me.is-turn")).toBeVisible({ timeout: 20_000 });
+  await expect(host.locator(".log-list")).toContainText(/测试 Bot .*?(掷出|结束回合)/);
+
+  // 自己尚未公开的玩家卡仍可查看私有角色：一个稳定面板内同时显示大卡面、技能与胜利条件。
+  const ownSeat = host.locator(".player-panel.is-me .player-seal");
+  await ownSeat.hover();
+  await expect(host.locator(".tip-stack.layout-card")).toHaveCount(1);
+  await expect(host.locator(".tip-secondary")).toHaveCount(0);
+  await expect(host.locator(".tip-art img")).toBeVisible();
+  await expect(host.locator(".tip-level-label")).toContainText(["角色技能", "胜利条件"]);
+  const previewWidth = await host.locator(".tip-art img").evaluate((image) => image.getBoundingClientRect().width);
+  expect(previewWidth).toBeGreaterThanOrEqual(150);
+
+  await host.locator(".role-object").click();
+  await expect(ownSeat).toHaveClass(/is-revealed/);
+  await host.locator("body").hover({ position: { x: 4, y: 4 } });
+  await ownSeat.hover();
+  await expect(host.locator(".tip-panel")).toContainText("角色技能");
+  await expect(host.locator(".tip-art img")).toHaveAttribute("src", /\/cards\/.+\.webp$/);
+
+  await context.close();
+});
