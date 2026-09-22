@@ -1935,7 +1935,6 @@ button.is-danger {
 
 
 .player-panel {
-  position: relative;
   min-width: 0;
   padding: 0;
   overflow: visible;
@@ -3244,7 +3243,8 @@ button.is-danger {
   animation: dice-roll-b 930ms cubic-bezier(0.3, 0.7, 0.25, 1) both;
 }
 
-.sequence-dice.is-reroll .die-d4 {
+.sequence-dice.is-reroll .die-d4,
+.sequence-dice.is-attack-roll .die-d4 {
   background: #863f39;
 }
 
@@ -3821,6 +3821,10 @@ button.is-danger {
   .table-console {
     grid-template-columns: minmax(210px, 0.62fr) minmax(0, 2.7fr);
     height: clamp(110px, 15vh, 150px);
+  }
+
+  .board {
+    width: min(calc(100% - 260px), calc(100vh - 92px));
   }
 
   .area {
