@@ -51,8 +51,8 @@ python scripts/build_reviewed_copy.py
 导入会拒绝缺项、重复 ID、未通过条目、无效 HP，以及纯文本和颜色段不一致的文件。生成器会保留
 人工修改，并把全部已批准名称、卡牌正文、角色 HP、胜利条件与角色说明写入
 `src/reviewed-copy.ts`。游戏牌桌只读取这份同步生成的文案；`pnpm check` 会拒绝过期文件。
-角色审核导入只冻结人工确认的卡面事实，**不会自动改写 Core**；审核完成后仍应依据导出结果逐项
-修正 `touranki-core` 的角色 HP、胜利条件、公开限制、能力时机和效果，并补对应行为验证。
+角色审核导入只冻结人工确认的卡面事实，运行时规则仍以 Core／Server 为权威；协议字段、交互要求和
+回归路径统一记录在 `docs/RULES_HANDOFF_2026-09-22.md`，Web 不从卡面文字反推合法动作。
 
 `public/cards/<id>.webp` 必须是带标题和规则区的完整卡面；纯插画只能写入
 `art_<id>.webp`，不能覆盖审核或游戏使用的实体卡面。
@@ -68,7 +68,7 @@ python scripts/build_reviewed_copy.py
 | `src/cards.tsx` `table.tsx` `actions.tsx` `lobby.tsx` `App.tsx` | 牌面、棋盘、行动栏、大厅、外壳 |
 | `src/styles.css` | 和紙＋漆黒 主题；明朝体与ルビ只用系统字体（CSP `font-src 'self'`） |
 | `src/card-review.tsx` `src/review.css` | 普通卡牌与角色技能共用的 OCR、HP、换行、颜色和审核状态校订台 |
-| `scripts/build_card_review.py` `scripts/build_role_review.py` | 生成、保护并严格验收两类人工审核清单 |
+| `scripts/build_card_review.py` `scripts/build_role_review.py` `scripts/build_reviewed_copy.py` | 生成、保护、严格验收审核清单，并同步游戏内批准文案 |
 
 ## 与权威仓库的边界
 
@@ -84,10 +84,12 @@ python scripts/build_reviewed_copy.py
 
 - 有询问未处理时，非当事人的 `legal_actions` 是空数组 → 界面只剩「等待 ○○ 处理询问…」，
   不会出现点了必被拒的按钮（例如命莲寺卡还没回应就想攻击）；
-- 攻击候选直接来自 `legal_actions`（含「射程内全体」与强制攻击时无 `pass`），
-  场所行动（含目标、卡组、夺取哪件装备）同样由 Core 枚举；
+- 攻击候选直接来自 `legal_actions`；Master Spark 全体模式只认显式 `attack_all: true`，普通攻击、
+  强制攻击与是否允许 `pass` 都不由目标数量或角色文字推断；
+- `pending.options` 负责展示通用选择，提交时优先回发匹配的完整 `legal_actions` 项，保留未知字段；
 - 每条 action 会被翻译成手势：`slot` → 拖到场所卡，`target`/`targets` → 拖到玩家席，
-  `card` → 拖那张装备，`params.target` → 拖到目标。没有可拖落点时就只是按钮。
+  `card` → 拖那张装备，`params.target` → 拖到目标。没有可拖落点时就只是按钮；
+- 能力次数／累计值、攻击免疫与额外回合队列均直接显示协议投影，不在前端重算。
 
 ## 视觉
 

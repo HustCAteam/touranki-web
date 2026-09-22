@@ -4,10 +4,10 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-006"
+  task_id: "WEB-007"
   status: done
-  summary: "完成场所卡首轮可读性修复与审核文案接入：场所标题改为无底白字，效果说明完整换行；场内棋子改为最多四列的圆形网格，不再遮挡说明；45 张卡牌与 16 名角色的全部批准名称和正文由审核清单生成并用于游戏界面。"
-  next_action: "等待 Core／Server 的审核规则修正文档，再同步协议字段与行为；继续收集高人数场所卡实机反馈。"
+  summary: "完成规则审核 Web 交接：删除旧 legal_attack_targets；完整保留并回发 legal_actions（含显式 attack_all 与未知字段）；通用 pending 支持权威动作匹配、灵摆骰目说明与 pass；显示能力 uses/progress、攻击免疫及额外回合队列。"
+  next_action: "用专门牌局继续实测灵摆、三月精与永琳额外回合队列；新增协议动作字段时保持原样回发。"
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -18,8 +18,8 @@ verified:
     note: "manifest 可安装 + Service Worker 绕过 /api/（不含对局与私密响应）"
   - check: browser_e2e
     command: "pnpm test:e2e"
-    result: blocked
-    note: "本轮 2/3 通过；命莲寺场景在移动完成后没有出现 `.sequence-card`，当前 8080 服务端把场所行动保留为手动选择。Core 工作树同时因尚未完成的 Eirin helper 无法启动隔离服务端；待并行 Core／Server 修正完成后重跑。"
+    result: pass
+    note: "隔离启动当前 Core／Server 与 Vite 后，Playwright 三条真实对局全部通过：明确放弃场所行动并完成回合；单名房主加两名 Bot 并核对角色说明；命莲寺卡进入手牌、拖给玩家、回应后在第一回合实际攻击。"
   - check: manual_multi_player
     result: pass
     note: "八个真实浏览器客户端连接真人服务端：1440×1000 军八周边座席、1024×768 零座席/棋盘重叠与零横向溢出、900×900 响应式滚动；实测卡背、公开咲夜完整卡面、独立 HP/伤害标记、阵营色详情悬停、D4 三角体与 D6 方体动画、移动后场所可选提示。另以单名真人加两名 Server Bot 实测自动开局与轮转；本人隐藏角色悬停为单一 520px 面板，显示 184px 宽完整卡面、角色技能与胜利条件，公开后仍保持同一布局。"
@@ -36,8 +36,11 @@ verified:
   - check: crowded_place_layout
     result: pass
     note: "真实浏览器牌桌验证场所说明不截断、标题无背景；将牌桌实际渲染的棋子节点复制为八枚进行压力检查，四列两行布局中棋子与底部说明零重叠，棋子互不重叠且全部位于场所卡内。"
+  - check: handoff_protocol_ui
+    result: pass
+    note: "真实浏览器加载生产模块验证：Master Spark 显式 attack_all 与未知动作字段原样保留；move 阶段能力仍可操作；pending 回发保留未知字段。协议状态渲染验证开局空 turn.player、灵摆两组骰目、能力发动次数／累计伤害、攻击免疫和额外回合队列。"
 known_limits:
-  - "角色技能规则已按人工审核结果用于前端显示；Core／Server 的权威规则修正仍在进行，完成后需按交接文档同步。"
+  - "灵摆骰目、三月精攻击免疫与永琳额外回合队列已完成协议级浏览器渲染；仍需在对应特殊牌局中各做一次完整触发回归。"
   - "协议投影仍只传 ability id；当前 16 名角色由批准审核映射为名称与说明，未来新增角色仍需同步审核清单或扩展协议显示字段。"
   - "扩展包 24 张卡面已就位但规则未实现，暂不入库。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
