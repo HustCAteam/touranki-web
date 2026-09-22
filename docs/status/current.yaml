@@ -4,10 +4,10 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-003"
+  task_id: "WEB-005"
   status: done
-  summary: "按 DESIGN.md 重构为可直接操作的数字牌桌：骰子、场所卡、牌堆、角色卡、能力与玩家座席承载合法动作；移除通用动作面板、渐变与发光；补齐开宴、换手、掷骰、抽卡动画和中央卡牌交互。"
-  next_action: "在真实触屏设备校验手机竖屏手势与信息密度。"
+  summary: "完成军八式牌桌重构：玩家角色卡沿桌面周边落位，隐藏身份使用自有卡背、公开后显示完整角色卡；HP/伤害独立于身份图；回合轨明确移动→场所（可选）→攻击（可选），移动与普通攻击均以一颗 D4 加一颗 D6 呈现。"
+  next_action: "等待下一轮实机反馈；并继续等待 /role-review 人工审核结果，以便回写 Core 角色与能力规则。"
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -19,14 +19,18 @@ verified:
   - check: browser_e2e
     command: "pnpm test:e2e"
     result: pass
-    note: "Playwright 三人真实对局：入席 → 开宴 → 就座 → 准备 → 开局 → 实体骰子操作 → 直接点选场所"
+    note: "Playwright 三人真实对局：入席 → 开宴 → 就座 → 准备 → 开局 → 周边角色卡座席 → D4+D6 移动 → 场所可选阶段；新回合措辞与骰子模型通过。"
   - check: manual_multi_player
     result: pass
-    note: "三浏览器客户端连接真人服务端：实测开宴发牌、换手、掷骰、抽卡翻面、中央卡牌、点击玩家座席结算；1024×768 与 1440×1000 无重叠、横向溢出或坏图。"
+    note: "八个真实浏览器客户端连接真人服务端：1440×1000 军八周边座席、1024×768 零座席/棋盘重叠与零横向溢出、900×900 响应式滚动；实测卡背、公开咲夜完整卡面、独立 HP/伤害标记、阵营色详情悬停、D4 三角体与 D6 方体动画、移动后场所可选提示。"
   - check: card_faces
     result: pass
     note: "浏览器实测牌堆、身份卡、抽取卡与中央卡牌均加载真实 WebP，当前牌桌零坏图。"
+  - check: role_review
+    result: pass
+    note: "浏览器实测 16 名角色完整载入、实体卡面与后端快照显示、HP/正文校订、状态推进、改动筛选、本机草稿隔离和普通卡牌审核回归；schema 3 严格导入拒绝缺失角色。"
 known_limits:
+  - "角色技能尚未按人工审核结果回写后端；必须先完成 /role-review，不能以 OCR 或当前后端注释代替卡面事实。"
   - "六张场所卡没有扫描件，用排版版式 + 原创 SVG；角色能力名投影里还没有名字（显示 id）。"
   - "扩展包 24 张卡面已就位但规则未实现，暂不入库。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"

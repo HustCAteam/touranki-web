@@ -60,11 +60,16 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(host.locator(".deck-slot")).toHaveCount(3);
   await expect(host.locator(".discard-pile")).toHaveCount(3);
   await expect(host.locator(".command-zone")).toHaveCount(0);
+  await expect(host.locator(".player-panel")).toHaveCount(3);
+  await expect(host.locator('.player-panel.is-me[data-seat-position="bottom"]')).toHaveCount(1);
+  await expect(host.locator('.player-panel[data-seat-position="top-left"]')).toHaveCount(1);
+  await expect(host.locator('.player-panel[data-seat-position="top-right"]')).toHaveCount(1);
+  await expect(host.locator(".player-card-back")).toHaveCount(3);
 
-  // 开局落位：种子 55 下三人分别在守矢神社 / 永远亭 / 博丽神社
-  await expect(host.locator(".place-card", { hasText: "守矢神社" })).toContainText(names[0]!);
-  await expect(host.locator(".place-card", { hasText: "永远亭" })).toContainText(names[1]!);
-  await expect(host.locator(".place-card", { hasText: "博丽神社" })).toContainText(names[2]!);
+  // 三人均完成开局落位；具体场所由服务端骰目决定，不绑定随机映射。
+  for (const playerName of names) {
+    await expect(board).toContainText(playerName);
+  }
 
   // 卷物回补：开局落位与回合开始都是公开事件
   await expect(host.locator(".log-list")).toContainText("对局开始");
@@ -80,10 +85,10 @@ test("三名玩家完成一回合", async ({ browser }) => {
     }
     return -1;
   })();
-  expect(actorIndex).toBe(2);
+  expect(actorIndex).toBeGreaterThanOrEqual(0);
   const actor = pages[actorIndex]!;
   for (const [index, page] of pages.entries()) {
-    const roll = page.getByRole("button", { name: "擲骰移動" });
+    const roll = page.getByRole("button", { name: "掷 D4 + D6 移动", exact: true });
     if (index === actorIndex) {
       await expect(roll).toBeVisible();
     } else {
@@ -92,19 +97,26 @@ test("三名玩家完成一回合", async ({ browser }) => {
     }
   }
 
-  // 骰子直接放在回合印记上；骰目 7 时直接点场所卡，不弹普通表单。
-  await actor.getByRole("button", { name: "擲骰移動" }).click();
+  // 移动使用一颗 D4 与一颗 D6；移动完成后明确进入“场所（可选）”，不会再要求确认移动。
+  const roll = actor.getByRole("button", { name: "掷 D4 + D6 移动", exact: true });
+  await expect(roll.locator(".die-model-d4")).toHaveText("D4");
+  await expect(roll.locator(".die-model-d6")).toHaveText("D6");
+  await roll.click();
+  await expect(actor.locator(".sequence-dice .die-d4 b")).toHaveText(/^[1-4]$/);
+  await expect(actor.locator(".sequence-dice .die-d6 b")).toHaveText(/^[1-6]$/);
   await expect
     .poll(async () =>
       (await actor.locator(".place-card.is-pickable").count()) +
-      (await actor.locator('.turn-tool[aria-label="不進行"]').count()),
+      (await actor.getByRole("button", { name: "跳过场所行动", exact: true }).count()),
     )
     .toBeGreaterThan(0);
   if (await actor.locator(".place-card.is-pickable").count()) {
     await actor.locator(".place-card.is-pickable").first().click();
   }
   await expect(actor.locator(".log-list")).toContainText(/掷出|重掷/);
-  await expect(actor.locator(".status-stamp")).toHaveText(/場所|攻撃/);
+  await expect(actor.locator(".phase-track li.is-active")).toContainText("场所");
+  await expect(actor.locator(".status-guidance")).toContainText("移动已完成");
+  await expect(actor.getByRole("button", { name: "跳过场所行动", exact: true })).toBeVisible();
 
   for (const context of contexts) await context.close();
 });
