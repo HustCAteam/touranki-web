@@ -229,6 +229,7 @@ export function PlayerSeal({
   themeIndex,
   isTurn,
   isMe,
+  privateRole,
   droppable,
   onDropTap,
   onDragStart,
@@ -237,17 +238,20 @@ export function PlayerSeal({
   themeIndex: number;
   isTurn?: boolean | undefined;
   isMe?: boolean | undefined;
+  privateRole?: RoleCard | null | undefined;
   droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined;
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
   const theme = playerTheme(themeIndex);
   const revealedRole = player.revealed ? player.role : null;
-  const accent = revealedRole ? campAccent(revealedRole.camp) : theme.color;
+  const tooltipRole = revealedRole ?? (isMe ? privateRole : null);
+  const accent = tooltipRole ? campAccent(tooltipRole.camp) : theme.color;
   const remainingHp = player.hp === undefined ? null : Math.max(0, player.hp - player.damage);
-  const detail = revealedRole
-    ? `${campLabel(revealedRole.camp)}\n${roleAbilityTip(revealedRole.id)}`
-    : `${GLOSSARY.hidden}\n身份公开前只显示卡背。`;
+  const roleIsPrivate = Boolean(tooltipRole && revealedRole === null);
+  const detail = tooltipRole
+    ? roleAbilityTip(tooltipRole.id)
+    : `${GLOSSARY.hidden}\n身份公开前不会泄露角色卡与技能。`;
   return (
     <button
       type="button"
@@ -273,14 +277,18 @@ export function PlayerSeal({
           : undefined
       }
       {...tip({
-        title: revealedRole?.name ?? `${player.name}的隐藏角色卡`,
-        kicker: revealedRole
-          ? `${campLabel(revealedRole.camp)} · ${player.name}`
+        title: tooltipRole?.name ?? `${player.name}的隐藏角色卡`,
+        kicker: tooltipRole
+          ? `${campLabel(tooltipRole.camp)} · ${player.name}${roleIsPrivate ? " · 仅自己可见" : ""}`
           : `${theme.name}${isMe ? " · 自分" : ""}`,
-        summary: `${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}`,
+        summary: `${roleIsPrivate ? "身份尚未公开 · " : ""}${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}`,
         detail,
-        image: revealedRole ? `/cards/${revealedRole.id}.webp` : undefined,
+        meta: roleIsPrivate && privateRole?.win_condition ? privateRole.win_condition : undefined,
+        image: tooltipRole ? `/cards/${tooltipRole.id}.webp` : undefined,
         color: accent,
+        layout: "card",
+        detailLabel: tooltipRole ? "角色技能" : "隐藏身份",
+        metaLabel: "胜利条件",
       })}
     >
       <span className="player-card-media" aria-hidden="true">

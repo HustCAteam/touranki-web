@@ -207,6 +207,7 @@ export function App() {
                     themeIndex={index}
                     position={seatPosition(state.players.length, index, selfIndex)}
                     isTurn={state.turn.player === player.id}
+                    privateRole={player.id === me.player_id ? snap.priv?.role_card ?? null : null}
                     isMe={player.id === me.player_id}
                     onDropTap={dropTap}
                     onDragStart={dragStart}

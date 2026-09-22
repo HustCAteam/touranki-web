@@ -33,13 +33,15 @@ export interface TipContent {
   meta?: string | undefined;
   image?: string | undefined;
   color?: string | undefined;
+  layout?: "card" | undefined;
+  detailLabel?: string | undefined;
+  metaLabel?: string | undefined;
 }
 
 type TipAttributes = Record<`data-tip-${string}`, string>;
 
 /**
- * tip 把简短旧文案与结构化说明统一成 document 级悬停层所需的 data 属性。
- * 旧调用继续可用；结构化调用会按停留时间逐级展开规则和补充信息。
+ * tip 把简短旧文案与结构化说明统一成单一 document 级悬停面板所需的 data 属性。
  */
 export function tip(value: string | TipContent | undefined): TipAttributes {
   if (!value) return {};
@@ -62,6 +64,9 @@ export function tip(value: string | TipContent | undefined): TipAttributes {
     ...(value.meta ? { "data-tip-meta": value.meta } : {}),
     ...(value.image ? { "data-tip-image": value.image } : {}),
     ...(value.color ? { "data-tip-color": value.color } : {}),
+    ...(value.layout ? { "data-tip-layout": value.layout } : {}),
+    ...(value.detailLabel ? { "data-tip-detail-label": value.detailLabel } : {}),
+    ...(value.metaLabel ? { "data-tip-meta-label": value.metaLabel } : {}),
   };
 }
 

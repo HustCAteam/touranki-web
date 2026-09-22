@@ -17,6 +17,7 @@ import type {
   PlayerState,
   Private,
   Room,
+  RoleCard,
   State,
 } from "./types.ts";
 
@@ -292,6 +293,7 @@ export function PlayerPanel({
   player,
   themeIndex,
   isTurn,
+  privateRole,
   position,
   isMe,
   onDropTap,
@@ -305,6 +307,7 @@ export function PlayerPanel({
   player: PlayerState;
   themeIndex: number;
   isTurn: boolean;
+  privateRole: RoleCard | null;
   position: string;
   isMe: boolean;
   onDropTap: (id: string) => void;
@@ -341,6 +344,7 @@ export function PlayerPanel({
         themeIndex={themeIndex}
         isTurn={isTurn}
         isMe={isMe}
+        privateRole={privateRole}
         droppable={drag?.payload.actions.has(dropId) ?? false}
         onDropTap={() => onDropTap(dropId)}
         onDragStart={isMe && sealPayload ? (event) => onDragStart(event, sealPayload) : undefined}
