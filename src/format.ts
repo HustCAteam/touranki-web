@@ -2,7 +2,7 @@
 //
 // 注意事项：只使用事件里公开的字段；名字查不到时显示中文兜底，不把协议 id 暴露给玩家。
 
-import { CARD_COPY, MODE_LABEL } from "./glossary.ts";
+import { CARD_COPY, MODE_LABEL, cardEffect, roleCopy } from "./glossary.ts";
 import type { GameEvent, Room, State } from "./types.ts";
 
 export interface TextContext {
@@ -44,8 +44,8 @@ function cardLabel(ctx: TextContext, data: Record<string, unknown>): string {
   if (!id) return "？";
   const observed = textOf(brief, "text") || ctx.cards[id];
   const copy = CARD_COPY[id];
-  if (copy && observed) return `${copy.name}：${observed}`;
-  return copy?.name ?? observed ?? "未识别卡牌";
+  if (copy) return `${copy.name}：${cardEffect(id, observed)}`;
+  return observed ?? "未识别卡牌";
 }
 
 /** CAUSE_LABEL 是事件里 damage/heal 的 cause 取值。 */
@@ -120,7 +120,8 @@ export function eventText(event: GameEvent, ctx: TextContext): string {
       return `${who} 回复 ${intOf(data, "amount")} 点伤害（${CAUSE_LABEL[textOf(data, "cause")] ?? "未知"}）`;
     case "revealed": {
       const role = asRecord(data["role"]);
-      const name = textOf(role, "name");
+      const id = textOf(role, "id");
+      const name = roleCopy(id)?.name ?? textOf(role, "name");
       return `${who} 公开身份：${name || "潜藏的英灵"}`;
     }
     case "died":

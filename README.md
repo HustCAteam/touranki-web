@@ -19,23 +19,43 @@ pnpm dev          # http://127.0.0.1:5173，/api（含 WS）反向代理到服�
 
 服务端地址可用 `TOURANKI_SERVER_URL` 覆盖（默认 `http://127.0.0.1:8080`）。
 
-## 卡牌文字审核
+## 实体文字人工审核
 
-打开 `http://127.0.0.1:5173/card-review`。审核台只把完整实体卡面作为对照，不会在图片上叠字；
-右栏直接校订卡名、逐行正文、换行和逐字颜色。选中文字后可使用黑／黄／红／紫／绿预设，
-也可用取色器写入任意六位十六进制颜色。`Enter` 断行，行首 `Backspace` 合并上一行。
+普通卡牌打开 `http://127.0.0.1:5173/card-review`，角色技能打开
+`http://127.0.0.1:5173/role-review`。两个审核台都只把完整实体卡面作为依据，不在图片上叠字；
+右栏可校订名称、逐行正文、换行和逐字颜色。角色审核还必须核对 HP、胜利条件、通常能力、
+公开条件、全部特殊能力和次数限制；「当前后端登记」仅用于定位差异，不能覆盖卡面原文。
 
-审核清单是 `public/card-review.json`（schema 3）。`name` / `text` 保存纯文本，
-`name_runs` / `lines` 保存分段颜色；自定义色段形如
-`{"text":"文字","tone":"custom","color":"#8759c7"}`。生成命令：
+选中文字后可使用黑／黄／红／紫／绿预设，也可用取色器写入任意六位十六进制颜色。
+`Enter` 断行，行首 `Backspace` 合并上一行。浏览器自动保存本机草稿，完成后必须导出 JSON。
+
+卡牌清单是 `public/card-review.json`，角色清单是 `public/role-review.json`，均使用 schema 3。
+`name` / `text` 保存纯文本，`name_runs` / `lines` 保存分段颜色；自定义色段形如
+`{"text":"文字","tone":"custom","color":"#8759c7"}`。角色清单另含 `hp` 与只读 `backend`
+快照。生成命令：
 
 ```bash
 python scripts/build_card_review.py
+python scripts/build_role_review.py
 python ../资源卡/_extracted/tools/build_card_assets.py
 ```
 
-生成器会保留已人工修改的文字与颜色。`public/cards/<id>.webp` 必须是带标题和规则区的完整卡面；
-纯插画只能写入 `art_<id>.webp`，不能覆盖审核或游戏使用的实体卡面。
+审核全部通过后，把浏览器导出的结果导回对应清单，再生成游戏界面同步使用的静态文案：
+
+```bash
+python scripts/build_card_review.py --accept-review ../review_result/touranki-card-review-2026-09-21.json
+python scripts/build_role_review.py --accept-review ../review_result/touranki-role-review-2026-09-22.json
+python scripts/build_reviewed_copy.py
+```
+
+导入会拒绝缺项、重复 ID、未通过条目、无效 HP，以及纯文本和颜色段不一致的文件。生成器会保留
+人工修改，并把全部已批准名称、卡牌正文、角色 HP、胜利条件与角色说明写入
+`src/reviewed-copy.ts`。游戏牌桌只读取这份同步生成的文案；`pnpm check` 会拒绝过期文件。
+角色审核导入只冻结人工确认的卡面事实，**不会自动改写 Core**；审核完成后仍应依据导出结果逐项
+修正 `touranki-core` 的角色 HP、胜利条件、公开限制、能力时机和效果，并补对应行为验证。
+
+`public/cards/<id>.webp` 必须是带标题和规则区的完整卡面；纯插画只能写入
+`art_<id>.webp`，不能覆盖审核或游戏使用的实体卡面。
 
 ## 分层
 
@@ -47,7 +67,8 @@ python ../资源卡/_extracted/tools/build_card_assets.py
 | `src/format.ts` | 公开事件 → 一行中文（只用事件里公开的字段） |
 | `src/cards.tsx` `table.tsx` `actions.tsx` `lobby.tsx` `App.tsx` | 牌面、棋盘、行动栏、大厅、外壳 |
 | `src/styles.css` | 和紙＋漆黒 主题；明朝体与ルビ只用系统字体（CSP `font-src 'self'`） |
-| `src/card-review.tsx` `src/review.css` | OCR 文字、换行、颜色与审核状态校订 |
+| `src/card-review.tsx` `src/review.css` | 普通卡牌与角色技能共用的 OCR、HP、换行、颜色和审核状态校订台 |
+| `scripts/build_card_review.py` `scripts/build_role_review.py` | 生成、保护并严格验收两类人工审核清单 |
 
 ## 与权威仓库的边界
 
@@ -81,7 +102,7 @@ python ../资源卡/_extracted/tools/build_card_assets.py
   （文案在 `src/glossary.ts`）。
 - **查看他人**：悬停或点击玩家席，右侧面板换成那个人的角色卡与公开信息；身份未公开时只显示
   卡背与「只看得到公开信息」——身份卡本身不在投影里，前端拿不到也不该拿到。
-- **出牌区**：分「装備区／状態／命蓮寺」三格；装备与命莲寺记录都用真卡面，装备可直接拖到目标身上。
+- **出牌区**：分「手牌／状態／装備」三格；待处理的命莲寺卡先进入手牌，装备与手牌都使用完整实体卡面。
 
 ## 测试与验收
 

@@ -1,5 +1,5 @@
-// 卡牌文字审核台：对照实体卡面，校订会进入游戏数据的名称、正文、换行与任意文字颜色。
-// 卡面始终保持完整原图；颜色只记录在结构化文本里，不在图片上叠加伪造文字。
+// 实体文字人工审核台：卡牌与角色分别加载清单，共用逐行、逐段颜色校订能力。
+// 原图始终完整显示；审核结果只写结构化数据，不在图片上叠加伪造文字。
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
@@ -8,6 +8,7 @@ import "./review.css";
 
 type ReviewStatus = "pending" | "approved" | "rejected";
 type Tone = "plain" | "key" | "value" | "custom";
+type ReviewMode = "card" | "role";
 
 interface Ink {
   tone: Tone;
@@ -29,12 +30,16 @@ interface ScanSnapshot {
 interface ReviewCard extends Record<string, unknown> {
   id: string;
   deck: string;
+  camp: string;
   category: string;
   copies: number;
+  hp: number | null;
+  hp_seed: number | null;
   asset: string;
   source: string;
   evidence: string;
   scan: ScanSnapshot;
+  backend: Record<string, unknown>;
   seed: Line[];
   name_seed: Line;
   name_runs: Line;
@@ -46,7 +51,21 @@ interface ReviewCard extends Record<string, unknown> {
 
 interface ReviewDocument extends Record<string, unknown> {
   schema_version: number;
-  cards: ReviewCard[];
+  items: ReviewCard[];
+}
+
+interface ReviewConfig {
+  mode: ReviewMode;
+  collection: "cards" | "roles";
+  dataUrl: string;
+  storageKey: string;
+  exportPrefix: string;
+  heading: string;
+  eyebrow: string;
+  description: string;
+  unit: string;
+  itemLabel: string;
+  groups: readonly { value: string; label: string }[];
 }
 
 interface TextSelection {
@@ -55,16 +74,55 @@ interface TextSelection {
   end: number;
 }
 
-const STORAGE_KEY = "touranki.card-review.v1";
 const SCHEMA_VERSION = 3;
 const MIN_SCHEMA_VERSION = 2;
 const NAME_TARGET = "name";
 const bodyTarget = (index: number): string => `body:${index}`;
 
-const DECK_LABEL: Record<string, string> = {
+const GROUP_LABEL: Record<string, string> = {
   hakurei: "博丽神社",
   moriya: "守矢神社",
   kleinji: "命莲寺",
+  jiki: "自机",
+  boss: "BOSS",
+  yajiuma: "野次马",
+};
+
+const REVIEW_CONFIG: Record<ReviewMode, ReviewConfig> = {
+  card: {
+    mode: "card",
+    collection: "cards",
+    dataUrl: "/card-review.json",
+    storageKey: "touranki.card-review.v1",
+    exportPrefix: "touranki-card-review",
+    heading: "卡牌文字审核台",
+    eyebrow: "TOURANKI CARD TEXT REVIEW",
+    description: "原图只作对照，不叠字。校订名称、正文、换行及任意文字颜色；导出的 name 与 text 才是游戏数据。",
+    unit: "张卡",
+    itemLabel: "卡牌",
+    groups: [
+      { value: "hakurei", label: "博丽神社" },
+      { value: "moriya", label: "守矢神社" },
+      { value: "kleinji", label: "命莲寺" },
+    ],
+  },
+  role: {
+    mode: "role",
+    collection: "roles",
+    dataUrl: "/role-review.json",
+    storageKey: "touranki.role-review.v1",
+    exportPrefix: "touranki-role-review",
+    heading: "角色技能审核台",
+    eyebrow: "TOURANKI ROLE RULE REVIEW",
+    description: "以完整实体角色卡为准，人工校订角色名、HP、胜利条件、公开条件和全部特殊能力；当前后端登记只作差异对照。",
+    unit: "名角色",
+    itemLabel: "角色",
+    groups: [
+      { value: "jiki", label: "自机" },
+      { value: "boss", label: "BOSS" },
+      { value: "yajiuma", label: "野次马" },
+    ],
+  },
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -118,6 +176,16 @@ function text(value: unknown, fallback = ""): string {
 function oneOf<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   return typeof value === "string" && options.includes(value as T) ? (value as T) : fallback;
 }
+function positiveInteger(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function reviewGroup(card: ReviewCard, mode: ReviewMode): string {
+  return mode === "role" ? card.camp : card.deck;
+}
+
 
 
 function compactLine(line: Line): Line {
@@ -177,10 +245,11 @@ function seedRuns(value: string): Line {
   return [{ text: value, tone: "plain" }];
 }
 
-function cardEdited(card: ReviewCard): boolean {
+function cardEdited(card: ReviewCard, mode: ReviewMode): boolean {
   return (
     JSON.stringify(card.lines) !== JSON.stringify(card.seed) ||
-    JSON.stringify(card.name_runs) !== JSON.stringify(card.name_seed)
+    JSON.stringify(card.name_runs) !== JSON.stringify(card.name_seed) ||
+    (mode === "role" && card.hp !== card.hp_seed)
   );
 }
 
@@ -296,10 +365,11 @@ function normalizeScan(value: unknown): ScanSnapshot {
   };
 }
 
-function normalizeCard(value: unknown, index: number): ReviewCard {
+function normalizeCard(value: unknown, index: number, mode: ReviewMode): ReviewCard {
   const input = record(value);
   const id = text(input["id"]).trim();
-  if (!id) throw new Error(`第 ${index + 1} 张卡缺少 id`);
+  const itemLabel = REVIEW_CONFIG[mode].itemLabel;
+  if (!id) throw new Error(`第 ${index + 1} 个${itemLabel}缺少 id`);
 
   const scan = normalizeScan(input["scan"]);
   const legacyText = text(input["text"]);
@@ -311,17 +381,22 @@ function normalizeCard(value: unknown, index: number): ReviewCard {
   const name = text(input["name"], scan.name || id);
   const nameRuns = normalizedLine(input["name_runs"]) ?? seedRuns(name);
   const review = record(input["review"]);
+  const hpSeed = positiveInteger(input["hp_seed"]) ?? positiveInteger(input["hp"]);
 
   return {
     ...input,
     id,
-    deck: text(input["deck"], "unknown"),
+    deck: text(input["deck"]),
+    camp: text(input["camp"]),
     category: text(input["category"], text(input["kind"], "unknown")),
     copies: Math.max(1, Math.round(Number(input["copies"]) || 1)),
+    hp: positiveInteger(input["hp"]) ?? hpSeed,
+    hp_seed: hpSeed,
     asset: text(input["asset"], `/cards/${id}.webp`),
     source: text(input["source"]),
     evidence: text(input["evidence"]),
     scan,
+    backend: record(input["backend"]),
     seed: normalizedLines(input["seed"]) ?? cloneLines(lines),
     name_seed: normalizedLine(input["name_seed"]) ?? cloneLine(nameRuns),
     name_runs: nameRuns,
@@ -335,24 +410,71 @@ function normalizeCard(value: unknown, index: number): ReviewCard {
   };
 }
 
-function normalizeDocument(value: unknown): ReviewDocument {
-  const input = Array.isArray(value) ? { schema_version: SCHEMA_VERSION, cards: value } : record(value);
-  const values = input["cards"];
+function normalizeDocument(value: unknown, mode: ReviewMode): ReviewDocument {
+  const config = REVIEW_CONFIG[mode];
+  const input =
+    Array.isArray(value) && mode === "card"
+      ? { schema_version: SCHEMA_VERSION, cards: value }
+      : record(value);
+  const values = input[config.collection];
   if (!Array.isArray(values) || values.length === 0) {
-    throw new Error("JSON 必须包含非空 cards 数组");
+    throw new Error(`JSON 必须包含非空 ${config.collection} 数组`);
   }
-  const cards = values.map(normalizeCard);
+  if (
+    mode === "role" &&
+    input["document_type"] !== undefined &&
+    input["document_type"] !== "roles"
+  ) {
+    throw new Error("这不是角色审核 JSON");
+  }
+  const items = values.map((item, index) => normalizeCard(item, index, mode));
   const ids = new Set<string>();
-  for (const card of cards) {
-    if (ids.has(card.id)) throw new Error(`卡牌 id 重复：${card.id}`);
-    ids.add(card.id);
+  for (const item of items) {
+    if (ids.has(item.id)) throw new Error(`${config.itemLabel} id 重复：${item.id}`);
+    ids.add(item.id);
   }
-  return { ...input, schema_version: SCHEMA_VERSION, cards };
+  const metadata = { ...input };
+  delete metadata["cards"];
+  delete metadata["roles"];
+  return { ...metadata, schema_version: SCHEMA_VERSION, items };
 }
 
-function parseDocument(source: string): ReviewDocument {
+function serializedCard(card: ReviewCard, mode: ReviewMode): Record<string, unknown> {
+  if (mode === "role") {
+    const { deck: _deck, category: _category, copies: _copies, ...role } = card;
+    return {
+      ...role,
+      name: lineText(card.name_runs),
+      text: bodyText(card.lines),
+    };
+  }
+  const {
+    camp: _camp,
+    hp: _hp,
+    hp_seed: _hpSeed,
+    backend: _backend,
+    ...entry
+  } = card;
+  return {
+    ...entry,
+    name: lineText(card.name_runs),
+    text: bodyText(card.lines),
+  };
+}
+
+function serializeDocument(sheet: ReviewDocument, mode: ReviewMode): Record<string, unknown> {
+  const config = REVIEW_CONFIG[mode];
+  const { items, ...metadata } = sheet;
+  return {
+    ...metadata,
+    schema_version: SCHEMA_VERSION,
+    [config.collection]: items.map((item) => serializedCard(item, mode)),
+  };
+}
+
+function parseDocument(source: string, mode: ReviewMode): ReviewDocument {
   try {
-    return normalizeDocument(JSON.parse(source) as unknown);
+    return normalizeDocument(JSON.parse(source) as unknown, mode);
   } catch (error) {
     if (error instanceof SyntaxError) throw new Error(`JSON 语法错误：${error.message}`);
     throw error;
@@ -389,6 +511,56 @@ function ToneLegend() {
     </span>
   );
 }
+function BackendSummary({ value }: { value: Record<string, unknown> }) {
+  const win = record(value["win_condition"]);
+  const reveal = record(value["reveal_rule"]);
+  const abilities = Array.isArray(value["abilities"])
+    ? value["abilities"].map(record)
+    : [];
+  const camp = text(value["camp"]);
+  return (
+    <dl className="backend-snapshot">
+      <dt>角色</dt>
+      <dd>{text(value["name"], "未登记")}</dd>
+      <dt>HP</dt>
+      <dd>{positiveInteger(value["hp"]) ?? "未登记"}</dd>
+      <dt>阵营</dt>
+      <dd>{GROUP_LABEL[camp] ?? (camp || "未登记")}</dd>
+      <dt>胜利条件</dt>
+      <dd>
+        <code>{text(win["id"], "未登记")}</code>
+        <span>{text(win["summary"])}</span>
+      </dd>
+      <dt>公开限制</dt>
+      <dd>
+        {Object.keys(reveal).length ? (
+          <>
+            <code>{text(reveal["id"], "未登记")}</code>
+            <span>{text(reveal["summary"])}</span>
+          </>
+        ) : (
+          "无登记"
+        )}
+      </dd>
+      <dt>能力登记</dt>
+      <dd>
+        {abilities.length ? (
+          <ul>
+            {abilities.map((ability) => (
+              <li key={text(ability["id"], text(ability["symbol"]))}>
+                <code>{text(ability["id"], text(ability["symbol"]))}</code>
+                <span>{text(ability["summary"])}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          "无登记"
+        )}
+      </dd>
+    </dl>
+  );
+}
+
 
 function TextLineEditor({
   line,
@@ -449,10 +621,11 @@ function TextLineEditor({
 }
 
 
-export function CardReviewApp() {
+function ReviewApp({ mode }: { mode: ReviewMode }) {
+  const config = REVIEW_CONFIG[mode];
   const [sheet, setSheet] = useState<ReviewDocument | null>(null);
   const [selectedId, setSelectedId] = useState("");
-  const [deckFilter, setDeckFilter] = useState("all");
+  const [groupFilter, setGroupFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
@@ -464,60 +637,62 @@ export function CardReviewApp() {
   const inputRefs = useRef(new Map<string, HTMLInputElement>());
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(config.storageKey);
     if (stored) {
       try {
         const parsed = record(JSON.parse(stored) as unknown);
         if (Number(parsed["schema_version"]) >= MIN_SCHEMA_VERSION) {
-          const restored = normalizeDocument(parsed);
+          const restored = normalizeDocument(parsed, mode);
           setSheet(restored);
-          setSelectedId(restored.cards[0]?.id ?? "");
+          setSelectedId(restored.items[0]?.id ?? "");
           setMessage("已恢复本机草稿");
           return;
         }
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(config.storageKey);
       } catch {
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(config.storageKey);
       }
     }
 
     const controller = new AbortController();
-    void fetch("/card-review.json", { signal: controller.signal })
+    void fetch(config.dataUrl, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`载入失败：HTTP ${response.status}`);
-        return parseDocument(await response.text());
+        return parseDocument(await response.text(), mode);
       })
       .then((loaded) => {
         setSheet(loaded);
-        setSelectedId(loaded.cards[0]?.id ?? "");
-        setMessage(`已载入 ${loaded.cards.length} 张卡`);
+        setSelectedId(loaded.items[0]?.id ?? "");
+        setMessage(`已载入 ${loaded.items.length} ${config.unit}`);
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setMessage(error instanceof Error ? error.message : "无法载入审核清单");
       });
     return () => controller.abort();
-  }, []);
+  }, [config, mode]);
 
   useEffect(() => {
-    if (sheet) localStorage.setItem(STORAGE_KEY, JSON.stringify(sheet));
-  }, [sheet]);
+    if (sheet) {
+      localStorage.setItem(config.storageKey, JSON.stringify(serializeDocument(sheet, mode)));
+    }
+  }, [config.storageKey, mode, sheet]);
 
-  const active = sheet?.cards.find((card) => card.id === selectedId) ?? sheet?.cards[0] ?? null;
+  const active = sheet?.items.find((card) => card.id === selectedId) ?? sheet?.items[0] ?? null;
 
   const editedIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const card of sheet?.cards ?? []) {
-      if (cardEdited(card)) ids.add(card.id);
+    for (const card of sheet?.items ?? []) {
+      if (cardEdited(card, mode)) ids.add(card.id);
     }
     return ids;
-  }, [sheet]);
+  }, [mode, sheet]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
-    return (sheet?.cards ?? []).filter(
+    return (sheet?.items ?? []).filter(
       (card) =>
-        (deckFilter === "all" || card.deck === deckFilter) &&
+        (groupFilter === "all" || reviewGroup(card, mode) === groupFilter) &&
         (statusFilter === "all" || card.review.status === statusFilter) &&
         (!changedOnly || editedIds.has(card.id)) &&
         (!needle ||
@@ -525,11 +700,11 @@ export function CardReviewApp() {
             .toLocaleLowerCase()
             .includes(needle)),
     );
-  }, [changedOnly, deckFilter, editedIds, query, sheet, statusFilter]);
+  }, [changedOnly, editedIds, groupFilter, mode, query, sheet, statusFilter]);
 
   const counts = useMemo(() => {
     const result: Record<ReviewStatus, number> = { pending: 0, approved: 0, rejected: 0 };
-    for (const card of sheet?.cards ?? []) result[card.review.status] += 1;
+    for (const card of sheet?.items ?? []) result[card.review.status] += 1;
     return result;
   }, [sheet]);
 
@@ -539,7 +714,7 @@ export function CardReviewApp() {
       current
         ? {
             ...current,
-            cards: current.cards.map((card) => (card.id === active.id ? change(card) : card)),
+            items: current.items.map((card) => (card.id === active.id ? change(card) : card)),
           }
         : current,
     );
@@ -652,15 +827,15 @@ export function CardReviewApp() {
     const next = index >= 0 ? filtered[index + 1] : undefined;
     setReviewStatus("approved");
     if (next) selectCard(next.id);
-    setMessage(next ? `「${active.name}」已通过，已进入下一张` : `「${active.name}」已通过`);
+    setMessage(next ? `「${active.name}」已通过，已进入下一项` : `「${active.name}」已通过`);
   };
 
   const importFile = async (file: File): Promise<void> => {
     try {
-      const loaded = parseDocument(await file.text());
+      const loaded = parseDocument(await file.text(), mode);
       setSheet(loaded);
-      selectCard(loaded.cards[0]?.id ?? "");
-      setMessage(`已导入 ${file.name}，共 ${loaded.cards.length} 张卡`);
+      selectCard(loaded.items[0]?.id ?? "");
+      setMessage(`已导入 ${file.name}，共 ${loaded.items.length} ${config.unit}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "无法读取 JSON");
     } finally {
@@ -670,28 +845,22 @@ export function CardReviewApp() {
 
   const exportFile = (): void => {
     if (!sheet) return;
-    const payload = {
-      ...sheet,
-      schema_version: SCHEMA_VERSION,
-      cards: sheet.cards.map((card) => ({
-        ...card,
-        name: lineText(card.name_runs),
-        text: bodyText(card.lines),
-      })),
-    };
+    const payload = serializeDocument(sheet, mode);
     const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `touranki-card-review-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `${config.exportPrefix}-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
-    setMessage(`已导出 ${sheet.cards.length} 张卡；${counts.approved} 张通过，${editedIds.size} 张改过文字`);
+    setMessage(
+      `已导出 ${sheet.items.length} ${config.unit}；${counts.approved} 项通过，${editedIds.size} 项有人工修改`,
+    );
   };
 
   const discardDraft = (): void => {
     if (!window.confirm("放弃本机尚未导出的审核草稿，并重新载入初始清单？")) return;
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(config.storageKey);
     window.location.reload();
   };
 
@@ -704,7 +873,7 @@ export function CardReviewApp() {
   };
 
   const resetActive = (): void => {
-    if (!active || !cardEdited(active)) return;
+    if (!active || !cardEdited(active, mode)) return;
     if (!window.confirm(`把「${active.name}」还原为本清单的识别初值？`)) return;
     patchCard((card) => ({
       ...card,
@@ -712,6 +881,7 @@ export function CardReviewApp() {
       text: bodyText(card.seed),
       name_runs: cloneLine(card.name_seed),
       name: lineText(card.name_seed),
+      hp: mode === "role" ? card.hp_seed : card.hp,
     }));
     setSelection(null);
     setMessage(`已还原「${active.name}」`);
@@ -754,29 +924,30 @@ export function CardReviewApp() {
     else inputRefs.current.delete(target);
   };
 
-  const originalLines: ReactNode = active?.scan.raw.length ? (
-    <ol className="source-lines">
-      {active.scan.raw.map((line, index) => (
-        <li key={`${index}-${line}`}>
-          <span>{index + 1}</span>
-          <b>{line}</b>
-        </li>
-      ))}
-    </ol>
-  ) : (
-    <div className="source-copy">
-      <strong>{active?.scan.name || "无名称记录"}</strong>
-      <pre>{active?.scan.text || "无识别原稿"}</pre>
-    </div>
-  );
+  const originalLines: ReactNode =
+    mode === "role" || !active?.scan.raw.length ? (
+      <div className="source-copy">
+        <strong>{active?.scan.name || "无名称记录"}</strong>
+        <pre>{active?.scan.text || "无识别原稿"}</pre>
+      </div>
+    ) : (
+      <ol className="source-lines">
+        {active.scan.raw.map((line, index) => (
+          <li key={`${index}-${line}`}>
+            <span>{index + 1}</span>
+            <b>{line}</b>
+          </li>
+        ))}
+      </ol>
+    );
 
   return (
     <main className="review-app">
       <header className="review-header">
         <div>
-          <p className="review-eyebrow">TOURANKI TEXT REVIEW</p>
-          <h1>卡牌文字审核台</h1>
-          <p>原图只作对照，不叠字。校订名称、正文、换行及任意文字颜色；导出的 name 与 text 才是游戏数据。</p>
+          <p className="review-eyebrow">{config.eyebrow}</p>
+          <h1>{config.heading}</h1>
+          <p>{config.description}</p>
         </div>
         <div className="review-actions">
           <label className="review-button is-import">
@@ -797,6 +968,9 @@ export function CardReviewApp() {
           <button type="button" className="review-button is-quiet" onClick={discardDraft}>
             放弃本机草稿
           </button>
+          <a className="review-button is-quiet" href={mode === "role" ? "/card-review" : "/role-review"}>
+            {mode === "role" ? "审核普通卡牌" : "审核角色技能"}
+          </a>
           <a className="review-button is-quiet" href="/">
             返回牌桌
           </a>
@@ -807,7 +981,7 @@ export function CardReviewApp() {
         <span className="is-pending">待审核 {counts.pending}</span>
         <span className="is-approved">已通过 {counts.approved}</span>
         <span className="is-rejected">需重审 {counts.rejected}</span>
-        <span className="is-edited">改过文字 {editedIds.size}</span>
+        <span className="is-edited">人工修改 {editedIds.size}</span>
         <strong>{message}</strong>
       </section>
 
@@ -817,13 +991,13 @@ export function CardReviewApp() {
             <input
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="搜索卡名、ID 或正文"
+              placeholder={`搜索${config.itemLabel}名、ID 或正文`}
             />
-            <select value={deckFilter} onChange={(event) => setDeckFilter(event.currentTarget.value)}>
-              <option value="all">全部卡组</option>
-              <option value="hakurei">博丽神社</option>
-              <option value="moriya">守矢神社</option>
-              <option value="kleinji">命莲寺</option>
+            <select value={groupFilter} onChange={(event) => setGroupFilter(event.currentTarget.value)}>
+              <option value="all">{mode === "role" ? "全部阵营" : "全部卡组"}</option>
+              {config.groups.map((group) => (
+                <option value={group.value} key={group.value}>{group.label}</option>
+              ))}
             </select>
             <select value={statusFilter} onChange={(event) => setStatusFilter(event.currentTarget.value)}>
               <option value="all">全部状态</option>
@@ -837,7 +1011,7 @@ export function CardReviewApp() {
                 checked={changedOnly}
                 onChange={(event) => setChangedOnly(event.currentTarget.checked)}
               />
-              只看改过文字
+              只看有人工修改的
             </label>
           </div>
           <div className="review-card-list">
@@ -859,23 +1033,27 @@ export function CardReviewApp() {
                 <span>
                   <strong>{card.name}</strong>
                   <small>
-                    {DECK_LABEL[card.deck] ?? "未分类"} · {STATUS_LABEL[card.review.status]}
+                    {GROUP_LABEL[reviewGroup(card, mode)] ?? "未分类"} · {STATUS_LABEL[card.review.status]}
+                    {mode === "role" && card.hp ? ` · HP ${card.hp}` : ""}
                     {editedIds.has(card.id) ? " · 已修改" : ""}
                   </small>
                   <code>{card.id}</code>
                 </span>
               </button>
             ))}
-            {filtered.length === 0 && <p className="review-empty">没有符合筛选条件的卡牌。</p>}
+            {filtered.length === 0 && <p className="review-empty">没有符合筛选条件的{config.itemLabel}。</p>}
           </div>
         </aside>
 
-        <section className="review-reference" aria-label="卡面与识别原稿">
+        <section className="review-reference" aria-label={`${config.itemLabel}卡面与识别原稿`}>
           {active ? (
             <>
               <header className="reference-heading">
                 <div>
-                  <span>{DECK_LABEL[active.deck] ?? "未分类"}</span>
+                  <span>
+                    {GROUP_LABEL[reviewGroup(active, mode)] ?? "未分类"}
+                    {mode === "role" && active.hp ? ` · HP ${active.hp}` : ""}
+                  </span>
                   <h2>{active.name}</h2>
                   <code>{active.id}</code>
                 </div>
@@ -890,21 +1068,38 @@ export function CardReviewApp() {
 
               <article className="source-panel">
                 <header>
-                  <strong>识别原稿</strong>
-                  <span>{active.scan.raw.length ? `${active.scan.raw.length} 行，含卡组页眉` : "无逐行 OCR"}</span>
+                  <strong>OCR 识别原稿</strong>
+                  <span>{mode === "role" ? "可能有错字与错误断句" : active.scan.raw.length ? `${active.scan.raw.length} 行，含卡组页眉` : "无逐行 OCR"}</span>
                 </header>
                 {originalLines}
+                {mode === "role" && active.scan.raw.length > 0 && (
+                  <details className="source-raw">
+                    <summary>查看原始逐行 OCR（仅辅助定位）</summary>
+                    <ol className="source-lines">
+                      {active.scan.raw.map((line, index) => (
+                        <li key={`${index}-${line}`}>
+                          <span>{index + 1}</span>
+                          <b>{line}</b>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
               </article>
 
               <article className="source-panel is-core">
                 <header>
-                  <strong>当前游戏文本（Core）</strong>
-                  <span>仅作错误对照</span>
+                  <strong>{mode === "role" ? "当前后端登记" : "当前游戏文本（Core）"}</strong>
+                  <span>{mode === "role" ? "只作差异定位，审核后再修逻辑" : "仅作错误对照"}</span>
                 </header>
-                <div className="source-copy">
-                  <strong>{active.scan.name || "无"}</strong>
-                  <pre>{active.scan.text || "无"}</pre>
-                </div>
+                {mode === "role" ? (
+                  <BackendSummary value={active.backend} />
+                ) : (
+                  <div className="source-copy">
+                    <strong>{active.scan.name || "无"}</strong>
+                    <pre>{active.scan.text || "无"}</pre>
+                  </div>
+                )}
               </article>
 
               <details className="source-meta">
@@ -916,10 +1111,21 @@ export function CardReviewApp() {
                   <dd>{active.source || "未记录"}</dd>
                   <dt>依据</dt>
                   <dd>{active.evidence || "未记录"}</dd>
-                  <dt>张数</dt>
-                  <dd>{active.copies}</dd>
-                  <dt>类别</dt>
-                  <dd>{CATEGORY_LABEL[active.category] ?? "未分类"}</dd>
+                  {mode === "role" ? (
+                    <>
+                      <dt>阵营</dt>
+                      <dd>{GROUP_LABEL[active.camp] ?? active.camp}</dd>
+                      <dt>HP</dt>
+                      <dd>{active.hp ?? "待确认"}</dd>
+                    </>
+                  ) : (
+                    <>
+                      <dt>张数</dt>
+                      <dd>{active.copies}</dd>
+                      <dt>类别</dt>
+                      <dd>{CATEGORY_LABEL[active.category] ?? "未分类"}</dd>
+                    </>
+                  )}
                 </dl>
               </details>
             </>
@@ -949,6 +1155,29 @@ export function CardReviewApp() {
                   ))}
                 </div>
               </header>
+              {mode === "role" && (
+                <label className="role-hp-editor">
+                  <span>
+                    <strong>实体卡 HP</strong>
+                    <small>照右侧圆形 HP 标记填写；此数值将用于后端角色上限。</small>
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    required
+                    value={active.hp ?? ""}
+                    aria-label="实体卡 HP"
+                    onChange={(event) => {
+                      const hp = event.currentTarget.value
+                        ? positiveInteger(event.currentTarget.value)
+                        : null;
+                      patchCard((card) => ({ ...card, hp }));
+                    }}
+                  />
+                </label>
+              )}
+
 
               <div className="tone-toolbar">
                 <div>
@@ -995,11 +1224,14 @@ export function CardReviewApp() {
                   <ToneLegend />
                   <div className="preview-actions">
                     <button type="button" onClick={copyBody}>复制正文</button>
-                    <button type="button" onClick={resetActive} disabled={!cardEdited(active)}>还原初值</button>
+                    <button type="button" onClick={resetActive} disabled={!cardEdited(active, mode)}>还原初值</button>
                   </div>
                 </header>
                 <div className="corrected-paper">
-                  <h3><ToneText line={active.name_runs} empty="（名称为空）" /></h3>
+                  <h3>
+                    <ToneText line={active.name_runs} empty="（名称为空）" />
+                    {mode === "role" && <span className="corrected-hp">HP {active.hp ?? "?"}</span>}
+                  </h3>
                   <div className="corrected-body">
                     {active.lines.map((line, index) => (
                       <p key={index}><ToneText line={line} empty=" " /></p>
@@ -1011,14 +1243,18 @@ export function CardReviewApp() {
               <section className="transcript-editor is-name">
                 <header>
                   <div>
-                    <strong>卡面首行／名称</strong>
-                    <span>命莲寺卡的阵营词通常标为黄色；标点照实体卡修正。</span>
+                    <strong>{mode === "role" ? "角色名" : "卡面首行／名称"}</strong>
+                    <span>
+                      {mode === "role"
+                        ? "姓名照卡面核对；异体字、间隔号和全名均按原图保留。"
+                        : "命莲寺卡的阵营词通常标为黄色；标点照实体卡修正。"}
+                    </span>
                   </div>
                 </header>
                 <TextLineEditor
                   line={active.name_runs}
                   number="名"
-                  label="卡面名称"
+                  label={mode === "role" ? "角色名" : "卡面名称"}
                   inputRef={renderInputRef(NAME_TARGET)}
                   onChange={(value, input) => {
                     patchTarget(NAME_TARGET, (line) => replaceLineText(line, value));
@@ -1032,8 +1268,11 @@ export function CardReviewApp() {
               <section className="transcript-editor">
                 <header>
                   <div>
-                    <strong>正文逐行校订</strong>
-                    <span>一格就是实体卡的一行。Enter 在光标处断行；行首 Backspace 并回上一行。</span>
+                    <strong>{mode === "role" ? "角色规则逐行校订" : "正文逐行校订"}</strong>
+                    <span>
+                      一格就是实体卡的一行。Enter 在光标处断行；行首 Backspace 并回上一行。
+                      {mode === "role" ? " 胜利条件、通常能力、特殊能力及次数限制都必须完整保留。" : ""}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -1095,18 +1334,30 @@ export function CardReviewApp() {
 
               <footer className="editor-footer">
                 <span>
-                  {cardEdited(active) ? "文字或颜色已修改，尚未导出" : "尚未修改识别初值"}
+                  {cardEdited(active, mode)
+                    ? mode === "role"
+                      ? "名称、HP、文字或颜色已修改，尚未导出"
+                      : "文字或颜色已修改，尚未导出"
+                    : "尚未修改识别初值"}
                 </span>
                 <button type="button" className="approve-next" onClick={approveAndNext}>
-                  通过并审核下一张
+                  通过并审核下一个{mode === "role" ? "角色" : "卡牌"}
                 </button>
               </footer>
             </>
           ) : (
-            <p className="review-empty">请从左侧选择卡牌。</p>
+            <p className="review-empty">请从左侧选择{config.itemLabel}。</p>
           )}
         </section>
       </div>
     </main>
   );
+}
+
+export function CardReviewApp() {
+  return <ReviewApp mode="card" />;
+}
+
+export function RoleReviewApp() {
+  return <ReviewApp mode="role" />;
 }

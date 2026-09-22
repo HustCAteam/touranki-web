@@ -1,6 +1,6 @@
 // 牌桌实体：场地卡、完整角色卡、装备卡与带玩家主题色的棋子。
 import { CardFace, cardFallback, cardImage, sceneImage, tip } from "./assets.tsx";
-import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip } from "./glossary.ts";
+import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip, roleCopy } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
 import { campAccent, cardAccent, placeAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import { PLACE_STYLE, campLabel } from "./types.ts";
@@ -128,6 +128,7 @@ export function PlaceCard({
         {occupants.map((player) => {
           const index = playerIndex.get(player.id) ?? 0;
           const theme = playerTheme(index);
+          const reviewedRole = player.role ? roleCopy(player.role.id) : undefined;
           const direct = playerActions.get(player.id) ?? [];
           return (
             <button
@@ -155,7 +156,7 @@ export function PlaceCard({
                   ? `当前可直接点击：${direct.map((action) => action.label).join("、")}`
                   : `${
                       player.revealed && player.role
-                        ? `${player.role.name} · ${campLabel(player.role.camp)}`
+                        ? `${reviewedRole?.name ?? player.role.name} · ${campLabel(player.role.camp)}`
                         : "角色卡尚未公开"
                     }\n点击棋子查看该玩家的公开角色卡、装备与所在场地。`,
                 color: player.revealed && player.role ? campAccent(player.role.camp) : theme.color,
@@ -203,23 +204,27 @@ export function RoleCardView({
       </div>
     );
   }
+  const reviewed = roleCopy(role.id);
+  const name = reviewed?.name ?? role.name;
+  const hp = reviewed?.hp ?? role.hp;
+  const winCondition = reviewed?.winCondition ?? role.win_condition;
   return (
     <figure
       className={`role-card camp-${role.camp} has-face`}
       {...tip({
-        title: role.name,
-        kicker: `${campLabel(role.camp)} · 体力 ${role.hp}`,
-        summary: role.win_condition,
+        title: name,
+        kicker: `${campLabel(role.camp)} · 体力 ${hp}`,
+        summary: winCondition,
         detail: roleAbilityTip(role.id),
         image: `/cards/${role.id}.webp`,
         color: campAccent(role.camp),
       })}
     >
-      <CardFace id={role.id} alt={`${role.name} 的完整角色卡`} />
+      <CardFace id={role.id} alt={`${name} 的完整角色卡`} />
       <figcaption>
         <span className="camp-tag">{campLabel(role.camp)}</span>
-        <span className="role-name">{role.name}</span>
-        <span className="role-hp">体力 {role.hp}</span>
+        <span className="role-name">{name}</span>
+        <span className="role-hp">体力 {hp}</span>
       </figcaption>
     </figure>
   );
@@ -247,6 +252,7 @@ export function PlayerSeal({
   const theme = playerTheme(themeIndex);
   const revealedRole = player.revealed ? player.role : null;
   const tooltipRole = revealedRole ?? (isMe ? privateRole : null);
+  const reviewedRole = tooltipRole ? roleCopy(tooltipRole.id) : undefined;
   const accent = tooltipRole ? campAccent(tooltipRole.camp) : theme.color;
   const remainingHp = player.hp === undefined ? null : Math.max(0, player.hp - player.damage);
   const roleIsPrivate = Boolean(tooltipRole && revealedRole === null);
@@ -278,13 +284,13 @@ export function PlayerSeal({
           : undefined
       }
       {...tip({
-        title: tooltipRole?.name ?? `${player.name}的隐藏角色卡`,
+        title: reviewedRole?.name ?? tooltipRole?.name ?? `${player.name}的隐藏角色卡`,
         kicker: tooltipRole
           ? `${campLabel(tooltipRole.camp)} · ${player.name}${roleIsPrivate ? " · 仅自己可见" : ""}`
           : `${theme.name}${isMe ? " · 自分" : ""}`,
         summary: `${roleIsPrivate ? "身份尚未公开 · " : ""}${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}`,
         detail,
-        meta: roleIsPrivate && privateRole?.win_condition ? privateRole.win_condition : undefined,
+        meta: reviewedRole?.winCondition ?? (roleIsPrivate ? privateRole?.win_condition : undefined),
         image: tooltipRole ? `/cards/${tooltipRole.id}.webp` : undefined,
         color: accent,
         layout: "card",

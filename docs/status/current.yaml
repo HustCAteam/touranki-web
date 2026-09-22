@@ -4,10 +4,10 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-005"
+  task_id: "WEB-006"
   status: done
-  summary: "完成军八式牌桌重构与测试 Bot：玩家角色卡沿桌面周边落位；玩家悬停以单一面板显示大幅角色卡、技能、体力及本人私有胜利条件；房主可在大厅补入自动准备、自动完成合法行动的 Bot。"
-  next_action: "等待下一轮实机反馈；并继续等待 /role-review 人工审核结果，以便回写 Core 角色与能力规则。"
+  summary: "完成场所卡首轮可读性修复与审核文案接入：场所标题改为无底白字，效果说明完整换行；场内棋子改为最多四列的圆形网格，不再遮挡说明；45 张卡牌与 16 名角色的全部批准名称和正文由审核清单生成并用于游戏界面。"
+  next_action: "等待 Core／Server 的审核规则修正文档，再同步协议字段与行为；继续收集高人数场所卡实机反馈。"
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -18,8 +18,8 @@ verified:
     note: "manifest 可安装 + Service Worker 绕过 /api/（不含对局与私密响应）"
   - check: browser_e2e
     command: "pnpm test:e2e"
-    result: pass
-    note: "Playwright 两条真实对局：三名真人完成 D4+D6 移动与场所阶段；单名房主补入两名 Bot 开局，Bot 自动完成回合并交还手番，同时验证隐藏/公开玩家卡的大图与技能悬停。"
+    result: blocked
+    note: "本轮 2/3 通过；命莲寺场景在移动完成后没有出现 `.sequence-card`，当前 8080 服务端把场所行动保留为手动选择。Core 工作树同时因尚未完成的 Eirin helper 无法启动隔离服务端；待并行 Core／Server 修正完成后重跑。"
   - check: manual_multi_player
     result: pass
     note: "八个真实浏览器客户端连接真人服务端：1440×1000 军八周边座席、1024×768 零座席/棋盘重叠与零横向溢出、900×900 响应式滚动；实测卡背、公开咲夜完整卡面、独立 HP/伤害标记、阵营色详情悬停、D4 三角体与 D6 方体动画、移动后场所可选提示。另以单名真人加两名 Server Bot 实测自动开局与轮转；本人隐藏角色悬停为单一 520px 面板，显示 184px 宽完整卡面、角色技能与胜利条件，公开后仍保持同一布局。"
@@ -29,9 +29,16 @@ verified:
   - check: role_review
     result: pass
     note: "浏览器实测 16 名角色完整载入、实体卡面与后端快照显示、HP/正文校订、状态推进、改动筛选、本机草稿隔离和普通卡牌审核回归；schema 3 严格导入拒绝缺失角色。"
+  - check: reviewed_copy
+    command: "python scripts/build_reviewed_copy.py --check"
+    result: pass
+    note: "45 张卡牌与 16 名角色均为 approved；生成的同步 TypeScript 与两份审核清单一致。"
+  - check: crowded_place_layout
+    result: pass
+    note: "真实浏览器牌桌验证场所说明不截断、标题无背景；将牌桌实际渲染的棋子节点复制为八枚进行压力检查，四列两行布局中棋子与底部说明零重叠，棋子互不重叠且全部位于场所卡内。"
 known_limits:
-  - "角色技能尚未按人工审核结果回写后端；必须先完成 /role-review，不能以 OCR 或当前后端注释代替卡面事实。"
-  - "六张场所卡没有扫描件，用排版版式 + 原创 SVG；角色能力名投影里还没有名字（显示 id）。"
+  - "角色技能规则已按人工审核结果用于前端显示；Core／Server 的权威规则修正仍在进行，完成后需按交接文档同步。"
+  - "协议投影仍只传 ability id；当前 16 名角色由批准审核映射为名称与说明，未来新增角色仍需同步审核清单或扩展协议显示字段。"
   - "扩展包 24 张卡面已就位但规则未实现，暂不入库。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
   - "手机竖屏已有单栏响应式布局，但尚未在真实触屏设备完成手势验收。"

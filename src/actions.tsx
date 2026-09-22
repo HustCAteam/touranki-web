@@ -4,7 +4,7 @@
 // 前端只负责把每条 action 附着到对应的骰子、卡牌、棋子或座席，并原样回发。空列表＝只能等待。
 
 import { CardFace, roleImage, tip } from "./assets.tsx";
-import { PROMPT_LABEL, abilityName, cardName } from "./glossary.ts";
+import { PROMPT_LABEL, abilityName, cardEffect, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { cardAccent } from "./themes.ts";
@@ -343,13 +343,13 @@ export function PromptPanel({
           {...tip({
             title: cardName(card.id),
             kicker: source?.label ?? "当前卡牌",
-            summary: card.text,
+            summary: cardEffect(card.id, card.text),
             image: roleImage(card.id) ?? undefined,
             color: cardAccent(card.id),
           })}
         >
           <CardFace id={card.id} alt={cardName(card.id)} />
-          <figcaption>{card.text}</figcaption>
+          <figcaption>{cardEffect(card.id, card.text)}</figcaption>
         </figure>
       )}
       {!hideOptions && (

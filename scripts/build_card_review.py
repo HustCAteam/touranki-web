@@ -17,10 +17,14 @@
 人工成果保护：清单里每张卡都带生成时的 `seed` / `name_seed`。
 - 当前 `lines` 与 `seed` 相同 → 尚未人工修改，重跑脚本可刷新识别初值；
 - 二者不同 → 视为人工成果，只刷新素材路径、来源与 scan 快照，不覆盖文字、颜色或审核状态。
+
+已完成审核的导出文件须通过 `--accept-review` 导入；导入会拒绝缺卡、重复卡、未通过卡和
+文字/颜色结构不一致的数据，避免把浏览器中的半成品写回权威清单。
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -232,6 +236,46 @@ def normalize_lines(value: object) -> list[list[dict[str, str]]] | None:
     return cleaned
 
 
+def accepted_review(path: Path, expected_ids: set[str]) -> dict[str, dict[str, object]]:
+    """校验并读取一份全部通过的 schema v3 审核导出。"""
+    payload = json.loads(path.read_text())
+    if payload.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError(f"{path}: schema_version 必须为 {SCHEMA_VERSION}")
+    raw_cards = payload.get("cards")
+    if not isinstance(raw_cards, list):
+        raise ValueError(f"{path}: cards 必须是数组")
+
+    accepted: dict[str, dict[str, object]] = {}
+    for raw in raw_cards:
+        if not isinstance(raw, dict) or not isinstance(raw.get("id"), str):
+            raise ValueError(f"{path}: 存在没有字符串 id 的卡牌")
+        card_id = raw["id"]
+        if card_id in accepted:
+            raise ValueError(f"{path}: 卡牌 {card_id} 重复")
+        name_runs = normalize_runs(raw.get("name_runs"))
+        lines = normalize_lines(raw.get("lines"))
+        if name_runs is None or lines is None:
+            raise ValueError(f"{path}: 卡牌 {card_id} 的文字段结构无效")
+        if name_runs != raw["name_runs"] or lines != raw["lines"]:
+            raise ValueError(f"{path}: 卡牌 {card_id} 含无效颜色或文字段")
+        name = "".join(run["text"] for run in name_runs)
+        text = "\n".join("".join(run["text"] for run in line) for line in lines)
+        if raw.get("name") != name or raw.get("text") != text:
+            raise ValueError(f"{path}: 卡牌 {card_id} 的纯文本与文字段不一致")
+        review = raw.get("review")
+        if not isinstance(review, dict) or review.get("status") != "approved":
+            raise ValueError(f"{path}: 卡牌 {card_id} 尚未审核通过")
+        accepted[card_id] = raw
+
+    actual_ids = set(accepted)
+    if actual_ids != expected_ids:
+        missing = sorted(expected_ids - actual_ids)
+        extra = sorted(actual_ids - expected_ids)
+        raise ValueError(f"{path}: 卡牌集合不一致；缺少 {missing}；多出 {extra}")
+    return accepted
+
+
+
 def kept_lines(
     prior: dict[str, object],
     core_text: str,
@@ -263,14 +307,16 @@ def kept_lines(
     return current if current != seed else None
 
 
-def main() -> None:
+def main(review_path: Path | None = None) -> None:
     source_rows = json.loads(SOURCE_CARDS.read_text())
     ocr_table = white_ocr_lines(WHITE_OCR)
-    kept = prior_edits()
+    rows = core_rows()
+    expected_ids = {str(row["id"]) for row in rows}
+    kept = accepted_review(review_path, expected_ids) if review_path else prior_edits()
 
     kept_human = 0
     cards = []
-    for row in core_rows():
+    for row in rows:
         source = source_for(row, source_rows)
         deck = str(row["deck"])
         source_path = str(source.get("source", ""))
@@ -336,4 +382,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--accept-review",
+        type=Path,
+        metavar="JSON",
+        help="校验并导入一份全部审核通过的 schema v3 导出",
+    )
+    main(parser.parse_args().accept_review)

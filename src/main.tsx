@@ -2,15 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App.tsx";
-import { CardReviewApp } from "./card-review.tsx";
+import { CardReviewApp, RoleReviewApp } from "./card-review.tsx";
 import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root mount point");
 
+const path = window.location.pathname;
 createRoot(root).render(
   <StrictMode>
-    {window.location.pathname === "/card-review" ? <CardReviewApp /> : <App />}
+    {path === "/card-review" ? <CardReviewApp /> : path === "/role-review" ? <RoleReviewApp /> : <App />}
   </StrictMode>,
 );
 

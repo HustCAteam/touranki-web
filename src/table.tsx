@@ -6,7 +6,7 @@ import type { ObjectAction } from "./actions.tsx";
 
 import { CardFace, cardFallback, cardImage, roleImage, tip } from "./assets.tsx";
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
-import { GLOSSARY, abilityName, abilityTip, cardName, roleAbilityTip } from "./glossary.ts";
+import { GLOSSARY, abilityName, abilityTip, cardEffect, cardName, roleAbilityTip, roleCopy } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { campAccent, cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
@@ -402,6 +402,7 @@ export function PlayerInspector({
   const isMe = player.id === me;
   const revealed = player.revealed && player.role !== null;
   const themeIndex = Math.max(0, state.players.findIndex((entry) => entry.id === player.id));
+  const reviewedRole = player.role ? roleCopy(player.role.id) : undefined;
 
   return (
     <section className="inspector" style={playerThemeStyle(themeIndex)}>
@@ -421,18 +422,18 @@ export function PlayerInspector({
           <figure
             className={`role-card has-face camp-${player.role.camp}`}
             {...tip({
-              title: player.role.name,
-              kicker: campLabel(player.role.camp),
-              summary: GLOSSARY.reveal,
+              title: reviewedRole?.name ?? player.role.name,
+              kicker: `${campLabel(player.role.camp)}${reviewedRole ? ` · 体力 ${reviewedRole.hp}` : ""}`,
+              summary: reviewedRole?.winCondition ?? GLOSSARY.reveal,
               detail: roleAbilityTip(player.role.id),
               image: `/cards/${player.role.id}.webp`,
               color: campAccent(player.role.camp),
             })}
           >
-            <CardFace id={player.role.id} alt={`${player.role.name} 的完整角色卡`} />
+            <CardFace id={player.role.id} alt={`${reviewedRole?.name ?? player.role.name} 的完整角色卡`} />
             <figcaption>
               <span className="camp-tag">{campLabel(player.role.camp)}</span>
-              <span className="role-name">{player.role.name}</span>
+              <span className="role-name">{reviewedRole?.name ?? player.role.name}</span>
             </figcaption>
           </figure>
         ) : (
@@ -487,12 +488,12 @@ export function PlayerInspector({
                 {...tip({
                   title: labelOf(entry.card_id),
                   kicker: entry.direction === "obey" ? "遵从" : "宣言",
-                  summary: entry.text,
+                  summary: cardEffect(entry.card_id, entry.text),
                   image: roleImage(entry.card_id) ?? undefined,
                   color: cardAccent(entry.card_id),
                 })}
               >
-                <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} onError={cardFallback} />
+                <img src={cardImage(entry.card_id) ?? ""} alt={cardName(entry.card_id)} onError={cardFallback} />
               </figure>
             ))}
           </div>
@@ -531,6 +532,7 @@ export function PlayZone({
   if (!mine) return null;
   const memory = priv?.klein_memory ?? [];
   const role = priv?.role_card;
+  const reviewedOwnRole = role ? roleCopy(role.id) : undefined;
   const handCards = handCard ? [handCard] : [];
   return (
     <section className="play-zone">
@@ -563,7 +565,7 @@ export function PlayZone({
                 {...tip({
                   title: labelOf(card.id),
                   kicker: "手牌",
-                  summary: card.text,
+                  summary: cardEffect(card.id, card.text),
                   detail: handPayload?.label ?? "当前正在等待这张卡结算。",
                   image: cardImage(card.id) ?? undefined,
                   color: cardAccent(card.id),
@@ -596,16 +598,18 @@ export function PlayZone({
                   if (roleAction) onAction(roleAction);
                 }}
                 {...tip({
-                  title: role.name,
-                  kicker: role.revealed ? "已公开" : "角色卡",
-                  summary: roleAction ? "点击角色卡公开身份" : role.win_condition,
+                  title: reviewedOwnRole?.name ?? role.name,
+                  kicker: role.revealed ? "已公开" : `角色卡 · 体力 ${reviewedOwnRole?.hp ?? role.hp}`,
+                  summary: roleAction
+                    ? `点击角色卡公开身份\n${reviewedOwnRole?.winCondition ?? role.win_condition}`
+                    : reviewedOwnRole?.winCondition ?? role.win_condition,
                   detail: roleAbilityTip(role.id),
                   image: `/cards/${role.id}.webp`,
                   color: campAccent(role.camp),
                 })}
               >
                 <CardFace id={role.id} alt="" />
-                <span>{roleAction ? "公开身份" : role.name}</span>
+                <span>{roleAction ? "公开身份" : reviewedOwnRole?.name ?? role.name}</span>
               </button>
             </li>
           )}

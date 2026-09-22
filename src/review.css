@@ -452,6 +452,67 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.source-raw {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(145, 160, 178, 0.14);
+  color: var(--review-dim);
+  font-size: 9px;
+}
+
+.source-raw summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.source-raw .source-lines {
+  margin-top: 7px;
+}
+
+.backend-snapshot {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 6px 9px;
+  margin: 0;
+  font-size: 10px;
+}
+
+.backend-snapshot dt {
+  color: #718094;
+}
+
+.backend-snapshot dd {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: #c5d1de;
+  overflow-wrap: anywhere;
+}
+
+.backend-snapshot code {
+  color: #f2be76;
+  font-size: 9px;
+}
+
+.backend-snapshot dd > span,
+.backend-snapshot li > span {
+  color: #8e9eae;
+}
+
+.backend-snapshot ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backend-snapshot li {
+  display: grid;
+  gap: 1px;
+}
+
 
 .source-meta {
   margin-top: 9px;
@@ -527,6 +588,42 @@
   border-color: #ef7c7c;
   background: #ef7c7c;
 }
+.role-hp-editor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(242, 190, 118, 0.3);
+  border-radius: 7px;
+  background: rgba(34, 25, 14, 0.52);
+}
+
+.role-hp-editor > span {
+  display: grid;
+  gap: 2px;
+}
+
+.role-hp-editor strong {
+  font-size: 11px;
+}
+
+.role-hp-editor small {
+  color: var(--review-dim);
+  font-size: 9px;
+}
+
+.role-hp-editor input {
+  width: 76px;
+  min-height: 34px;
+  color: #f3c985;
+  border-color: rgba(242, 190, 118, 0.42);
+  background: #111820;
+  font: 800 15px/1 ui-monospace, monospace;
+  text-align: center;
+}
+
 
 .tone-toolbar {
   position: sticky;
@@ -717,6 +814,21 @@
   border-bottom: 1px solid rgba(60, 48, 34, 0.17);
   font-size: 16px;
   line-height: 1.4;
+}
+.corrected-paper h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.corrected-hp {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid rgba(60, 48, 34, 0.24);
+  border-radius: 999px;
+  color: #4a3b2c;
+  font: 800 10px/1.4 ui-monospace, monospace;
 }
 
 .corrected-body p {

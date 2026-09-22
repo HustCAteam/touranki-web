@@ -2358,17 +2358,18 @@ button.is-danger {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 4px 8px;
-  padding: 5px 6px;
-  border-left: 2px solid var(--place-accent);
-  background: rgba(5, 7, 10, 0.66);
-  text-shadow: none;
+  padding: 3px 2px 4px;
+  background: transparent;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.96),
+    0 0 10px rgba(0, 0, 0, 0.82);
 }
 
 .place-index {
   grid-column: 1 / -1;
-  color: rgba(247, 229, 193, 0.72);
+  color: rgba(255, 255, 255, 0.82);
   font-size: clamp(7px, 0.48vw, 10px);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.18em;
 }
@@ -2376,15 +2377,15 @@ button.is-danger {
 .place-title {
   min-width: 0;
   margin: 0;
-  color: #fff8eb;
+  color: #fff;
   font-size: clamp(14px, 1.18vw, 28px);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.12;
   letter-spacing: 0.035em;
 }
 
 .place-title ruby rt {
-  color: rgba(244, 224, 188, 0.8);
+  color: rgba(255, 255, 255, 0.88);
   font-size: 0.4em;
 }
 
@@ -2408,25 +2409,25 @@ button.is-danger {
 .place-effect-caption {
   position: absolute;
   z-index: 3;
-  right: 44%;
+  right: clamp(8px, 0.6vw, 15px);
   bottom: clamp(8px, 0.6vw, 15px);
   left: clamp(8px, 0.6vw, 15px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
   min-width: 0;
   margin: 0;
-  padding: 3px 6px;
-  overflow: hidden;
+  padding: 4px 6px;
+  overflow: visible;
   border-left: 2px solid var(--place-accent);
-  background: rgba(5, 7, 10, 0.74);
-  color: rgba(247, 236, 214, 0.92);
-  font-size: clamp(7px, 0.48vw, 10px);
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-  text-overflow: ellipsis;
-  text-shadow: none;
-  white-space: nowrap;
+  background: rgba(5, 7, 10, 0.76);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: clamp(7.5px, 0.5vw, 10.5px);
+  line-height: 1.25;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  text-wrap: pretty;
+  white-space: normal;
 }
 
 .place-effect-caption span {
@@ -2435,32 +2436,34 @@ button.is-danger {
 }
 
 .place-pieces {
+  --piece-size: clamp(26px, 2vw, 36px);
   position: absolute;
   z-index: 4;
-  right: clamp(7px, 0.55vw, 14px);
-  bottom: clamp(7px, 0.55vw, 14px);
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: 4px;
-  max-width: 64%;
+  top: 48%;
+  right: clamp(8px, 0.7vw, 16px);
+  display: grid;
+  grid-template-columns: repeat(4, var(--piece-size));
+  justify-content: end;
+  gap: 5px;
+  transform: translateY(-20%);
 }
 
 .player-piece {
-  display: inline-grid;
-  grid-template-columns: auto minmax(0, auto) auto;
-  align-items: center;
-  gap: 4px;
+  position: relative;
+  display: grid;
+  width: var(--piece-size);
+  height: var(--piece-size);
   min-width: 0;
-  padding: 4px 8px 4px 4px;
-  border: 1px solid var(--player-color);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--player-color) 64%, #0a0d12);
-  color: #f9f5eb;
-  font-size: clamp(10px, 0.68vw, 14px);
-  line-height: 1.25;
+  padding: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--player-color) 82%, #fff);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--player-color) 68%, #080b10);
+  color: #fff;
+  font-size: clamp(11px, 0.78vw, 15px);
+  line-height: 1;
   letter-spacing: 0;
-  box-shadow: none;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.48);
 }
 
 .player-piece:hover:not(:disabled) {
@@ -2469,23 +2472,37 @@ button.is-danger {
 
 .piece-glyph {
   color: #fff;
-  font-size: 1.24em;
+  font-size: 1.16em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .piece-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
 .piece-damage {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
   display: grid;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 2px;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(5, 8, 12, 0.78);
+  border: 1px solid rgba(255, 244, 220, 0.76);
+  border-radius: 999px;
+  background: #080b10;
+  color: #fff;
   font-family: ui-monospace, monospace;
+  font-size: 9px;
+  line-height: 1;
 }
 
 .player-piece.is-fallen {
