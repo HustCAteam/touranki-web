@@ -1,10 +1,10 @@
 // 牌桌主体：实体场地、主题色棋子、完整卡面抽屉与事件驱动动画。
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { ActionGlyph } from "./actions.tsx";
+import { ActionGlyph, DieShape } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
 
-import { CardFace, artFallback, cardImage, roleImage, tip } from "./assets.tsx";
+import { CardFace, cardFallback, cardImage, roleImage, tip } from "./assets.tsx";
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
 import { GLOSSARY, abilityName, abilityTip, cardName, roleAbilityTip } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
@@ -13,6 +13,7 @@ import { campAccent, cardAccent, playerTheme, playerThemeStyle } from "./themes.
 import { campLabel } from "./types.ts";
 import type {
   DeckState,
+  CardBrief,
   GameEvent,
   PlayerState,
   Private,
@@ -69,16 +70,6 @@ export function Board({
     <div className="board">
       {state.board.ranges.map((pair, index) => (
         <section className={`area area-${index}`} key={`${pair[0]}-${pair[1]}`}>
-          <span
-            className="area-name"
-            {...tip({
-              title: ["相邻区域・壹", "相邻区域・贰", "相邻区域・叁"][index] ?? "相邻区域",
-              summary: "框内两张场地卡互为相邻",
-              detail: GLOSSARY.adjacent,
-            })}
-          >
-            {["相邻區域・壹", "相邻區域・貳", "相邻區域・參"][index] ?? "相邻區域"}
-          </span>
           {pair.map((slot) => {
             const place = state.board.places.find((entry) => entry.slot === slot);
             if (!place) return null;
@@ -126,9 +117,7 @@ function turnInstruction(state: State): string {
     return "移动已完成。点击当前场地、牌堆或玩家执行场所行动；不使用则明确跳过。";
   }
   if (state.turn.step === "attack") {
-    return state.round === 1
-      ? "第一回合不能攻击；结束回合后轮到下一位玩家。"
-      : "点击高亮玩家发动攻击；不攻击则结束回合。通常伤害取 |D6 − D4|。";
+    return "点击高亮玩家发动攻击；不攻击则结束回合。通常伤害取 |D6 − D4|。";
   }
   return "按桌面高亮对象继续当前结算。";
 }
@@ -253,6 +242,7 @@ export function DeckRow({
           <div className="deck-slot" key={key}>
             <div
               className={`deck deck-${key}${payload ? " is-draggable" : ""}`}
+              data-deck={key}
               onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
               {...tip({
                 title: label[key] ?? "卡组",
@@ -502,7 +492,7 @@ export function PlayerInspector({
                   color: cardAccent(entry.card_id),
                 })}
               >
-                <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} onError={(event) => artFallback(event, entry.card_id)} />
+                <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} onError={cardFallback} />
               </figure>
             ))}
           </div>
@@ -522,6 +512,8 @@ export function PlayZone({
   onAction,
   onDragStart,
   labelOf,
+  handCard,
+  handPayload,
 }: {
   state: State;
   priv: Private | null;
@@ -532,27 +524,60 @@ export function PlayZone({
   onAction: (action: ObjectAction) => void;
   onDragStart: DragStart;
   labelOf: (id: string) => string;
+  handCard: CardBrief | null;
+  handPayload: DropPayload | null;
 }) {
   const mine = state.players.find((player) => player.id === me);
   if (!mine) return null;
   const memory = priv?.klein_memory ?? [];
   const role = priv?.role_card;
+  const handCards = handCard ? [handCard] : [];
   return (
     <section className="play-zone">
       <div className="zone zone-hand">
-        <h3 className="section-sub">装備</h3>
-        {mine.equipment.length === 0 && <p className="hint">なし</p>}
-        <div className="hand-fan">
-          {mine.equipment.map((id, index) => {
-            const payload = equipmentPayloads.get(id);
+        <h3 className="section-sub">
+          手牌
+          <small>{handCards.length > 0 ? "向上拖出使用" : "抽到的待处理卡会进入这里"}</small>
+        </h3>
+        <div className="hand-arc" data-hand-zone>
+          {handCards.length === 0 && <p className="hint">暂无手牌</p>}
+          {handCards.map((card, index) => {
+            const center = (handCards.length - 1) / 2;
+            const distance = index - center;
             return (
-              <EquipmentCard
-                key={id}
-                id={id}
-                label={labelOf(id)}
-                tilt={((index % 5) - 2) * 1.6}
-                onDragStart={payload ? (event) => onDragStart(event, payload) : undefined}
-              />
+              <figure
+                className={`hand-card${handPayload ? " is-playable" : ""}`}
+                data-hand-card={card.id}
+                key={card.id}
+                style={
+                  {
+                    "--fan-angle": `${distance * 8}deg`,
+                    "--fan-offset": `${distance * 48}px`,
+                    "--fan-depth": `${Math.abs(distance) * 5}px`,
+                    "--fan-index": index,
+                  } as CSSProperties
+                }
+                onPointerDown={
+                  handPayload ? (event) => onDragStart(event, handPayload) : undefined
+                }
+                {...tip({
+                  title: labelOf(card.id),
+                  kicker: "手牌",
+                  summary: card.text,
+                  detail: handPayload?.label ?? "当前正在等待这张卡结算。",
+                  image: cardImage(card.id) ?? undefined,
+                  color: cardAccent(card.id),
+                  layout: "card",
+                })}
+              >
+                <img
+                  src={cardImage(card.id) ?? ""}
+                  alt={`${labelOf(card.id)}完整卡面`}
+                  onError={cardFallback}
+                  draggable={false}
+                />
+                <figcaption>{labelOf(card.id)}</figcaption>
+              </figure>
             );
           })}
         </div>
@@ -621,35 +646,22 @@ export function PlayZone({
         </ul>
       </div>
 
-      <div className="zone zone-klein">
-        <h3 className="section-sub" {...tip({ title: "命蓮寺記録", summary: GLOSSARY.kleinji })}>
-          命蓮寺
-        </h3>
-        {memory.length === 0 && <p className="hint">尚无记录</p>}
-        <div className="hand-fan">
-          {memory.map((entry, index) => (
-            <figure
-              className="klein-mini"
-              key={`${entry.seq}-${entry.card_id}`}
-              style={{ ["--tilt" as string]: `${((index % 5) - 2) * 1.8}deg` }}
-              {...tip({
-                title: labelOf(entry.card_id),
-                kicker: entry.direction === "obey" ? "遵从" : "宣言",
-                summary: entry.text,
-                image: roleImage(entry.card_id) ?? undefined,
-                color: cardAccent(entry.card_id),
-              })}
-            >
-              <img
-                src={cardImage(entry.card_id) ?? ""}
-                alt={entry.text}
-                onError={(event) => artFallback(event, entry.card_id)}
-                draggable={false}
-                loading="lazy"
+      <div className="zone zone-equipment">
+        <h3 className="section-sub">装備</h3>
+        {mine.equipment.length === 0 && <p className="hint">なし</p>}
+        <div className="hand-fan equipment-fan">
+          {mine.equipment.map((id, index) => {
+            const payload = equipmentPayloads.get(id);
+            return (
+              <EquipmentCard
+                key={id}
+                id={id}
+                label={labelOf(id)}
+                tilt={((index % 5) - 2) * 1.6}
+                onDragStart={payload ? (event) => onDragStart(event, payload) : undefined}
               />
-              <figcaption>{entry.direction === "obey" ? "遵从" : "宣言"}</figcaption>
-            </figure>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
@@ -686,6 +698,74 @@ function visualEventDuration(event: GameEvent): number {
   return 1050;
 }
 
+function DrawnCard({
+  id,
+  label,
+  deck,
+  toHand,
+}: {
+  id: string;
+  label: string;
+  deck: string;
+  toHand: boolean;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const node = cardRef.current;
+    if (!node) return;
+    const frame = window.requestAnimationFrame(() => {
+      const cardRect = node.getBoundingClientRect();
+      const source = document.querySelector<HTMLElement>(`.deck[data-deck="${deck}"]`);
+      const sourceRect = source?.getBoundingClientRect();
+      if (sourceRect) {
+        node.style.setProperty(
+          "--draw-from-x",
+          `${sourceRect.left + sourceRect.width / 2 - (cardRect.left + cardRect.width / 2)}px`,
+        );
+        node.style.setProperty(
+          "--draw-from-y",
+          `${sourceRect.top + sourceRect.height / 2 - (cardRect.top + cardRect.height / 2)}px`,
+        );
+        node.style.setProperty(
+          "--draw-from-scale",
+          String(Math.max(0.16, Math.min(0.46, sourceRect.width / cardRect.width))),
+        );
+      }
+
+      if (toHand) {
+        const destination =
+          document.querySelector<HTMLElement>(`[data-hand-card="${id}"]`) ??
+          document.querySelector<HTMLElement>("[data-hand-zone]");
+        const destinationRect = destination?.getBoundingClientRect();
+        if (destinationRect) {
+          node.style.setProperty(
+            "--draw-to-x",
+            `${destinationRect.left + destinationRect.width / 2 - (cardRect.left + cardRect.width / 2)}px`,
+          );
+          node.style.setProperty(
+            "--draw-to-y",
+            `${destinationRect.top + destinationRect.height / 2 - (cardRect.top + cardRect.height / 2)}px`,
+          );
+          node.style.setProperty(
+            "--draw-to-scale",
+            String(Math.max(0.2, Math.min(0.56, destinationRect.width / cardRect.width))),
+          );
+        }
+      }
+      node.classList.add("is-ready");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [deck, id, toHand]);
+
+  return (
+    <div ref={cardRef} className={`drawn-card${toHand ? " to-hand" : ""}`}>
+      <span className="drawn-card-back" aria-hidden="true">闘</span>
+      <img src={cardImage(id) ?? ""} alt={label} onError={cardFallback} />
+    </div>
+  );
+}
+
 function DicePair({ d4, d6 }: { d4: number; d6: number }) {
   const label = [
     d4 > 0 ? `四面骰 ${d4}` : "",
@@ -695,15 +775,13 @@ function DicePair({ d4, d6 }: { d4: number; d6: number }) {
     <div className="dice-pair" aria-label={label}>
       {d4 > 0 && (
         <span className="effect-die die-d4">
-          <small>D4</small>
-          <b>{d4}</b>
+          <DieShape kind="d4" value={d4} showKind />
         </span>
       )}
       {d4 > 0 && d6 > 0 && <span className="effect-plus">＋</span>}
       {d6 > 0 && (
         <span className="effect-die die-d6">
-          <small>D6</small>
-          <b>{d6}</b>
+          <DieShape kind="d6" value={d6} showKind />
         </span>
       )}
     </div>
@@ -848,16 +926,14 @@ export function TableEffects({ events, state }: { events: GameEvent[]; state: St
     const label = cardName(id);
     return (
       <div key={eventKey} className="sequence-layer sequence-card" aria-live="polite">
-        <div className="drawn-card">
-          <span className="drawn-card-back" aria-hidden="true">闘</span>
-          {id && (
-            <img
-              src={cardImage(id) ?? ""}
-              alt={label}
-              onError={(error) => artFallback(error, id)}
-            />
-          )}
-        </div>
+        {id && (
+          <DrawnCard
+            id={id}
+            label={label}
+            deck={eventText(data, "deck")}
+            toHand={event.type === "klein_drawn"}
+          />
+        )}
         <div className="drawn-caption">
           <span>{playerName} · {event.type === "klein_drawn" ? "命蓮寺" : "抽卡"}</span>
           <strong>{label}</strong>

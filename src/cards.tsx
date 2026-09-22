@@ -1,5 +1,5 @@
 // 牌桌实体：场地卡、完整角色卡、装备卡与带玩家主题色的棋子。
-import { CardFace, artFallback, cardImage, sceneImage, tip } from "./assets.tsx";
+import { CardFace, cardFallback, cardImage, sceneImage, tip } from "./assets.tsx";
 import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip } from "./glossary.ts";
 import { playerDropId } from "./drag.tsx";
 import { campAccent, cardAccent, placeAccent, playerTheme, playerThemeStyle } from "./themes.ts";
@@ -103,9 +103,10 @@ export function PlaceCard({
         </div>
       </header>
 
-      <span className="place-action-mark" {...tip({ title: "場所行動", summary: effect })}>
-        ◆ 場所行動
-      </span>
+      <p className="place-effect-caption" {...tip({ title: "場所行動", summary: effect })}>
+        <span aria-hidden="true">◆</span>
+        {effect}
+      </p>
       {actions.length > 1 && (
         <div className="object-choices place-object-choices" aria-label={`${place.name}的可执行行动`}>
           {actions.map((action) => (
@@ -373,7 +374,7 @@ export function EquipmentCard({
         <img
           src={image}
           alt={`${label} 完整卡面`}
-          onError={(event) => artFallback(event, id)}
+          onError={cardFallback}
           draggable={false}
           loading="lazy"
           decoding="async"

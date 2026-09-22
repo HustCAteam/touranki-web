@@ -23,6 +23,8 @@ interface TipState {
 
 let state: TipState | null = null;
 let activeHost: HTMLElement | null = null;
+let positionFrame: number | null = null;
+let pendingPoint: { x: number; y: number } | null = null;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -33,12 +35,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-function place(host: HTMLElement, layout: TipLayout, hasImage: boolean): Pick<TipState, "x" | "y" | "side"> {
-  const rect = host.getBoundingClientRect();
+function place(clientX: number, clientY: number, layout: TipLayout, hasImage: boolean): Pick<TipState, "x" | "y" | "side"> {
   const margin = 12;
-  const gap = 12;
+  const gap = 18;
   const estimatedWidth = Math.min(
-    layout === "card" ? 520 : hasImage ? 420 : 300,
+    layout === "card" ? 520 : hasImage ? 430 : 360,
     window.innerWidth - margin * 2,
   );
   const estimatedHeight = Math.min(
@@ -50,38 +51,33 @@ function place(host: HTMLElement, layout: TipLayout, hasImage: boolean): Pick<Ti
     return { x: window.innerWidth / 2, y: margin, side: "center" };
   }
 
-  const roomRight = window.innerWidth - rect.right - gap;
-  const roomLeft = rect.left - gap;
-  if (roomRight >= estimatedWidth) {
-    return {
-      x: rect.right + gap,
-      y: clamp(rect.top, margin, window.innerHeight - estimatedHeight - margin),
-      side: "right",
-    };
+  const y = clamp(
+    clientY - Math.min(28, estimatedHeight * 0.12),
+    margin,
+    window.innerHeight - estimatedHeight - margin,
+  );
+  if (window.innerWidth - clientX - gap >= estimatedWidth) {
+    return { x: clientX + gap, y, side: "right" };
   }
-  if (roomLeft >= estimatedWidth) {
-    return {
-      x: rect.left - gap,
-      y: clamp(rect.top, margin, window.innerHeight - estimatedHeight - margin),
-      side: "left",
-    };
+  if (clientX - gap >= estimatedWidth) {
+    return { x: clientX - gap, y, side: "left" };
   }
 
   const centerX = clamp(
-    rect.left + rect.width / 2,
+    clientX,
     estimatedWidth / 2 + margin,
     window.innerWidth - estimatedWidth / 2 - margin,
   );
-  if (rect.top - gap >= estimatedHeight) {
-    return { x: centerX, y: rect.top - gap, side: "top" };
+  if (clientY - gap >= estimatedHeight) {
+    return { x: centerX, y: clientY - gap, side: "top" };
   }
-  if (window.innerHeight - rect.bottom - gap >= estimatedHeight) {
-    return { x: centerX, y: rect.bottom + gap, side: "bottom" };
+  if (window.innerHeight - clientY - gap >= estimatedHeight) {
+    return { x: centerX, y: clientY + gap, side: "bottom" };
   }
   return { x: window.innerWidth / 2, y: margin, side: "center" };
 }
 
-function show(host: HTMLElement): void {
+function show(host: HTMLElement, clientX: number, clientY: number): void {
   const title = host.dataset["tipTitle"] ?? "";
   if (!title) {
     hide();
@@ -102,13 +98,18 @@ function show(host: HTMLElement): void {
     image,
     color: host.dataset["tipColor"] ?? "#c9a227",
     layout,
-    ...place(host, layout, Boolean(image)),
+    ...place(clientX, clientY, layout, Boolean(image)),
   };
   emit();
 }
 
 function hide(): void {
   activeHost = null;
+  pendingPoint = null;
+  if (positionFrame !== null) {
+    window.cancelAnimationFrame(positionFrame);
+    positionFrame = null;
+  }
   if (!state) return;
   state = null;
   emit();
@@ -136,7 +137,23 @@ export function TooltipLayer() {
         hide();
         return;
       }
-      if (host !== activeHost) show(host);
+      if (host !== activeHost) show(host, event.clientX, event.clientY);
+    };
+    const move = (event: PointerEvent): void => {
+      if (!activeHost || !state) return;
+      const target = event.target;
+      if (!(target instanceof Node) || !activeHost.contains(target)) return;
+      pendingPoint = { x: event.clientX, y: event.clientY };
+      if (positionFrame !== null) return;
+      positionFrame = window.requestAnimationFrame(() => {
+        positionFrame = null;
+        if (!state || !pendingPoint) return;
+        const next = place(pendingPoint.x, pendingPoint.y, state.layout, Boolean(state.image));
+        pendingPoint = null;
+        if (state.x === next.x && state.y === next.y && state.side === next.side) return;
+        state = { ...state, ...next };
+        emit();
+      });
     };
     const out = (event: PointerEvent): void => {
       if (!activeHost) return;
@@ -145,12 +162,14 @@ export function TooltipLayer() {
       hide();
     };
     document.addEventListener("pointerover", over, true);
+    document.addEventListener("pointermove", move, true);
     document.addEventListener("pointerout", out, true);
     document.addEventListener("pointerdown", hide, true);
     window.addEventListener("scroll", hide, true);
     window.addEventListener("resize", hide);
     return () => {
       document.removeEventListener("pointerover", over, true);
+      document.removeEventListener("pointermove", move, true);
       document.removeEventListener("pointerout", out, true);
       document.removeEventListener("pointerdown", hide, true);
       window.removeEventListener("scroll", hide, true);

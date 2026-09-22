@@ -1,6 +1,6 @@
 // 应用外壳：入席 → 大厅 → 可直接操作实体牌、骰子、棋子与座席的牌桌。
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { buildDragSources, waitingText, PromptPanel } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
@@ -59,6 +59,7 @@ export function App() {
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [name, setName] = useState("");
   const [pinned, setPinned] = useState<string | null>(null);
+  const automaticDrawRef = useRef("");
 
   useEffect(() => {
     if (table.getSnapshot().me) table.connect();
@@ -86,10 +87,36 @@ export function App() {
           .filter((value): value is number => typeof value === "number")
       : undefined;
   const pendingForMe = pend?.player === me?.player_id ? pend : null;
-  const focusedPrompt = pendingForMe?.private_info?.card ? pendingForMe : null;
+  const handPrompt =
+    pendingForMe?.private_info?.card && mine?.prompt ? pendingForMe : null;
+  const focusedPrompt =
+    pendingForMe?.private_info?.card && !handPrompt ? pendingForMe : null;
   const selfIndex = state && me
     ? state.players.findIndex((player) => player.id === me.player_id)
     : 0;
+
+  useEffect(() => {
+    if (
+      !state ||
+      !me ||
+      pend ||
+      state.turn.player !== me.player_id ||
+      state.turn.step !== "area"
+    ) {
+      return;
+    }
+    const player = state.players.find((entry) => entry.id === me.player_id);
+    const place = state.board.places.find((entry) => entry.slot === player?.slot)?.place;
+    if (place !== "hakurei" && place !== "moriya" && place !== "kleinji") return;
+    const action = snap.legal.find(
+      (entry) => entry.type === "area" && entry.place === place && !entry.target,
+    );
+    if (!action) return;
+    const key = `${snap.seq}:${me.player_id}:${place}`;
+    if (automaticDrawRef.current === key) return;
+    automaticDrawRef.current = key;
+    table.send({ ...action });
+  }, [me, pend, snap.legal, snap.seq, state]);
 
   const dragStart = (event: React.PointerEvent, payload: DropPayload): void =>
     startDrag(event, payload);
@@ -256,10 +283,12 @@ export function App() {
                 onAction={sendObject}
                 onDragStart={dragStart}
                 labelOf={cardName}
+                handCard={handPrompt?.private_info?.card ?? null}
+                handPayload={handPrompt ? mine.prompt : null}
               />
             </section>
           </section>
-          {pendingForMe && !focusedPrompt && (
+          {pendingForMe && !focusedPrompt && !handPrompt && (
             <section
               className={`table-choice-layer${pendingForMe.kind === "choose_place" || mine.prompt ? " is-instruction" : ""}`}
               aria-live="polite"

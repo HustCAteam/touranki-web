@@ -20,12 +20,39 @@ const ACTION_GLYPH: Record<Exclude<ActionVisual, "dice">, string> = {
   action: "行",
 };
 
+export function DieShape({
+  kind,
+  value,
+  showKind = false,
+}: {
+  kind: "d4" | "d6";
+  value: string | number;
+  showKind?: boolean | undefined;
+}) {
+  return (
+    <span className={`die-model die-model-${kind}`}>
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        {kind === "d4" ? (
+          <path
+            className="die-shell"
+            d="M24 3 C25.7 3 27.2 3.9 28.1 5.5 L45.2 36.5 C47.1 40 44.6 44 40.7 44 H7.3 C3.4 44 0.9 40 2.8 36.5 L19.9 5.5 C20.8 3.9 22.3 3 24 3 Z"
+          />
+        ) : (
+          <rect className="die-shell" x="3" y="3" width="42" height="42" rx="10" />
+        )}
+      </svg>
+      {showKind && <small>{kind.toUpperCase()}</small>}
+      <b>{value}</b>
+    </span>
+  );
+}
+
 export function ActionGlyph({ visual }: { visual: ActionVisual }) {
   if (visual === "dice") {
     return (
       <span className="action-glyph glyph-dice" aria-hidden="true">
-        <i className="die-model die-model-d4"><b>D4</b></i>
-        <i className="die-model die-model-d6"><b>D6</b></i>
+        <DieShape kind="d4" value="D4" />
+        <DieShape kind="d6" value="D6" />
       </span>
     );
   }
