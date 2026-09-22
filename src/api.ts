@@ -108,6 +108,13 @@ export const api = {
       body: { ready },
     }),
 
+  setBots: (token: string, roomId: string, count: number) =>
+    request<Room>(`/rooms/${roomId}/bots`, {
+      method: "PUT",
+      token,
+      body: { count },
+    }),
+
   start: (token: string, roomId: string) =>
     request<Room>(`/rooms/${roomId}/start`, { method: "POST", token }),
 

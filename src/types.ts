@@ -16,6 +16,7 @@ export interface RoomPlayer {
   seat: number;
   online: boolean;
   ready: boolean;
+  bot?: boolean;
 }
 
 export interface RoomResult {

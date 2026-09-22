@@ -229,6 +229,13 @@ class TableStore {
     this.patch({ room });
   }
 
+  async setBots(count: number): Promise<void> {
+    const session = this.requireSession();
+    const roomId = this.requireRoomId();
+    const room = await api.setBots(session.token, roomId, count);
+    this.patch({ room });
+  }
+
   async start(): Promise<void> {
     const session = this.requireSession();
     const room = await api.start(session.token, this.requireRoomId());

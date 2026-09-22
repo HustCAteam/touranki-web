@@ -169,9 +169,22 @@ function RoomBrowser({ me }: { me: Session }) {
 }
 
 function WaitingRoom({ room, me }: { room: Room; me: Session }) {
+  const [botBusy, setBotBusy] = useState(false);
   const mine = room.players.find((player) => player.player_id === me.player_id);
   const isHost = room.host_player_id === me.player_id;
   const readyEnough = room.players.length >= 3 && room.players.every((player) => player.ready);
+  const botCount = room.players.filter((player) => player.bot).length;
+  const botsNeededToStart = Math.max(0, 3 - room.players.length);
+  const updateBots = async (count: number): Promise<void> => {
+    setBotBusy(true);
+    try {
+      await table.setBots(count);
+    } catch (error) {
+      table.fail("测试 Bot 调整失败", error);
+    } finally {
+      setBotBusy(false);
+    }
+  };
   return (
     <div className="lobby">
       <section className="lobby-block">
@@ -185,19 +198,59 @@ function WaitingRoom({ room, me }: { room: Room; me: Session }) {
         </p>
         <ul className="seat-list">
           {room.players.map((player) => (
-            <li key={player.player_id} className={player.ready ? "is-ready" : ""}>
+            <li
+              key={player.player_id}
+              className={`${player.ready ? "is-ready" : ""}${player.bot ? " is-bot" : ""}`}
+            >
               <span className="seat-no">{player.seat + 1}</span>
               <span className="seat-name">
                 {player.name}
                 {player.player_id === me.player_id ? "（自分）" : ""}
+                {player.bot && <small className="bot-badge">BOT</small>}
               </span>
               <span className={`seat-online${player.online ? " is-on" : ""}`}>
-                {player.online ? "在席" : "離席"}
+                {player.bot ? "自动操作" : player.online ? "在席" : "離席"}
               </span>
-              <span className="seat-ready">{player.ready ? "準備完了" : "未準備"}</span>
+              <span className="seat-ready">
+                {player.bot ? "自动准备" : player.ready ? "準備完了" : "未準備"}
+              </span>
             </li>
           ))}
         </ul>
+        {isHost && (
+          <div className="bot-controls" aria-label="测试 Bot 控制">
+            <span className="bot-count">
+              测试 Bot <strong>{botCount}</strong>
+            </span>
+            <button
+              type="button"
+              disabled={botBusy || botCount === 0}
+              {...tip("移除最后一个测试 Bot")}
+              onClick={() => void updateBots(botCount - 1)}
+            >
+              移除 Bot
+            </button>
+            <button
+              type="button"
+              disabled={botBusy || room.players.length >= room.max_players}
+              {...tip("加入一个自动准备、自动完成合法行动的测试 Bot")}
+              onClick={() => void updateBots(botCount + 1)}
+            >
+              添加 Bot
+            </button>
+            {botsNeededToStart > 0 && (
+              <button
+                type="button"
+                className="is-primary"
+                disabled={botBusy}
+                {...tip("一次补入足够的测试 Bot，使房间达到三人开局条件")}
+                onClick={() => void updateBots(botCount + botsNeededToStart)}
+              >
+                补足至 3 人
+              </button>
+            )}
+          </div>
+        )}
         <div className="room-actions">
           <button
             type="button"
