@@ -71,6 +71,7 @@ export interface PlayerState {
   hp?: number;
   equipment: string[];
   is_judge: boolean;
+  attack_immune_until_move?: boolean;
 }
 
 export interface PlaceState {
@@ -101,7 +102,8 @@ export interface TurnState {
   player: string;
   step: string;
   extra_turns: number;
-  legal_attack_targets?: string[];
+  extra_turn_queue?: string[];
+  extra_turn_resume?: string;
 }
 
 export interface State {
@@ -135,6 +137,8 @@ export interface AbilityState {
   id: string;
   usable: boolean;
   used: boolean;
+  uses?: number;
+  progress?: number;
 }
 
 export interface Private {
@@ -153,6 +157,31 @@ export interface PromptOption {
   label: string;
 }
 
+export interface MoveRoll {
+  slot: number;
+  d4: number;
+  d6: number;
+}
+
+export interface PromptContext {
+  ability?: string;
+  card?: CardBrief;
+  owner?: string;
+  player?: string;
+  candidates?: string[];
+  place?: string;
+  slot?: number;
+  d4?: number;
+  d6?: number;
+  amount?: number;
+  by?: string;
+  effect?: string;
+  reason?: string;
+  handler?: string;
+  params?: Record<string, string>;
+  move_rolls?: MoveRoll[];
+}
+
 export interface Pending {
   prompt_id: string;
   player: string;
@@ -160,6 +189,7 @@ export interface Pending {
   text: string;
   options: PromptOption[];
   allow_pass: boolean;
+  context?: PromptContext;
   private_info?: { card?: CardBrief };
 }
 
@@ -193,7 +223,7 @@ export interface StateMessage {
   private: Private | null;
   pending: Pending | null;
   /** 该收件人此刻可以提交的 action（原样回发即可）；空数组＝只能等待。 */
-  legal_actions?: LegalAction[];
+  legal_actions: LegalAction[];
   /** 正在处理 pending 询问的玩家（无则空串）。 */
   waiting_for?: string;
 }
@@ -201,12 +231,14 @@ export interface StateMessage {
 /** LegalAction 与 Core 的 ActionDTO 同形：前端只负责原样回发，不推断规则。
  *  注意事项：用 type 而非 interface —— 需要能直接当作 Record<string, unknown> 传给发送层。 */
 export type LegalAction = {
+  [key: string]: unknown;
   type: string;
   mode?: string;
   slot?: number;
   place?: string;
   target?: string;
   targets?: string[];
+  attack_all?: boolean;
   deck?: string;
   card?: string;
   ability?: string;

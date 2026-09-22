@@ -139,6 +139,7 @@ export function PlaceCard({
                 "player-piece",
                 player.alive ? "" : "is-fallen",
                 player.id === movingPlayer ? "is-moving" : "",
+                player.attack_immune_until_move ? "is-immune" : "",
                 direct.length > 0 ? "is-targetable" : "",
               ]
                 .filter(Boolean)
@@ -151,20 +152,29 @@ export function PlaceCard({
               {...tip({
                 title: player.name,
                 kicker: `${theme.name}棋子`,
-                summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}`,
-                detail: direct.length > 0
-                  ? `当前可直接点击：${direct.map((action) => action.label).join("、")}`
-                  : `${
-                      player.revealed && player.role
-                        ? `${reviewedRole?.name ?? player.role.name} · ${campLabel(player.role.camp)}`
-                        : "角色卡尚未公开"
-                    }\n点击棋子查看该玩家的公开角色卡、装备与所在场地。`,
+                summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}${
+                  player.attack_immune_until_move ? " · 攻击免疫" : ""
+                }`,
+                detail: `${
+                  player.attack_immune_until_move ? "三月精防护：不受攻击伤害，直到本人下次开始移动。\n" : ""
+                }${
+                  direct.length > 0
+                    ? `当前可直接点击：${direct.map((action) => action.label).join("、")}`
+                    : `${
+                        player.revealed && player.role
+                          ? `${reviewedRole?.name ?? player.role.name} · ${campLabel(player.role.camp)}`
+                          : "角色卡尚未公开"
+                      }\n点击棋子查看该玩家的公开角色卡、装备与所在场地。`
+                }`,
                 color: player.revealed && player.role ? campAccent(player.role.camp) : theme.color,
               })}
             >
               <span className="piece-glyph" aria-hidden="true">{theme.piece}</span>
               <span className="piece-name">{player.name}</span>
               <span className="piece-damage">{player.damage}</span>
+              {player.attack_immune_until_move && (
+                <span className="piece-immunity" aria-label="攻击免疫至下次移动">免</span>
+              )}
             </button>
           );
         })}
@@ -256,9 +266,12 @@ export function PlayerSeal({
   const accent = tooltipRole ? campAccent(tooltipRole.camp) : theme.color;
   const remainingHp = player.hp === undefined ? null : Math.max(0, player.hp - player.damage);
   const roleIsPrivate = Boolean(tooltipRole && revealedRole === null);
-  const detail = tooltipRole
+  const roleDetail = tooltipRole
     ? roleAbilityTip(tooltipRole.id)
     : `${GLOSSARY.hidden}\n身份公开前不会泄露角色卡与技能。`;
+  const detail = `${roleDetail}${
+    player.attack_immune_until_move ? "\n\n三月精防护：不受攻击伤害，直到本人下次开始移动。" : ""
+  }`;
   return (
     <button
       type="button"
@@ -270,6 +283,7 @@ export function PlayerSeal({
         player.alive ? "" : "is-fallen",
         isTurn ? "is-turn" : "",
         isMe ? "is-me" : "",
+        player.attack_immune_until_move ? "is-immune" : "",
         droppable ? "is-droppable" : "",
       ]
         .filter(Boolean)
@@ -288,7 +302,7 @@ export function PlayerSeal({
         kicker: tooltipRole
           ? `${campLabel(tooltipRole.camp)} · ${player.name}${roleIsPrivate ? " · 仅自己可见" : ""}`
           : `${theme.name}${isMe ? " · 自分" : ""}`,
-        summary: `${roleIsPrivate ? "身份尚未公开 · " : ""}${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}`,
+        summary: `${roleIsPrivate ? "身份尚未公开 · " : ""}${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}${player.attack_immune_until_move ? " · 攻击免疫" : ""}`,
         detail,
         meta: reviewedRole?.winCondition ?? (roleIsPrivate ? privateRole?.win_condition : undefined),
         image: tooltipRole ? `/cards/${tooltipRole.id}.webp` : undefined,
@@ -336,6 +350,9 @@ export function PlayerSeal({
         <span className="player-equipment-count" aria-label={`${player.equipment.length} 件装备`}>
           装 {player.equipment.length}
         </span>
+      )}
+      {player.attack_immune_until_move && (
+        <span className="player-immunity" aria-label="攻击免疫至下次移动">免</span>
       )}
       {isTurn && <span className="seal-turn">手番</span>}
     </button>

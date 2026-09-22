@@ -99,37 +99,22 @@ test("三名玩家完成一回合", async ({ browser }) => {
     }
   }
 
-  // 固定种子下先手移动到博丽神社：抵达后自动从对应牌堆抽牌，再直接进入第一回合攻击步骤。
-  const hakureiDeck = actor.locator('[data-deck="hakurei"]');
-  const hakureiBefore = Number(await hakureiDeck.locator(".deck-count").innerText());
+  // 移动后只使用服务端提供的动作；本场景明确放弃场所行动，再完成攻击阶段。
   const roll = actor.getByRole("button", { name: "掷 D4 + D6 移动", exact: true });
   await expect(roll.locator(".die-model-d4 svg path")).toHaveCount(1);
   await expect(roll.locator(".die-model-d6 svg rect")).toHaveCount(1);
   await roll.click();
   await expect(actor.locator(".sequence-dice .die-d4 b")).toHaveText(/^[1-4]$/);
   await expect(actor.locator(".sequence-dice .die-d6 b")).toHaveText(/^[1-6]$/);
-
-  const draw = actor.locator(".sequence-card");
-  await expect(draw).toBeVisible({ timeout: 15_000 });
-  await expect(draw.locator(".drawn-card img")).toHaveAttribute(
-    "src",
-    /\/cards\/hakurei_[a-z0-9_-]+\.webp$/,
-  );
-  await expect
-    .poll(() =>
-      draw.locator(".drawn-card").evaluate((card) => {
-        const style = getComputedStyle(card);
-        return `${style.getPropertyValue("--draw-from-x")}|${style.getPropertyValue("--draw-from-y")}`;
-      }),
-    )
-    .not.toBe("0px|30vh");
-  await expect
-    .poll(async () => Number(await hakureiDeck.locator(".deck-count").innerText()))
-    .toBe(hakureiBefore - 1);
+  const skipArea = actor.getByRole("button", { name: "跳过场所行动", exact: true });
+  await expect(skipArea).toBeVisible();
+  await skipArea.click();
   await expect(actor.locator(".phase-track li.is-active")).toContainText("攻击");
   await expect(actor.locator(".status-guidance")).toContainText("点击高亮玩家");
-  await expect(actor.locator(".log-list")).toContainText("翻开卡牌");
-  await expect(actor.getByRole("button", { name: "结束回合", exact: true })).toBeVisible();
+  const endTurn = actor.getByRole("button", { name: "结束回合", exact: true });
+  await expect(endTurn).toBeVisible();
+  await endTurn.click();
+  await expect(actor.locator(".player-panel.is-me.is-turn")).toHaveCount(0);
   for (const context of contexts) await context.close();
 });
 
@@ -203,7 +188,7 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
   const host = pages[0]!;
   await host.getByLabel("宴席之名").fill(`手牌検証${stamp}`);
   await host.getByLabel("难度").selectOption("basic");
-  await host.getByLabel("种子（可空）").fill("56");
+  await host.getByLabel("种子（可空）").fill("466");
   await host.getByRole("button", { name: "開宴" }).click();
   const roomCode = await host.locator(".room-head code").innerText();
   for (const page of pages.slice(1)) {
@@ -219,6 +204,8 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
   const kleinDeck = host.locator('[data-deck="kleinji"]');
   const kleinBefore = Number(await kleinDeck.locator(".deck-count").innerText());
   await host.getByRole("button", { name: "掷 D4 + D6 移动", exact: true }).click();
+  await expect(kleinDeck).toHaveClass(/is-draggable/);
+  await kleinDeck.click();
 
   const draw = host.locator(".sequence-card");
   await expect(draw).toBeVisible({ timeout: 15_000 });
@@ -278,7 +265,7 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
   await receiver.getByRole("button", { name: /什么都不会发生/ }).click();
 
   await expect(host.locator(".phase-track li.is-active")).toContainText("攻击");
-  const attackTarget = host.locator(".player-panel.is-targetable").filter({ hasText: names[2]! });
+  const attackTarget = host.locator(".player-panel.is-targetable").first();
   await expect(attackTarget).toBeVisible();
   await attackTarget.click();
   await expect(host.locator(".sequence-dice.is-attack-roll")).toBeVisible();

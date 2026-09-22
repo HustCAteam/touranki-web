@@ -12,13 +12,14 @@ import type { DropPayload } from "./drag.tsx";
 import { campAccent, cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import { campLabel } from "./types.ts";
 import type {
-  DeckState,
+  AbilityState,
   CardBrief,
+  DeckState,
   GameEvent,
   PlayerState,
   Private,
-  Room,
   RoleCard,
+  Room,
   State,
 } from "./types.ts";
 
@@ -122,6 +123,20 @@ function turnInstruction(state: State): string {
   return "按桌面高亮对象继续当前结算。";
 }
 
+function abilityStateText(ability: AbilityState): string {
+  const details = [ability.usable ? "可用" : "待機"];
+  if (ability.uses !== undefined) details.push(`已发动 ${ability.uses} 次`);
+  else if (ability.used) details.push("曾发动");
+  if (ability.progress !== undefined || ability.id === "marisa_master_spark") {
+    details.push(`${ability.id === "marisa_master_spark" ? "累计伤害" : "累计值"} ${ability.progress ?? 0}`);
+  }
+  return details.join(" · ");
+}
+
+function abilityStateClass(ability: AbilityState): string {
+  return ability.usable ? "is-usable" : ability.used ? "is-used" : "";
+}
+
 export function TableStatus({
   state,
   deadline,
@@ -141,16 +156,28 @@ export function TableStatus({
     room?.players.find((player) => player.player_id === id)?.name ??
     state.players.find((player) => player.id === id)?.name ??
     "未知玩家";
-  const turnIndex = Math.max(0, state.players.findIndex((player) => player.id === state.turn.player));
+  const rawTurnIndex = state.players.findIndex((player) => player.id === state.turn.player);
+  const turnIndex = Math.max(0, rawTurnIndex);
   const activePhase = TURN_PHASES.findIndex((phase) => phase.key === state.turn.step);
+  const extraTurnParts = [
+    state.turn.extra_turns > 0 ? `当前剩余 ${state.turn.extra_turns}` : "",
+    state.turn.extra_turn_queue?.length
+      ? `队列 ${state.turn.extra_turn_queue.map(nameOf).join(" → ")}`
+      : "",
+    state.turn.extra_turn_resume ? `之后恢复 ${nameOf(state.turn.extra_turn_resume)}` : "",
+  ].filter(Boolean);
   return (
     <div className="table-status" style={playerThemeStyle(turnIndex)}>
       <header className="status-owner">
         <span className="status-round">第 {state.round} 回合</span>
         <span className="status-turn">
-          <span className="status-piece" aria-hidden="true">{playerTheme(turnIndex).piece}</span>
-          <strong>{nameOf(state.turn.player)}</strong>
-          {state.turn.extra_turns > 0 && <small>追加回合 {state.turn.extra_turns}</small>}
+          {rawTurnIndex >= 0 && (
+            <span className="status-piece" aria-hidden="true">{playerTheme(turnIndex).piece}</span>
+          )}
+          <strong>{rawTurnIndex >= 0 ? nameOf(state.turn.player) : "开局落位"}</strong>
+          {extraTurnParts.length > 0 && (
+            <small className="status-extra-turns">{extraTurnParts.join(" · ")}</small>
+          )}
         </span>
         <Clock deadline={deadline} />
       </header>
@@ -411,6 +438,9 @@ export function PlayerInspector({
           <span className="inspector-piece" aria-hidden="true">{playerTheme(themeIndex).piece}</span>
           <h2>{isMe ? "御身" : player.name}</h2>
           {player.is_judge && <span className="badge" {...tip(GLOSSARY.judge)}>審判</span>}
+          {player.attack_immune_until_move && (
+            <span className="badge is-immune" title="不受攻击伤害，直到本人下次开始移动">攻击免疫</span>
+          )}
         </div>
         <button type="button" className="inspector-close" onClick={onClose} aria-label="关闭角色卡">×</button>
       </header>
@@ -445,6 +475,7 @@ export function PlayerInspector({
         <div><dt>伤害</dt><dd>{player.damage}{player.hp === undefined ? "" : ` / ${player.hp}`}</dd></div>
         <div><dt>所在</dt><dd>{place?.name ?? "未落位"}</dd></div>
         <div><dt>主题</dt><dd>{playerTheme(themeIndex).name}</dd></div>
+        {player.attack_immune_until_move && <div><dt>防护</dt><dd>攻击免疫至下次移动</dd></div>}
       </dl>
 
       {player.equipment.length > 0 && (
@@ -460,20 +491,23 @@ export function PlayerInspector({
 
       {isMe && priv?.abilities && priv.abilities.length > 0 && (
         <ul className="ability-list">
-          {priv.abilities.map((ability) => (
-            <li
-              className={ability.used ? "is-used" : ability.usable ? "is-usable" : ""}
-              key={ability.id}
-              {...tip({
-                title: abilityName(ability.id),
-                kicker: ability.used ? "使用済" : ability.usable ? "可用" : "待機",
-                summary: abilityTip(ability.id),
-              })}
-            >
-              <span>{abilityName(ability.id)}</span>
-              <span className="ability-state">{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}</span>
-            </li>
-          ))}
+          {priv.abilities.map((ability) => {
+            const stateText = abilityStateText(ability);
+            return (
+              <li
+                className={abilityStateClass(ability)}
+                key={ability.id}
+                {...tip({
+                  title: abilityName(ability.id),
+                  kicker: stateText,
+                  summary: abilityTip(ability.id),
+                })}
+              >
+                <span>{abilityName(ability.id)}</span>
+                <span className="ability-state">{stateText}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -618,13 +652,14 @@ export function PlayZone({
           </li>
           {(priv?.abilities ?? []).map((ability) => {
             const actions = abilityActions.get(ability.id) ?? [];
+            const stateText = abilityStateText(ability);
             return (
               <li
-                className={`${ability.used ? "" : "is-on"}${actions.length > 0 ? " is-targetable" : ""}`}
+                className={`${ability.usable ? "is-on" : ""}${actions.length > 0 ? " is-targetable" : ""}`}
                 key={ability.id}
                 {...tip({
                   title: abilityName(ability.id),
-                  kicker: ability.used ? "使用済" : ability.usable ? "可用" : "待機",
+                  kicker: stateText,
                   summary: abilityTip(ability.id),
                 })}
               >
@@ -641,7 +676,7 @@ export function PlayZone({
                     </button>
                   ))
                 ) : (
-                  <span>{abilityName(ability.id)}・{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}</span>
+                  <span>{abilityName(ability.id)}・{stateText}</span>
                 )}
               </li>
             );

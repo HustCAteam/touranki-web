@@ -327,8 +327,8 @@ class TableStore {
       room: data.room,
       state: data.state ?? this.snapshot.state,
       seq: Math.max(this.snapshot.seq, data.seq),
-      legal: data.legal_actions ?? this.snapshot.legal,
-      waitingFor: data.waiting_for ?? this.snapshot.waitingFor,
+      legal: data.legal_actions ?? [],
+      waitingFor: data.waiting_for ?? "",
       ...(data.private === undefined ? {} : { priv: data.private }),
       ...(data.pending === undefined ? {} : { pending: data.pending }),
     });

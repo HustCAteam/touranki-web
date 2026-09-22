@@ -120,6 +120,29 @@ function areaLabel(action: LegalAction): string {
   }
 }
 
+function samePromptValue(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** 优先回发 Core 枚举的完整动作，避免丢失 attack_all 等新增协议字段。 */
+export function promptLegalAction(
+  legal: LegalAction[],
+  pending: Pending,
+  value: unknown,
+): LegalAction {
+  const type = value === undefined ? "pass" : "respond";
+  const exact = legal.find(
+    (action) =>
+      action.type === type &&
+      action.prompt_id === pending.prompt_id &&
+      (type === "pass" || samePromptValue(action.value, value)),
+  );
+  if (exact) return exact;
+  return value === undefined
+    ? { type: "pass", prompt_id: pending.prompt_id }
+    : { type: "respond", prompt_id: pending.prompt_id, value };
+}
+
 function addObjectAction<K>(
   map: Map<K, ObjectAction[]>,
   key: K,
@@ -209,7 +232,12 @@ export function buildDragSources(
             visual: "attack",
           });
         } else if (targets.length > 1) {
-          table.push({ label: "攻击射程内全体", action, kind: "danger", visual: "attack" });
+          table.push({
+            label: action.attack_all ? "Master Spark：全体攻击" : `攻击 ${targets.map(nameOf).join("、")}`,
+            action,
+            kind: "danger",
+            visual: "attack",
+          });
         }
         break;
       }
@@ -259,11 +287,7 @@ export function buildDragSources(
             if (typeof option.value !== "string" || !state.players.some((p) => p.id === option.value)) {
               continue;
             }
-            const response: LegalAction = {
-              type: "respond",
-              prompt_id: pending.prompt_id,
-              value: option.value,
-            };
+            const response = promptLegalAction(legal, pending, option.value);
             actions.set(playerDropId(option.value), response);
             addObjectAction(players, option.value, {
               label: option.label,
@@ -314,6 +338,25 @@ export function waitingText(
   return `等待 ${turnName} 行动…`;
 }
 
+function promptContextText(pending: Pending): string | null {
+  const { d4, d6 } = pending.context ?? {};
+  const rolls = [
+    typeof d4 === "number" ? `D4 ${d4}` : "",
+    typeof d6 === "number" ? `D6 ${d6}` : "",
+  ].filter(Boolean);
+  return rolls.length > 0 ? `本次骰目：${rolls.join(" + ")}` : null;
+}
+
+function promptOptionText(
+  pending: Pending,
+  option: Pending["options"][number],
+): string {
+  const roll = pending.context?.move_rolls?.find(
+    (entry) => typeof option.value === "number" && entry.slot === option.value,
+  );
+  return roll ? `${option.label}（D4 ${roll.d4} + D6 ${roll.d6}）` : option.label;
+}
+
 export function PromptPanel({
   pending,
   onRespond,
@@ -329,12 +372,14 @@ export function PromptPanel({
   presentation?: boolean | undefined;
   hideOptions?: boolean | undefined;
 }) {
-  const card = pending.private_info?.card;
+  const card = pending.private_info?.card ?? pending.context?.card;
+  const contextText = promptContextText(pending);
   return (
     <div className={`prompt-panel${presentation ? " is-presentation" : ""}${hideOptions ? " is-board-choice" : ""}`}>
       <header className="prompt-head">
         <span className="prompt-kind">{PROMPT_LABEL[pending.kind] ?? "待处理选择"}</span>
         <p className="prompt-text">{pending.text}</p>
+        {contextText && <p className="prompt-context">{contextText}</p>}
       </header>
       {card && (
         <figure
@@ -364,7 +409,7 @@ export function PromptPanel({
               <span className="choice-mark" aria-hidden="true">
                 {kanjiChoice(index)}
               </span>
-              <span>{option.label}</span>
+              <span>{promptOptionText(pending, option)}</span>
             </button>
           ))}
           {pending.allow_pass && (

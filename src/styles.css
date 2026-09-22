@@ -1469,6 +1469,12 @@ select:focus {
   font-size: 11px;
 }
 
+.badge.is-immune {
+  border-color: #72b7c2;
+  background: rgba(24, 67, 76, 0.72);
+  color: #b9eef2;
+}
+
 .play-zone {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
@@ -1776,6 +1782,13 @@ button.is-danger {
 .status-turn small {
   color: #c7b271;
   font-size: 8px;
+}
+
+.status-extra-turns {
+  max-width: min(46vw, 420px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .status-piece {
@@ -2191,6 +2204,23 @@ button.is-danger {
   line-height: 1.15;
 }
 
+.player-immunity {
+  position: absolute;
+  z-index: 4;
+  top: 5px;
+  left: -10px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid #72b7c2;
+  border-radius: 50%;
+  background: #173c45;
+  color: #c4f4f6;
+  font: 700 10px/1 serif;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
 .seal-turn {
   position: absolute;
   z-index: 4;
@@ -2503,6 +2533,25 @@ button.is-danger {
   font-family: ui-monospace, monospace;
   font-size: 9px;
   line-height: 1;
+}
+
+.piece-immunity {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border: 1px solid #b9eef2;
+  border-radius: 50%;
+  background: #173c45;
+  color: #e3ffff;
+  font: 700 8px/1 serif;
+}
+
+.player-piece.is-immune {
+  box-shadow: 0 0 0 2px rgba(114, 183, 194, 0.66), 0 3px 8px rgba(0, 0, 0, 0.48);
 }
 
 .player-piece.is-fallen {
@@ -3014,6 +3063,12 @@ button.is-danger {
   color: var(--text);
   line-height: 1.25;
   white-space: normal;
+}
+
+.prompt-context {
+  margin: 3px 0 0;
+  color: #c7b271;
+  font: 600 10px/1.35 ui-monospace, monospace;
 }
 
 .prompt-choice:hover:not(:disabled) {

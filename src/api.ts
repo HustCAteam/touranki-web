@@ -69,7 +69,7 @@ export interface RoomStateData {
   pending: Pending | null;
   events: GameEvent[] | null;
   /** 该收件人此刻可以提交的 action（原样回发即可）；空数组＝只能等待。 */
-  legal_actions?: LegalAction[];
+  legal_actions: LegalAction[];
   /** 正在处理 pending 询问的玩家（无则空串）。 */
   waiting_for?: string;
 }
