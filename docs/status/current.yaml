@@ -1,13 +1,13 @@
 schema_version: 1
-updated_at: "2026-09-20"
+updated_at: "2026-09-22"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-002"
+  task_id: "WEB-003"
   status: done
-  summary: "正式客户端：直连 touranki-server，实物卡面入界面，操作只长 legal_actions 允许的部分，并可拖拽执行（拖到玩家/场所/牌堆）。"
-  next_action: "等 core 的能力名投影；补六张场所卡素材；手机竖屏适配。"
+  summary: "按 DESIGN.md 重构为可直接操作的数字牌桌：骰子、场所卡、牌堆、角色卡、能力与玩家座席承载合法动作；移除通用动作面板、渐变与发光；补齐开宴、换手、掷骰、抽卡动画和中央卡牌交互。"
+  next_action: "在真实触屏设备校验手机竖屏手势与信息密度。"
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -17,17 +17,17 @@ verified:
     result: pass
     note: "manifest 可安装 + Service Worker 绕过 /api/（不含对局与私密响应）"
   - check: browser_e2e
-    command: "CHROME_PATH=/usr/bin/google-chrome-stable pnpm test:e2e"
+    command: "pnpm test:e2e"
     result: pass
-    note: "Playwright 三人真实对局：入席 → 开宴 → 就座 → 准备 → 开局 → 落位断言 → 掷骰移动"
+    note: "Playwright 三人真实对局：入席 → 开宴 → 就座 → 准备 → 开局 → 实体骰子操作 → 直接点选场所"
   - check: manual_multi_player
     result: pass
-    note: "同一浏览器三标签页对真人服务端跑通：回合推进、合法动作回填、卷物回补、StrictMode 双连下的通道稳定性"
+    note: "三浏览器客户端连接真人服务端：实测开宴发牌、换手、掷骰、抽卡翻面、中央卡牌、点击玩家座席结算；1024×768 与 1440×1000 无重叠、横向溢出或坏图。"
   - check: card_faces
     result: pass
-    note: "45 张卡牌 + 16 名角色实物卡面转 WebP 入库，浏览器实测零坏图（身份卡 /cards/cirno.webp 560×806）"
+    note: "浏览器实测牌堆、身份卡、抽取卡与中央卡牌均加载真实 WebP，当前牌桌零坏图。"
 known_limits:
   - "六张场所卡没有扫描件，用排版版式 + 原创 SVG；角色能力名投影里还没有名字（显示 id）。"
   - "扩展包 24 张卡面已就位但规则未实现，暂不入库。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
-  - "手机竖屏布局尚未专门适配（当前为桌面优先的三栏/单栏降级）。"
+  - "手机竖屏已有单栏响应式布局，但尚未在真实触屏设备完成手势验收。"

@@ -1,8 +1,9 @@
-// 应用外壳：入席 → 大厅 → 牌桌三态切换，牌桌三栏布局。
+// 应用外壳：入席 → 大厅 → 可直接操作实体牌、骰子、棋子与座席的牌桌。
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { buildDragSources, waitingText, PromptPanel } from "./actions.tsx";
+import type { ObjectAction } from "./actions.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { DragGhost, cancelDrag, dropTap, startDrag } from "./drag.tsx";
 import { Lobby } from "./lobby.tsx";
@@ -27,13 +28,6 @@ const STATUS_LABEL: Record<string, string> = {
   online: "在線",
   offline: "切断",
 };
-
-const KIND_CLASS: Record<string, string> = {
-  primary: "is-primary",
-  danger: "is-danger",
-  ghost: "is-ghost",
-};
-
 export function App() {
   const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const [name, setName] = useState("");
@@ -64,9 +58,21 @@ export function App() {
           .map((option) => option.value)
           .filter((value): value is number => typeof value === "number")
       : undefined;
+  const pendingForMe = pend?.player === me?.player_id ? pend : null;
+  const focusedPrompt = pendingForMe?.private_info?.card ? pendingForMe : null;
 
   const dragStart = (event: React.PointerEvent, payload: DropPayload): void =>
     startDrag(event, payload);
+  const sendObject = (object: ObjectAction): void => table.send({ ...object.action });
+  const respond = (value: unknown): void => {
+    if (!pendingForMe) return;
+    table.send(
+      value === undefined
+        ? { type: "pass", prompt_id: pendingForMe.prompt_id }
+        : { type: "respond", prompt_id: pendingForMe.prompt_id, value },
+    );
+  };
+
 
   return (
     <div className="app">
@@ -155,7 +161,14 @@ export function App() {
         <main className="table-layout">
           <section className="table-stage">
             <div className="table-top">
-              <TableStatus state={state} deadline={room?.turn_deadline} room={room} />
+              <TableStatus
+                state={state}
+                deadline={room?.turn_deadline}
+                room={room}
+                actions={mine.table}
+                notice={pendingForMe?.text ?? waiting}
+                onAction={sendObject}
+              />
               <div className="player-dock" aria-label="玩家座席">
                 {state.players.map((player, index) => (
                   <PlayerPanel
@@ -167,6 +180,8 @@ export function App() {
                     onDropTap={dropTap}
                     onDragStart={dragStart}
                     sealPayload={mine.ownSeal}
+                    actions={mine.players.get(player.id) ?? []}
+                    onAction={sendObject}
                     pinned={pinned === player.id}
                     onPick={() =>
                       setPinned((current) => (current === player.id ? null : player.id))
@@ -180,6 +195,9 @@ export function App() {
               state={state}
               lastEvent={snap.lastEvent}
               pickSlots={placeChoices}
+              placeActions={mine.places}
+              playerActions={mine.players}
+              onObjectAction={sendObject}
               onPickSlot={
                 placeChoices
                   ? (slot) =>
@@ -201,55 +219,40 @@ export function App() {
                 priv={snap.priv}
                 me={me.player_id}
                 equipmentPayloads={mine.equipment}
+                abilityActions={mine.abilities}
+                roleAction={mine.role}
+                onAction={sendObject}
                 onDragStart={dragStart}
                 labelOf={cardName}
               />
-              <div className="command-zone">
-                {pend && pend.player === me.player_id ? (
-                  <PromptPanel
-                    pending={pend}
-                    source={mine.prompt}
-                    onDragCard={mine.prompt ? (event) => startDrag(event, mine.prompt!) : undefined}
-                    onRespond={(value) =>
-                      table.send(
-                        value === undefined
-                          ? { type: "pass", prompt_id: pend.prompt_id }
-                          : { type: "respond", prompt_id: pend.prompt_id, value },
-                      )
-                    }
-                  />
-                ) : (
-                  <div className="action-bar">
-                    {mine.buttons.map((button) => (
-                      <button
-                        type="button"
-                        key={`${button.label}-${JSON.stringify(button.action)}`}
-                        className={KIND_CLASS[button.kind] ?? ""}
-                        onClick={() => table.send({ ...button.action })}
-                      >
-                        {button.label}
-                      </button>
-                    ))}
-                    {mine.chips.map((chip) => (
-                      <button
-                        type="button"
-                        key={chip.label}
-                        className="is-chip"
-                        onPointerDown={(event) => startDrag(event, chip.payload)}
-                      >
-                        {chip.image ? <img src={chip.image} alt="" draggable={false} /> : null}
-                        {chip.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {waiting && <p className="hint is-center">{waiting}</p>}
-                {mine.buttons.length === 0 && mine.chips.length === 0 && !waiting && !pend && (
-                  <p className="hint is-center">当前没有可选操作。</p>
-                )}
-              </div>
             </section>
           </section>
+          {pendingForMe && !focusedPrompt && (
+            <section
+              className={`table-choice-layer${pendingForMe.kind === "choose_place" || mine.prompt ? " is-instruction" : ""}`}
+              aria-live="polite"
+            >
+              <PromptPanel
+                pending={pendingForMe}
+                source={mine.prompt}
+                hideOptions={pendingForMe.kind === "choose_place" || Boolean(mine.prompt)}
+                onRespond={respond}
+              />
+            </section>
+          )}
+          {focusedPrompt && (
+            <section className="card-focus-layer" aria-live="polite">
+              <PromptPanel
+                pending={focusedPrompt}
+                source={mine.prompt}
+                presentation
+                hideOptions={Boolean(mine.prompt)}
+                onDragCard={mine.prompt ? (event) => startDrag(event, mine.prompt!) : undefined}
+                onRespond={respond}
+              />
+            </section>
+          )}
+
 
           {pinned && <button type="button" className="drawer-scrim" onClick={() => setPinned(null)} aria-label="关闭角色卡" />}
           <aside className={`player-drawer${pinned ? " is-open" : ""}`}>
@@ -270,15 +273,7 @@ export function App() {
             <LogPanel log={snap.log} />
           </details>
 
-          <TableEffects
-            key={
-              snap.lastEvent
-                ? `${snap.lastEvent.seq}-${snap.lastEvent.type}-${JSON.stringify(snap.lastEvent.data)}`
-                : "idle"
-            }
-            event={snap.lastEvent}
-            state={state}
-          />
+          <TableEffects events={snap.visualEvents} state={state} />
         </main>
       )}
 

@@ -35,7 +35,7 @@ function clearTimers(): void {
 
 function place(host: HTMLElement, detail: string, meta: string): Pick<TipState, "x" | "y" | "side"> {
   const rect = host.getBoundingClientRect();
-  const estimatedWidth = 260 + (detail ? 330 : 0) + (meta ? 230 : 0);
+  const estimatedWidth = 260;
   const roomRight = window.innerWidth - rect.right;
   const roomLeft = rect.left;
   const need = Math.min(estimatedWidth, window.innerWidth * 0.72);
@@ -49,7 +49,7 @@ function place(host: HTMLElement, detail: string, meta: string): Pick<TipState, 
           : "center";
   return {
     x: side === "right" ? rect.right + 12 : side === "left" ? rect.left - 12 : rect.left + rect.width / 2,
-    y: Math.min(Math.max(rect.top, 12), Math.max(12, window.innerHeight - 360)),
+    y: Math.min(Math.max(rect.top, 12), Math.max(12, window.innerHeight - 430)),
     side,
   };
 }
@@ -64,25 +64,26 @@ function show(host: HTMLElement): void {
   clearTimers();
   const detail = host.dataset["tipDetail"] ?? "";
   const meta = host.dataset["tipMeta"] ?? "";
+  const image = host.dataset["tipImage"] ?? "";
   state = {
     title,
     kicker: host.dataset["tipKicker"] ?? "",
     summary: host.dataset["tipSummary"] ?? "",
     detail,
     meta,
-    image: host.dataset["tipImage"] ?? "",
+    image,
     ...place(host, detail, meta),
     level: 1,
   };
   emit();
-  if (detail || state.image) {
+  if (detail || image || meta) {
     detailTimer = window.setTimeout(() => {
       if (!state || activeHost !== host) return;
       state = { ...state, level: 2 };
       emit();
     }, 260);
   }
-  if (meta) {
+  if (meta && (detail || image)) {
     metaTimer = window.setTimeout(() => {
       if (!state || activeHost !== host) return;
       state = { ...state, level: 3 };
@@ -146,32 +147,40 @@ export function TooltipLayer() {
 
   if (!current) return null;
   return (
-    <div
-      className={`tip-stack is-${current.side} level-${current.level}`}
-      style={{ left: current.x, top: current.y }}
-      role="tooltip"
-    >
-      <section className="tip-panel tip-primary">
-        {current.kicker && <span className="tip-kicker">{current.kicker}</span>}
-        <strong>{current.title}</strong>
-        {current.summary && <p>{current.summary}</p>}
-        {(current.detail || current.image) && <span className="tip-more">停留查看规则</span>}
-      </section>
-      {current.level >= 2 && (current.detail || current.image) && (
-        <section className="tip-panel tip-detail">
-          {current.image && <img src={current.image} alt="" />}
-          <div>
-            <span className="tip-level-label">规则详情</span>
-            {current.detail && <p>{current.detail}</p>}
-          </div>
+    <>
+      <div
+        className={`tip-stack is-${current.side} level-${current.level}`}
+        style={{ left: current.x, top: current.y }}
+        role="tooltip"
+      >
+        <section className="tip-panel tip-primary">
+          {current.kicker && <span className="tip-kicker">{current.kicker}</span>}
+          <strong>{current.title}</strong>
+          {current.summary && <p>{current.summary}</p>}
+          {(current.detail || current.image || current.meta) && (
+            <span className="tip-more">停留查看规则</span>
+          )}
         </section>
+      </div>
+      {current.level >= 2 && (current.detail || current.image || current.meta) && (
+        <div className={`tip-secondary is-${current.side}`}>
+          {(current.detail || current.image) && (
+            <section className="tip-panel tip-detail">
+              {current.image && <img src={current.image} alt="" />}
+              <div>
+                <span className="tip-level-label">规则详情</span>
+                {current.detail && <p>{current.detail}</p>}
+              </div>
+            </section>
+          )}
+          {current.meta && (current.level >= 3 || (!current.detail && !current.image)) && (
+            <section className="tip-panel tip-meta">
+              <span className="tip-level-label">补充规则</span>
+              <p>{current.meta}</p>
+            </section>
+          )}
+        </div>
       )}
-      {current.level >= 3 && current.meta && (
-        <section className="tip-panel tip-meta">
-          <span className="tip-level-label">补充信息</span>
-          <p>{current.meta}</p>
-        </section>
-      )}
-    </div>
+    </>
   );
 }

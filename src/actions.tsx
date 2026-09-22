@@ -1,40 +1,67 @@
-// 行动层：把 Core 下发的 legal_actions 翻译成按钮与拖拽手势。
+// 行动层：把 Core 下发的 legal_actions 翻译成牌桌对象上的直接操作与拖拽手势。
 //
 // 注意事项：这里**不做任何合法性判断**——能做什么完全由服务端的 legal_actions 决定，
-// 前端只负责把每条 action 变成可点/可拖的入口，并原样回发。空列表＝只能等待。
+// 前端只负责把每条 action 附着到对应的骰子、卡牌、棋子或座席，并原样回发。空列表＝只能等待。
 
-import { cardImage, tip } from "./assets.tsx";
+import { CardFace, roleImage, tip } from "./assets.tsx";
 import { PROMPT_LABEL, abilityName, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import type { LegalAction, Pending, State } from "./types.ts";
 
-export interface ActionButton {
+export type ActionVisual = "dice" | "area" | "attack" | "ability" | "pass" | "reveal" | "action";
+const ACTION_GLYPH: Record<Exclude<ActionVisual, "dice">, string> = {
+  area: "場",
+  attack: "⚔",
+  ability: "符",
+  pass: "○",
+  reveal: "翻",
+  action: "行",
+};
+
+export function ActionGlyph({ visual }: { visual: ActionVisual }) {
+  if (visual === "dice") {
+    return (
+      <span className="action-glyph glyph-dice" aria-hidden="true">
+        <i>⚃</i>
+        <i>⚅</i>
+      </span>
+    );
+  }
+  return <span className={`action-glyph glyph-${visual}`} aria-hidden="true">{ACTION_GLYPH[visual]}</span>;
+}
+
+
+export interface ObjectAction {
   label: string;
   action: LegalAction;
   kind: "primary" | "danger" | "ghost" | "normal";
-}
-
-export interface DragSource {
-  label: string;
-  image: string | null;
-  payload: DropPayload;
+  visual: ActionVisual;
 }
 
 export interface DragSources {
-  buttons: ActionButton[];
-  chips: DragSource[];
+  /** 无法绑定到实体对象的少量回合操作：掷骰、跳过、全体攻击。 */
+  table: ObjectAction[];
+  /** 直接点玩家、场所、能力或自己的角色卡即可执行。 */
+  players: Map<string, ObjectAction[]>;
+  places: Map<number, ObjectAction[]>;
+  abilities: Map<string, ObjectAction[]>;
+  role: ObjectAction | null;
   /** 拖动自己的棋子＝相邻移动（每个合法相邻场所一个落点）。 */
   ownSeal: DropPayload | null;
-  /** 拖动别人的装备＝夺取 / 拖动自己的装备＝交付（按 legal 里带 card 的条目决定）。 */
+  /** 拖动装备＝夺取 / 交付；点击只有一个合法结果时直接执行。 */
   equipment: Map<string, DropPayload>;
-  /** 拖动牌堆＝抽该卡组的卡（人类村落的自选卡组同样走这里）。 */
+  /** 点击或拖动实体牌堆抽牌。 */
   decks: Map<string, DropPayload>;
-  /** 询问里若选项值是玩家，可以直接把卡面拖到那个人身上回应。 */
+  /** 询问里若选项值是玩家，可把中央卡牌拖到对应玩家。 */
   prompt: DropPayload | null;
 }
 
 const DECK_LABEL: Record<string, string> = { hakurei: "博麗", moriya: "守矢", kleinji: "命蓮寺" };
+function kanjiChoice(index: number): string {
+  return ["一", "二", "三", "四", "五", "六", "七", "八"][index] ?? String(index + 1);
+}
+
 
 const PLACE_LABEL: Record<string, string> = {
   hakurei: "博丽神社",
@@ -65,7 +92,15 @@ function areaLabel(action: LegalAction): string {
   }
 }
 
-/** useDragSources 把 legal_actions 整理成「按钮 + 拖拽源」。 */
+function addObjectAction<K>(
+  map: Map<K, ObjectAction[]>,
+  key: K,
+  action: ObjectAction,
+): void {
+  map.set(key, [...(map.get(key) ?? []), action]);
+}
+
+/** 把 legal_actions 映射到桌面实体；只有无法空间化的动作留在回合印记。 */
 export function buildDragSources(
   state: State,
   legal: LegalAction[],
@@ -75,11 +110,14 @@ export function buildDragSources(
   const nameOf = (id: string): string =>
     state.players.find((player) => player.id === id)?.name ?? "未知玩家";
   const label = (id: string): string => cardName(id);
-  const buttons: ActionButton[] = [];
-  const chips: DragSource[] = [];
+  const table: ObjectAction[] = [];
+  const players = new Map<string, ObjectAction[]>();
+  const places = new Map<number, ObjectAction[]>();
+  const abilities = new Map<string, ObjectAction[]>();
   const equipment = new Map<string, DropPayload>();
   const decks = new Map<string, DropPayload>();
   const adjacent = new Map<string, Record<string, unknown>>();
+  let role: ObjectAction | null = null;
 
   for (const action of legal) {
     switch (action.type) {
@@ -87,45 +125,47 @@ export function buildDragSources(
         if (action.mode === "adjacent" && action.slot !== undefined) {
           adjacent.set(placeDropId(action.slot), action);
         } else if (action.mode === "dice") {
-          buttons.push({ label: "擲骰移動", action, kind: "primary" });
+          table.push({ label: "擲骰移動", action, kind: "primary", visual: "dice" });
         }
         break;
       case "area": {
         const base = areaLabel(action);
         if (action.target) {
-          const payload: DropPayload = {
+          addObjectAction(players, action.target, {
             label: `${base} → ${nameOf(action.target)}`,
-            image: null,
-            actions: new Map([[playerDropId(action.target), action]]),
-          };
-          chips.push({ label: `${base} → ${nameOf(action.target)}`, image: null, payload });
-          if (action.place === "kleinji" || action.place === "human_village") {
-            const deck = action.place === "kleinji" ? "kleinji" : (action.deck ?? "kleinji");
-            decks.set(deck, payload);
-          }
+            action,
+            kind: action.mode === "damage" ? "danger" : "normal",
+            visual: action.mode === "damage" ? "attack" : "area",
+          });
         } else if (action.card) {
-          const payload = {
+          equipment.set(action.card, {
             label: `${base} → ${label(action.card)}`,
-            image: null,
+            image: roleImage(action.card),
             actions: new Map([[playerDropId(me), action]]),
-          };
-          equipment.set(action.card, payload);
-          chips.push({ label: payload.label, image: cardImage(action.card), payload });
+          });
         } else {
-          buttons.push({ label: base, action, kind: "normal" });
-          if (action.place === "hakurei" || action.place === "moriya") {
-            decks.set(action.place, {
+          const deck =
+            action.place === "human_village"
+              ? action.deck
+              : action.place === "hakurei" || action.place === "moriya" || action.place === "kleinji"
+                ? action.place
+                : undefined;
+          if (deck) {
+            decks.set(deck, {
               label: base,
-              image: null,
+              image: roleImage(action.card ?? null),
               actions: new Map([[playerDropId(me), action]]),
             });
-          }
-          if (action.place === "human_village" && action.deck) {
-            decks.set(action.deck, {
-              label: base,
-              image: null,
-              actions: new Map([[playerDropId(me), action]]),
-            });
+          } else {
+            const slot = state.board.places.find((place) => place.place === action.place)?.slot;
+            if (slot !== undefined) {
+              addObjectAction(places, slot, {
+                label: base,
+                action,
+                kind: action.mode === "damage" ? "danger" : "normal",
+                visual: "area",
+              });
+            }
           }
         }
         break;
@@ -133,46 +173,46 @@ export function buildDragSources(
       case "attack": {
         const targets = action.targets ?? [];
         if (targets.length === 1) {
-          const only = targets[0] ?? "";
-          const payload: DropPayload = {
-            label: `攻击 ${nameOf(only)}`,
-            image: null,
-            actions: new Map([[playerDropId(only), action]]),
-          };
-          chips.push({ label: payload.label, image: null, payload });
+          const target = targets[0] ?? "";
+          addObjectAction(players, target, {
+            label: `攻击 ${nameOf(target)}`,
+            action,
+            kind: "danger",
+            visual: "attack",
+          });
         } else if (targets.length > 1) {
-          buttons.push({ label: "攻击（射程内全体）", action, kind: "danger" });
+          table.push({ label: "攻击射程内全体", action, kind: "danger", visual: "attack" });
         }
         break;
       }
       case "ability": {
         const target = action.params?.["target"];
         const name = abilityName(action.ability ?? "");
-        if (target) {
-          const payload: DropPayload = {
-            label: `${name} → ${nameOf(target)}`,
-            image: null,
-            actions: new Map([[playerDropId(target), action]]),
-          };
-          chips.push({ label: payload.label, image: null, payload });
-        } else {
-          buttons.push({ label: `能力：${name}`, action, kind: "normal" });
-        }
+        const mapped: ObjectAction = {
+          label: name,
+          action,
+          kind: "normal",
+          visual: "ability",
+        };
+        if (target) addObjectAction(players, target, mapped);
+        else if (action.ability) addObjectAction(abilities, action.ability, mapped);
+        else table.push(mapped);
         break;
       }
       case "pass":
-        buttons.push({
+        table.push({
           label: state.turn.step === "attack" ? "放弃攻击" : "不進行",
           action,
           kind: "ghost",
+          visual: "pass",
         });
         break;
       case "reveal":
-        buttons.push({ label: "公開身份", action, kind: "ghost" });
+        role = { label: "公開身份", action, kind: "ghost", visual: "reveal" };
         break;
       default:
         if (action.type !== "respond") {
-          buttons.push({ label: "可用操作", action, kind: "normal" });
+          table.push({ label: "可用操作", action, kind: "normal", visual: "action" });
         }
         break;
     }
@@ -183,26 +223,39 @@ export function buildDragSources(
       ? (() => {
           const actions = new Map<string, Record<string, unknown>>();
           for (const option of pending.options) {
-            if (typeof option.value === "string" && state.players.some((p) => p.id === option.value)) {
-              actions.set(playerDropId(option.value), {
-                type: "respond",
-                prompt_id: pending.prompt_id,
-                value: option.value,
-              });
+            if (typeof option.value !== "string" || !state.players.some((p) => p.id === option.value)) {
+              continue;
             }
+            const response: LegalAction = {
+              type: "respond",
+              prompt_id: pending.prompt_id,
+              value: option.value,
+            };
+            actions.set(playerDropId(option.value), response);
+            addObjectAction(players, option.value, {
+              label: option.label,
+              action: response,
+              kind: "normal",
+              visual: pending.private_info?.card ? "area" : "action",
+            });
           }
           if (actions.size === 0) return null;
           return {
-            label: pending.private_info?.card ? "把命莲寺卡交给谁" : "选择目标",
-            image: cardImage(pending.private_info?.card?.id ?? null),
+            label: pending.private_info?.card
+              ? `将${cardName(pending.private_info.card.id)}用于谁`
+              : "选择目标",
+            image: roleImage(pending.private_info?.card?.id ?? null),
             actions,
           };
         })()
       : null;
 
   return {
-    buttons,
-    chips,
+    table,
+    players,
+    places,
+    abilities,
+    role,
     ownSeal:
       adjacent.size > 0
         ? { label: "相邻移动", image: null, actions: adjacent }
@@ -233,15 +286,19 @@ export function PromptPanel({
   onRespond,
   onDragCard,
   source,
+  presentation = false,
+  hideOptions = false,
 }: {
   pending: Pending;
   onRespond: (value: unknown) => void;
   onDragCard?: ((event: React.PointerEvent) => void) | undefined;
   source?: DropPayload | null | undefined;
+  presentation?: boolean | undefined;
+  hideOptions?: boolean | undefined;
 }) {
   const card = pending.private_info?.card;
   return (
-    <div className="prompt-panel">
+    <div className={`prompt-panel${presentation ? " is-presentation" : ""}${hideOptions ? " is-board-choice" : ""}`}>
       <header className="prompt-head">
         <span className="prompt-kind">{PROMPT_LABEL[pending.kind] ?? "待处理选择"}</span>
         <p className="prompt-text">{pending.text}</p>
@@ -252,26 +309,33 @@ export function PromptPanel({
           onPointerDown={onDragCard}
           {...(source ? tip(source.label) : {})}
         >
-          <img src={cardImage(card.id) ?? ""} alt="命莲寺卡" draggable={false} />
+          <CardFace id={card.id} alt={cardName(card.id)} />
           <figcaption>{card.text}</figcaption>
         </figure>
       )}
-      <div className="prompt-options">
-        {pending.options.map((option, index) => (
-          <button
-            type="button"
-            key={`${pending.prompt_id}-${index}`}
-            onClick={() => onRespond(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-        {pending.allow_pass && (
-          <button type="button" className="is-ghost" onClick={() => onRespond(undefined)}>
-            放弃
-          </button>
-        )}
-      </div>
+      {!hideOptions && (
+        <div className="prompt-options">
+          {pending.options.map((option, index) => (
+            <button
+              type="button"
+              className="prompt-choice"
+              key={`${pending.prompt_id}-${index}`}
+              onClick={() => onRespond(option.value)}
+            >
+              <span className="choice-mark" aria-hidden="true">
+                {kanjiChoice(index)}
+              </span>
+              <span>{option.label}</span>
+            </button>
+          ))}
+          {pending.allow_pass && (
+            <button type="button" className="prompt-choice is-pass" onClick={() => onRespond(undefined)}>
+              <span className="choice-mark" aria-hidden="true">×</span>
+              <span>放弃</span>
+            </button>
+          )}
+        </div>
+      )}
       {onDragCard && <p className="hint">提示：也可以把这张卡直接拖到目标身上。</p>}
     </div>
   );

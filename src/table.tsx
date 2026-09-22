@@ -1,7 +1,10 @@
 // 牌桌主体：实体场地、主题色棋子、完整卡面抽屉与事件驱动动画。
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { ActionGlyph } from "./actions.tsx";
+import type { ObjectAction } from "./actions.tsx";
 
-import { CardFace, artFallback, cardImage, tip } from "./assets.tsx";
+import { CardFace, artFallback, cardImage, roleImage, tip } from "./assets.tsx";
 import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
 import { GLOSSARY, abilityName, abilityTip, cardName, roleAbilityTip } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
@@ -38,13 +41,19 @@ export function Board({
   lastEvent,
   onPickSlot,
   pickSlots,
+  placeActions,
+  playerActions,
+  onObjectAction,
   onDropTap,
   onPlayerPick,
 }: {
   state: State;
   lastEvent: GameEvent | null;
   pickSlots?: number[] | undefined;
+  placeActions: ReadonlyMap<number, ObjectAction[]>;
+  playerActions: ReadonlyMap<string, ObjectAction[]>;
   onPickSlot?: ((slot: number) => void) | undefined;
+  onObjectAction: (action: ObjectAction) => void;
   onDropTap: (id: string) => void;
   onPlayerPick: (playerId: string) => void;
 }) {
@@ -87,6 +96,10 @@ export function Board({
                 onDropTap={() => onDropTap(dropId)}
                 pickable={pickSlots?.includes(slot) ?? false}
                 onPick={onPickSlot ? () => onPickSlot(slot) : undefined}
+                actions={placeActions.get(slot) ?? []}
+                onAction={onObjectAction}
+                playerActions={playerActions}
+                onPlayerAction={onObjectAction}
                 onPlayerPick={onPlayerPick}
                 movingPlayer={movingPlayer}
               />
@@ -102,10 +115,16 @@ export function TableStatus({
   state,
   deadline,
   room,
+  actions,
+  notice,
+  onAction,
 }: {
   state: State;
   deadline: string | null | undefined;
   room: Room | null;
+  actions: ObjectAction[];
+  notice: string | null;
+  onAction: (action: ObjectAction) => void;
 }) {
   const nameOf = (id: string): string =>
     room?.players.find((player) => player.player_id === id)?.name ??
@@ -123,6 +142,24 @@ export function TableStatus({
           {state.turn.extra_turns > 0 ? ` · 追加 ${state.turn.extra_turns}` : ""}
         </span>
       </div>
+      {notice && <span className="status-notice" title={notice}>{notice}</span>}
+      {actions.length > 0 && (
+        <div className="turn-tools" aria-label="当前回合操作">
+          {actions.map((action) => (
+            <button
+              type="button"
+              key={`${action.label}-${JSON.stringify(action.action)}`}
+              className={`turn-tool action-${action.visual}${action.kind === "normal" ? "" : ` is-${action.kind}`}`}
+              aria-label={action.label}
+              title={action.label}
+              onClick={() => onAction(action)}
+            >
+              <ActionGlyph visual={action.visual} />
+              <span className="action-label">{action.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <Clock deadline={deadline} />
     </div>
   );
@@ -171,24 +208,38 @@ export function DeckRow({
         const deck = decks[key];
         if (!deck) return null;
         const payload = payloads.get(key);
-        const face = cardImage(DECK_FACE[key]);
+        const face = roleImage(DECK_FACE[key]);
         return (
-          <div
-            className={`deck deck-${key}${payload ? " is-draggable" : ""}`}
-            key={key}
-            onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
-            {...tip({
-              title: label[key] ?? "卡组",
-              kicker: "山札",
-              summary: `剩余 ${deck.remaining} 张`,
-              detail: `弃牌 ${deck.discard_visible ? `${deck.discard} 张` : "背面不可见"}`,
-              meta: payload?.label ?? "当前不能从这副卡组抽牌",
-              image: face ?? undefined,
-            })}
-          >
-            {face && <img className="deck-material" src={face} alt="" aria-hidden="true" />}
-            <span className="deck-name">{label[key] ?? "卡組"}</span>
-            <span className="deck-count">{deck.remaining}</span>
+          <div className="deck-slot" key={key}>
+            <div
+              className={`deck deck-${key}${payload ? " is-draggable" : ""}`}
+              onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
+              {...tip({
+                title: label[key] ?? "卡组",
+                kicker: "山札",
+                summary: `剩余 ${deck.remaining} 张`,
+                detail: `弃牌 ${deck.discard_visible ? `${deck.discard} 张` : "背面不可见"}\n${
+                  payload?.label ?? "当前阶段不能从这副牌堆抽牌"
+                }`,
+                image: face ?? undefined,
+              })}
+            >
+              <span className="deck-edge edge-one" aria-hidden="true" />
+              <span className="deck-edge edge-two" aria-hidden="true" />
+              {face && <img className="deck-material" src={face} alt="" aria-hidden="true" />}
+              <span className="deck-name">{label[key] ?? "卡組"}</span>
+              <span className="deck-count">{deck.remaining}</span>
+            </div>
+            <span
+              className={`discard-pile${deck.discard > 0 ? " has-cards" : ""}`}
+              {...tip({
+                title: `${label[key] ?? "卡组"}弃牌堆`,
+                summary: deck.discard_visible ? `${deck.discard} 张` : "背面不可见",
+              })}
+            >
+              <i aria-hidden="true">棄</i>
+              <b>{deck.discard_visible ? deck.discard : "?"}</b>
+            </span>
           </div>
         );
       })}
@@ -203,6 +254,8 @@ export function PlayerPanel({
   isMe,
   onDropTap,
   sealPayload,
+  actions,
+  onAction,
   onDragStart,
   onPick,
   pinned,
@@ -213,6 +266,8 @@ export function PlayerPanel({
   isMe: boolean;
   onDropTap: (id: string) => void;
   sealPayload: DropPayload | null;
+  actions: ObjectAction[];
+  onAction: (action: ObjectAction) => void;
   onDragStart: DragStart;
   onPick: () => void;
   pinned: boolean;
@@ -228,10 +283,14 @@ export function PlayerPanel({
         isMe ? "is-me" : "",
         pinned ? "is-pinned" : "",
         player.alive ? "" : "is-fallen",
+        actions.length > 0 ? "is-targetable" : "",
       ]
         .filter(Boolean)
         .join(" ")}
-      onClick={onPick}
+      onClick={() => {
+        if (actions.length === 1) onAction(actions[0]!);
+        else onPick();
+      }}
     >
       <PlayerSeal
         player={player}
@@ -242,6 +301,22 @@ export function PlayerPanel({
         onDropTap={() => onDropTap(dropId)}
         onDragStart={isMe && sealPayload ? (event) => onDragStart(event, sealPayload) : undefined}
       />
+      {actions.length > 1 && (
+        <div className="object-choices player-object-choices" aria-label={`${player.name}的可执行行动`}>
+          {actions.map((action) => (
+            <button
+              type="button"
+              key={`${action.label}-${JSON.stringify(action.action)}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onAction(action);
+              }}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="player-public">
         <span className="role-brief">
           {player.revealed && player.role ? player.role.name : "身份未明"}
@@ -359,7 +434,6 @@ export function PlayerInspector({
                 title: abilityName(ability.id),
                 kicker: ability.used ? "使用済" : ability.usable ? "可用" : "待機",
                 summary: abilityTip(ability.id),
-                detail: "能力是否可用以服务端投影为准；客户端不会自行判断发动窗口。",
               })}
             >
               <span>{abilityName(ability.id)}</span>
@@ -381,7 +455,7 @@ export function PlayerInspector({
                   title: labelOf(entry.card_id),
                   kicker: entry.direction === "obey" ? "遵从" : "宣言",
                   summary: entry.text,
-                  image: cardImage(entry.card_id) ?? undefined,
+                  image: roleImage(entry.card_id) ?? undefined,
                 })}
               >
                 <img src={cardImage(entry.card_id) ?? ""} alt={entry.text} onError={(event) => artFallback(event, entry.card_id)} />
@@ -399,6 +473,9 @@ export function PlayZone({
   priv,
   me,
   equipmentPayloads,
+  abilityActions,
+  roleAction,
+  onAction,
   onDragStart,
   labelOf,
 }: {
@@ -406,12 +483,16 @@ export function PlayZone({
   priv: Private | null;
   me: string;
   equipmentPayloads: Map<string, DropPayload>;
+  abilityActions: ReadonlyMap<string, ObjectAction[]>;
+  roleAction: ObjectAction | null;
+  onAction: (action: ObjectAction) => void;
   onDragStart: DragStart;
   labelOf: (id: string) => string;
 }) {
   const mine = state.players.find((player) => player.id === me);
   if (!mine) return null;
   const memory = priv?.klein_memory ?? [];
+  const role = priv?.role_card;
   return (
     <section className="play-zone">
       <div className="zone zone-hand">
@@ -436,23 +517,61 @@ export function PlayZone({
       <div className="zone zone-status">
         <h3 className="section-sub">状態</h3>
         <ul className="status-list">
+          {role && (
+            <li className="role-object-row">
+              <button
+                type="button"
+                className={`role-object${roleAction ? " is-targetable" : ""}`}
+                disabled={!roleAction}
+                onClick={() => {
+                  if (roleAction) onAction(roleAction);
+                }}
+                {...tip({
+                  title: role.name,
+                  kicker: role.revealed ? "已公开" : "角色卡",
+                  summary: roleAction ? "点击角色卡公开身份" : role.win_condition,
+                  detail: roleAbilityTip(role.id),
+                  image: `/cards/${role.id}.webp`,
+                })}
+              >
+                <CardFace id={role.id} alt="" />
+                <span>{roleAction ? "公开身份" : role.name}</span>
+              </button>
+            </li>
+          )}
           <li className={mine.is_judge ? "is-on" : ""} {...tip({ title: "審判", summary: GLOSSARY.judge })}>
             審判 {mine.is_judge ? "有" : "无"}
           </li>
-          {(priv?.abilities ?? []).map((ability) => (
-            <li
-              className={ability.used ? "" : "is-on"}
-              key={ability.id}
-              {...tip({
-                title: abilityName(ability.id),
-                kicker: ability.used ? "使用済" : ability.usable ? "可用" : "待機",
-                summary: abilityTip(ability.id),
-                detail: "可用状态由服务端按当前回合与询问窗口投影。",
-              })}
-            >
-              {abilityName(ability.id)}・{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}
-            </li>
-          ))}
+          {(priv?.abilities ?? []).map((ability) => {
+            const actions = abilityActions.get(ability.id) ?? [];
+            return (
+              <li
+                className={`${ability.used ? "" : "is-on"}${actions.length > 0 ? " is-targetable" : ""}`}
+                key={ability.id}
+                {...tip({
+                  title: abilityName(ability.id),
+                  kicker: ability.used ? "使用済" : ability.usable ? "可用" : "待機",
+                  summary: abilityTip(ability.id),
+                })}
+              >
+                {actions.length > 0 ? (
+                  actions.map((action) => (
+                    <button
+                      type="button"
+                      className="ability-object"
+                      key={`${action.label}-${JSON.stringify(action.action)}`}
+                      onClick={() => onAction(action)}
+                    >
+                      <span aria-hidden="true">符</span>
+                      {action.label}
+                    </button>
+                  ))
+                ) : (
+                  <span>{abilityName(ability.id)}・{ability.used ? "使用済" : ability.usable ? "可用" : "待機"}</span>
+                )}
+              </li>
+            );
+          })}
           {memory.length === 0 && <li className="is-on">未受命莲寺卡</li>}
         </ul>
       </div>
@@ -472,8 +591,7 @@ export function PlayZone({
                 title: labelOf(entry.card_id),
                 kicker: entry.direction === "obey" ? "遵从" : "宣言",
                 summary: entry.text,
-                detail: "此处记录自己收到并结算过的命莲寺卡。",
-                image: cardImage(entry.card_id) ?? undefined,
+                image: roleImage(entry.card_id) ?? undefined,
               })}
             >
               <img
@@ -492,24 +610,138 @@ export function PlayZone({
   );
 }
 
-export function TableEffects({ event, state }: { event: GameEvent | null; state: State }) {
+const VISUAL_EVENT_TYPES = new Set([
+  "game_started",
+  "turn_started",
+  "move",
+  "reroll",
+  "card_drawn",
+  "klein_drawn",
+  "damage",
+  "heal",
+  "revealed",
+]);
+
+function visualEventKey(event: GameEvent): string {
+  return `${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
+}
+
+function visualEventDuration(event: GameEvent): number {
+  if (event.type === "game_started") return 1900;
+  if (event.type === "turn_started") return 1150;
+  if (event.type === "move" || event.type === "reroll") {
+    return eventText(eventRecord(event.data), "cause") === "setup" ? 1100 : 1650;
+  }
+  if (event.type === "card_drawn" || event.type === "klein_drawn") return 1750;
+  return 1050;
+}
+
+export function TableEffects({ events, state }: { events: GameEvent[]; state: State }) {
+  const seen = useRef(new Set<string>());
+  const [queue, setQueue] = useState<GameEvent[]>([]);
+
+  useEffect(() => {
+    const fresh: GameEvent[] = [];
+    for (const event of events) {
+      const key = visualEventKey(event);
+      if (!VISUAL_EVENT_TYPES.has(event.type) || seen.current.has(key)) continue;
+      seen.current.add(key);
+      fresh.push(event);
+    }
+    if (fresh.length > 0) setQueue((current) => [...current, ...fresh]);
+  }, [events]);
+
+  const event = queue[0] ?? null;
+  useEffect(() => {
+    if (!event) return;
+    const timer = window.setTimeout(() => {
+      setQueue((current) => (current[0] === event ? current.slice(1) : current));
+    }, visualEventDuration(event));
+    return () => window.clearTimeout(timer);
+  }, [event]);
+
   if (!event) return null;
+  const eventKey = visualEventKey(event);
   const data = eventRecord(event.data);
   const playerId = eventText(data, "player");
   const player = state.players.find((entry) => entry.id === playerId);
   const playerName = player?.name ?? "";
 
-  if (event.type === "move") {
+  if (event.type === "game_started") {
+    const center = (state.players.length - 1) / 2;
+    return (
+      <div key={eventKey} className="sequence-layer sequence-opening" aria-live="polite">
+        <div className="opening-panel is-left" />
+        <div className="opening-panel is-right" />
+        <div className="opening-title">
+          <span>幻想郷闘乱記</span>
+          <strong>開宴</strong>
+        </div>
+        <div className="opening-deal" aria-label="角色卡发放">
+          {state.players.map((entry, index) => (
+            <span
+              className="opening-card"
+              key={entry.id}
+              style={
+                {
+                  "--deal-x": `${(index - center) * 82}px`,
+                  "--deal-angle": `${(index - center) * 5}deg`,
+                  "--deal-delay": `${260 + index * 105}ms`,
+                } as CSSProperties
+              }
+            >
+              <i aria-hidden="true">闘</i>
+              <small>{entry.name}</small>
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (event.type === "turn_started") {
+    return (
+      <div key={eventKey} className="sequence-layer sequence-turn" aria-live="polite">
+        <div className="turn-ribbon">
+          <span>第 {eventNumber(data, "round") || state.round} 回合</span>
+          <strong>{playerName}</strong>
+          <small>行动开始</small>
+        </div>
+      </div>
+    );
+  }
+
+  if (event.type === "move" || event.type === "reroll") {
     const d4 = eventNumber(data, "d4");
     const d6 = eventNumber(data, "d6");
     const sum = eventNumber(data, "sum") || d4 + d6;
+    const cause = eventText(data, "cause");
+    if (!d4 && !d6) {
+      return (
+        <div key={eventKey} className="sequence-layer sequence-move" aria-live="polite">
+          <div className="move-route">
+            <span className="move-piece" aria-hidden="true">♟</span>
+            <strong>{playerName}</strong>
+            <small>{cause === "adjacent" ? "相邻移动" : "移动"}</small>
+          </div>
+        </div>
+      );
+    }
     return (
-      <div className="table-effect effect-move" aria-live="polite">
-        <span className="effect-player">{playerName}</span>
-        <span className="effect-die">{d4 || "–"}</span>
-        <span className="effect-plus">＋</span>
-        <span className="effect-die">{d6 || "–"}</span>
-        <strong>{sum}</strong>
+      <div
+        key={eventKey}
+        className={`sequence-layer sequence-dice${event.type === "reroll" ? " is-reroll" : ""}${cause === "setup" ? " is-setup" : ""}`}
+        aria-live="polite"
+      >
+        <div className="dice-tray">
+          <span className="effect-player">{playerName}</span>
+          <div className="dice-pair" aria-label={`四面骰 ${d4}，六面骰 ${d6}`}>
+            <span className="effect-die die-d4">{d4}</span>
+            <span className="effect-plus">＋</span>
+            <span className="effect-die die-d6">{d6}</span>
+          </div>
+          <strong>{event.type === "reroll" ? `合计 ${sum} · 重掷` : `合计 ${sum}`}</strong>
+        </div>
       </div>
     );
   }
@@ -517,34 +749,44 @@ export function TableEffects({ event, state }: { event: GameEvent | null; state:
   if (event.type === "damage" || event.type === "heal") {
     const amount = eventNumber(data, "amount");
     return (
-      <div className={`table-effect effect-${event.type}`} aria-live="polite">
+      <div key={eventKey} className={`table-effect effect-${event.type}`} aria-live="polite">
         <span>{playerName}</span>
         <strong>{event.type === "damage" ? "−" : "＋"}{amount}</strong>
       </div>
     );
   }
 
-  if (["card_drawn", "equipment_gained", "klein_drawn"].includes(event.type)) {
+  if (event.type === "card_drawn" || event.type === "klein_drawn") {
     const card = eventRecord(data["card"]);
     const id = eventText(card, "id") || eventText(data, "card_id");
-    const label = eventText(card, "name") || cardName(id);
+    const label = cardName(id);
     return (
-      <div className="table-effect effect-card" aria-live="polite">
-        {id && <img src={cardImage(id) ?? ""} alt="" onError={(error) => artFallback(error, id)} />}
-        <span>{playerName}</span>
-        <strong>{label}</strong>
+      <div key={eventKey} className="sequence-layer sequence-card" aria-live="polite">
+        <div className="drawn-card">
+          <span className="drawn-card-back" aria-hidden="true">闘</span>
+          {id && (
+            <img
+              src={cardImage(id) ?? ""}
+              alt={label}
+              onError={(error) => artFallback(error, id)}
+            />
+          )}
+        </div>
+        <div className="drawn-caption">
+          <span>{playerName} · {event.type === "klein_drawn" ? "命蓮寺" : "抽卡"}</span>
+          <strong>{label}</strong>
+        </div>
       </div>
     );
   }
 
   if (event.type === "revealed") {
-    const role = eventRecord(data["role"]);
-    const id = eventText(role, "id");
+    const id = eventText(data, "role") || player?.role?.id || "";
     return (
-      <div className="table-effect effect-reveal" aria-live="polite">
+      <div key={eventKey} className="table-effect effect-reveal" aria-live="polite">
         {id && <CardFace id={id} alt="" />}
         <span>{playerName}</span>
-        <strong>{eventText(role, "name") || "身份公开"}</strong>
+        <strong>{player?.role?.name ?? "身份公开"}</strong>
       </div>
     );
   }

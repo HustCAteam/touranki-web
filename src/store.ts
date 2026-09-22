@@ -34,8 +34,10 @@ export interface TableSnapshot {
   pending: Pending | null;
   seq: number;
   log: LogEntry[];
-  /** 最近一条新事件，用于牌桌上的短暂移动、伤害与抽牌反馈。 */
+  /** 最近一条实时事件，用于棋子移动的局部反馈。 */
   lastEvent: GameEvent | null;
+  /** 本次页面会话收到的实时事件；动画层按顺序消费，不回放 REST 历史。 */
+  visualEvents: GameEvent[];
   /** Core 下发的合法动作（原样回发）；空数组＝只能等待。 */
   legal: LegalAction[];
   /** 正在处理 pending 询问的玩家（无则空串）。 */
@@ -52,6 +54,7 @@ const SESSION_KEY = "touranki.session";
 const ROOM_KEY = "touranki.room";
 const LOG_LIMIT = 240;
 const SEEN_LIMIT = 800;
+const VISUAL_LIMIT = 96;
 
 function readJson<T>(storage: Storage, key: string): T | null {
   const raw = storage.getItem(key);
@@ -75,6 +78,7 @@ class TableStore {
     seq: 0,
     log: [],
     lastEvent: null,
+    visualEvents: [],
     legal: [],
     waitingFor: "",
     cards: {},
@@ -86,6 +90,8 @@ class TableStore {
   private readonly socket: TableSocket;
   private readonly seen: string[] = [];
   private readonly seenSet = new Set<string>();
+  private readonly visualSeen: string[] = [];
+  private readonly visualSeenSet = new Set<string>();
   private toastTimer: number | undefined;
 
   constructor() {
@@ -128,6 +134,7 @@ class TableStore {
       pending: null,
       log: [],
       lastEvent: null,
+      visualEvents: [],
     });
     this.connect();
   }
@@ -146,6 +153,7 @@ class TableStore {
       seq: 0,
       log: [],
       lastEvent: null,
+      visualEvents: [],
       status: "idle",
     });
   }
@@ -209,6 +217,7 @@ class TableStore {
       waitingFor: "",
       log: [],
       lastEvent: null,
+      visualEvents: [],
       seq: 0,
     });
   }
@@ -282,6 +291,7 @@ class TableStore {
       priv: null,
       pending: null,
       lastEvent: null,
+      visualEvents: [],
     });
     void this.refreshRoomState();
   }
@@ -315,7 +325,7 @@ class TableStore {
       ...(data.private === undefined ? {} : { priv: data.private }),
       ...(data.pending === undefined ? {} : { pending: data.pending }),
     });
-    if (data.events) this.appendEvents(data.events);
+    if (data.events) this.appendEvents(data.events, false);
   }
 
   private applyMessage(message: ServerMessage): void {
@@ -340,7 +350,7 @@ class TableStore {
         });
         break;
       case "events":
-        this.appendEvents(message.events ?? []);
+        this.appendEvents(message.events ?? [], true);
         break;
       case "response":
         if (!message.ok && message.error) {
@@ -355,14 +365,25 @@ class TableStore {
     }
   }
 
-  private appendEvents(events: GameEvent[]): void {
+  private appendEvents(events: GameEvent[], animate: boolean): void {
     const room = this.snapshot.room;
     const state = this.snapshot.state;
     this.collectCards(events, null);
     const fresh: LogEntry[] = [];
+    const visualFresh: GameEvent[] = [];
     let lastEvent: GameEvent | null = null;
     for (const event of events) {
-      const key = `${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
+      const key = `${this.snapshot.roomId ?? ""}|${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
+      if (animate && !this.visualSeenSet.has(key)) {
+        this.visualSeenSet.add(key);
+        this.visualSeen.push(key);
+        if (this.visualSeen.length > SEEN_LIMIT) {
+          const dropped = this.visualSeen.splice(0, this.visualSeen.length - SEEN_LIMIT);
+          for (const old of dropped) this.visualSeenSet.delete(old);
+        }
+        visualFresh.push(event);
+        if (event.type === "move") lastEvent = event;
+      }
       if (this.seenSet.has(key)) continue;
       this.seenSet.add(key);
       this.seen.push(key);
@@ -370,7 +391,6 @@ class TableStore {
         const dropped = this.seen.splice(0, this.seen.length - SEEN_LIMIT);
         for (const old of dropped) this.seenSet.delete(old);
       }
-      lastEvent = event;
       fresh.push({
         key,
         seq: event.seq,
@@ -379,9 +399,18 @@ class TableStore {
         at: Date.now(),
       });
     }
-    if (fresh.length === 0) return;
-    const log = [...this.snapshot.log, ...fresh].slice(-LOG_LIMIT);
-    this.patch({ log, lastEvent });
+    if (fresh.length === 0 && visualFresh.length === 0) return;
+    this.patch({
+      ...(fresh.length > 0
+        ? { log: [...this.snapshot.log, ...fresh].slice(-LOG_LIMIT) }
+        : {}),
+      ...(visualFresh.length > 0
+        ? {
+            visualEvents: [...this.snapshot.visualEvents, ...visualFresh].slice(-VISUAL_LIMIT),
+            lastEvent,
+          }
+        : {}),
+    });
   }
 
   private requireSession(): Session {

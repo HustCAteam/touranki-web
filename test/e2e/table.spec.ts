@@ -1,7 +1,7 @@
-// 端到端：三名玩家在真浏览器里走完「入席 → 开宴 → 就座 → 准备 → 开局 → 掷骰移动」。
+// 端到端：三名玩家在真浏览器里走完「入席 → 开宴 → 就座 → 准备 → 开局 → 直接操作骰子与场所」。
 //
 // 注意事项：这里连的是真的 touranki-server（Playwright 的 webServer 会拉起它），
-// 所以断言只依赖服务端下发的数据（场所、骰目、事件），不假设任何隐藏信息。
+// 所以断言只依赖玩家实际可见、可操作的牌桌状态，不绑定组件内部接线。
 
 import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
@@ -47,15 +47,19 @@ test("三名玩家完成一回合", async ({ browser }) => {
   }
   await expect(host.getByRole("button", { name: "開始対局" })).toBeEnabled();
   await host.getByRole("button", { name: "開始対局" }).click();
+  await expect(host.locator(".sequence-opening")).toBeVisible();
 
   // 棋盘：三个区域、六张场所卡、真实骰目
   const board = host.locator(".board");
   await expect(board).toBeVisible();
   await expect(host.locator(".area")).toHaveCount(3);
   await expect(host.locator(".place-card")).toHaveCount(6);
-  await expect(host.locator(".place-card", { hasText: "命莲寺" })).toContainText("二三");
-  await expect(host.locator(".place-card", { hasText: "博丽神社" })).toContainText("六");
-  await expect(host.locator(".place-card", { hasText: "永远亭" })).toContainText("九");
+  await expect(host.getByLabel("到达点数：2、3")).toBeVisible();
+  await expect(host.getByLabel("到达点数：6")).toBeVisible();
+  await expect(host.getByLabel("到达点数：9")).toBeVisible();
+  await expect(host.locator(".deck-slot")).toHaveCount(3);
+  await expect(host.locator(".discard-pile")).toHaveCount(3);
+  await expect(host.locator(".command-zone")).toHaveCount(0);
 
   // 开局落位：种子 55 下三人分别在守矢神社 / 永远亭 / 博丽神社
   await expect(host.locator(".place-card", { hasText: "守矢神社" })).toContainText(names[0]!);
@@ -66,19 +70,10 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(host.locator(".log-list")).toContainText("对局开始");
   await expect(host.locator(".log-list")).toContainText("开局落位");
 
-  // 自己的身份卡只在自己这一侧可见
-  await expect(host.locator(".role-card")).not.toContainText("身份未明");
-  await expect(host.locator(".role-card")).toContainText("体力");
+  // 自己的身份是一张可查看、可在合法时直接翻开的实体卡。
+  await expect(host.locator(".role-object")).toBeVisible();
 
-  // 合法性完全由服务端的 legal_actions 决定：非当事人的标签页不该出现任何动作按钮
-  for (const [index, page] of pages.entries()) {
-    if (index === 2) continue;
-    await expect(page.locator(".action-bar button")).toHaveCount(0);
-    await expect(page.locator(".hint.is-center")).toContainText("等待");
-  }
-  await expect(pages[2]!.locator(".action-bar")).toContainText("擲骰移動");
-
-  // 先手（种子 55 是第三名玩家）掷骰移动：无论是直接落位还是弹出选点，都必须写进卷物
+  // 先手（种子 55 是第三名玩家）只在自己的标签页看到骰子；其他人只看到等待状态。
   const actorIndex = await (async () => {
     for (const [index, page] of pages.entries()) {
       if (await page.locator(".player-panel.is-me.is-turn").count()) return index;
@@ -87,10 +82,26 @@ test("三名玩家完成一回合", async ({ browser }) => {
   })();
   expect(actorIndex).toBe(2);
   const actor = pages[actorIndex]!;
-  await actor.locator(".action-bar").getByRole("button", { name: "擲骰移動" }).click();
-  await expect(actor.locator(".prompt-panel, .action-bar")).toBeVisible();
-  if (await actor.locator(".prompt-panel").count()) {
-    await actor.locator(".prompt-options button").first().click();
+  for (const [index, page] of pages.entries()) {
+    const roll = page.getByRole("button", { name: "擲骰移動" });
+    if (index === actorIndex) {
+      await expect(roll).toBeVisible();
+    } else {
+      await expect(roll).toHaveCount(0);
+      await expect(page.locator(".table-status")).toContainText("等待");
+    }
+  }
+
+  // 骰子直接放在回合印记上；骰目 7 时直接点场所卡，不弹普通表单。
+  await actor.getByRole("button", { name: "擲骰移動" }).click();
+  await expect
+    .poll(async () =>
+      (await actor.locator(".place-card.is-pickable").count()) +
+      (await actor.locator('.turn-tool[aria-label="不進行"]').count()),
+    )
+    .toBeGreaterThan(0);
+  if (await actor.locator(".place-card.is-pickable").count()) {
+    await actor.locator(".place-card.is-pickable").first().click();
   }
   await expect(actor.locator(".log-list")).toContainText(/掷出|重掷/);
   await expect(actor.locator(".status-stamp")).toHaveText(/場所|攻撃/);

@@ -5,6 +5,7 @@ import { playerDropId } from "./drag.tsx";
 import { playerTheme, playerThemeStyle } from "./themes.ts";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
+import type { ObjectAction } from "./actions.tsx";
 
 const KANJI_DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 
@@ -21,6 +22,10 @@ export function PlaceCard({
   onDropTap,
   onPick,
   pickable,
+  actions,
+  onAction,
+  playerActions,
+  onPlayerAction,
   onPlayerPick,
   movingPlayer,
 }: {
@@ -32,6 +37,10 @@ export function PlaceCard({
   onDropTap?: (() => void) | undefined;
   pickable?: boolean | undefined;
   onPick?: (() => void) | undefined;
+  actions: ObjectAction[];
+  onAction: (action: ObjectAction) => void;
+  playerActions: ReadonlyMap<string, ObjectAction[]>;
+  onPlayerAction: (action: ObjectAction) => void;
   onPlayerPick?: ((playerId: string) => void) | undefined;
   movingPlayer?: string | undefined;
 }) {
@@ -44,15 +53,14 @@ export function PlaceCard({
         title: place.name,
         kicker: `第 ${kanjiNumber(place.slot + 1)} 场`,
         summary: `骰子合计 ${place.numbers.join("、")} 时移动到这里`,
-        detail: `场所行动\n${effect}`,
-        meta: "同一虚线框中的两处场地互为相邻；攻击范围与相邻关系由牌桌区域决定。",
+        detail: `场所行动\n${effect}${actions.length > 0 ? `\n\n当前可执行\n${actions.map((action) => action.label).join("、")}` : ""}\n\n相邻规则\n${GLOSSARY.adjacent}`,
         image,
       })}
       className={[
         "place-card",
         `place-${place.place}`,
         current ? "is-current" : "",
-        pickable ? "is-pickable" : "",
+        pickable || actions.length > 0 ? "is-pickable" : "",
         droppable ? "is-droppable" : "",
       ]
         .filter(Boolean)
@@ -61,8 +69,9 @@ export function PlaceCard({
       onClick={() => {
         if (droppable && onDropTap) onDropTap();
         else if (pickable && onPick) onPick();
+        else if (actions.length === 1) onAction(actions[0]!);
       }}
-      role={pickable || droppable ? "button" : undefined}
+      role={pickable || droppable || actions.length > 0 ? "button" : undefined}
     >
       <div className="place-scene" aria-hidden="true">
         <img src={image} alt="" draggable={false} />
@@ -95,11 +104,28 @@ export function PlaceCard({
       <span className="place-action-mark" {...tip({ title: "場所行動", summary: effect })}>
         ◆ 場所行動
       </span>
+      {actions.length > 1 && (
+        <div className="object-choices place-object-choices" aria-label={`${place.name}的可执行行动`}>
+          {actions.map((action) => (
+            <button
+              type="button"
+              key={`${action.label}-${JSON.stringify(action.action)}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onAction(action);
+              }}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="place-pieces" aria-label={`${place.name}的玩家`}>
         {occupants.map((player) => {
           const index = playerIndex.get(player.id) ?? 0;
           const theme = playerTheme(index);
+          const direct = playerActions.get(player.id) ?? [];
           return (
             <button
               type="button"
@@ -109,21 +135,26 @@ export function PlaceCard({
                 "player-piece",
                 player.alive ? "" : "is-fallen",
                 player.id === movingPlayer ? "is-moving" : "",
+                direct.length > 0 ? "is-targetable" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
               onClick={(event) => {
                 event.stopPropagation();
-                onPlayerPick?.(player.id);
+                if (direct.length > 0) onPlayerAction(direct[0]!);
+                else onPlayerPick?.(player.id);
               }}
               {...tip({
                 title: player.name,
                 kicker: `${theme.name}棋子`,
                 summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}`,
-                detail: player.revealed && player.role
-                  ? `${player.role.name} · ${campLabel(player.role.camp)}`
-                  : "角色卡尚未公开",
-                meta: "点击棋子查看该玩家的完整公开信息与角色卡。",
+                detail: direct.length > 0
+                  ? `当前可直接点击：${direct.map((action) => action.label).join("、")}`
+                  : `${
+                      player.revealed && player.role
+                        ? `${player.role.name} · ${campLabel(player.role.camp)}`
+                        : "角色卡尚未公开"
+                    }\n点击棋子查看该玩家的公开角色卡、装备与所在场地。`,
               })}
             >
               <span className="piece-glyph" aria-hidden="true">{theme.piece}</span>
@@ -168,7 +199,6 @@ export function RoleCardView({
         kicker: `${campLabel(role.camp)} · 体力 ${role.hp}`,
         summary: role.win_condition,
         detail: roleAbilityTip(role.id),
-        meta: "角色卡以完整实体卡面展示；文字说明仅用于放大阅读。",
         image: `/cards/${role.id}.webp`,
       })}
     >
@@ -215,15 +245,23 @@ export function PlayerSeal({
         .filter(Boolean)
         .join(" ")}
       data-drop={playerDropId(player.id)}
-      onClick={droppable && onDropTap ? onDropTap : undefined}
+      onClick={
+        droppable && onDropTap
+          ? (event) => {
+              event.stopPropagation();
+              onDropTap();
+            }
+          : undefined
+      }
       {...tip({
         title: player.name,
         kicker: `${theme.name}${isMe ? " · 自分" : ""}`,
         summary: `伤害 ${player.damage}${player.hp === undefined ? "" : ` / ${player.hp}`}`,
-        detail: player.revealed && player.role
-          ? `${player.role.name}\n${campLabel(player.role.camp)}`
-          : "角色卡未公开",
-        meta: "点击座席打开完整角色卡；自己的棋子可在合法移动时拖到场地。",
+        detail: `${
+          player.revealed && player.role
+            ? `${player.role.name}\n${campLabel(player.role.camp)}`
+            : "角色卡未公开"
+        }\n点击座席查看角色卡；合法移动时可直接拖动自己的棋子。`,
       })}
     >
       <span className="seal-face" aria-hidden="true">{theme.piece}</span>
@@ -262,8 +300,7 @@ export function EquipmentCard({
         title: label,
         kicker: "完整实体卡面",
         summary,
-        detail: "卡面名称、类别与正文以实体素材为准。拖拽目标只在当前动作合法时高亮。",
-        meta: "若卡面文字或排版有误，请在 /card-review 审核并导出修订 JSON。",
+        detail: "当前存在合法目标时，直接把卡拖到高亮的玩家或区域即可执行。",
         image: image ?? undefined,
       })}
       className={`equip-card${droppable ? " is-droppable" : ""}${onDragStart ? " is-draggable" : ""}`}
