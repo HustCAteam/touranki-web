@@ -1500,46 +1500,6 @@ select:focus {
   color: var(--text);
 }
 
-/* 场地背景使用原图等比裁切，不叠加蒙版或光效。 */
-.place-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.68;
-  pointer-events: none;
-}
-
-.place-scene img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.place-hakurei .place-scene img {
-  object-position: 54% center;
-}
-
-.place-moriya .place-scene img {
-  object-position: 48% center;
-}
-
-.place-kleinji .place-scene img {
-  object-position: 58% center;
-}
-
-.place-human_village .place-scene img {
-  object-position: 52% center;
-}
-
-.place-eientei .place-scene img {
-  object-position: 55% center;
-}
-
-.place-magic_forest .place-scene img {
-  object-position: 50% center;
-}
 
 /* ── 恢复：以场地卡为视觉中心的完整牌桌 ─────────────────────────────── */
 body {
@@ -2332,20 +2292,29 @@ button.is-danger {
   pointer-events: none;
 }
 
+/* 场景插画保持完整比例，并以旧版柔和椭圆遮罩融入卡面。 */
 .place-scene {
   position: absolute;
   z-index: 0;
-  inset: 0;
-  opacity: 1;
-  -webkit-mask-image: none;
-  mask-image: none;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 78%;
+  opacity: 0.64;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 78% 82% at 62% 72%, #000 42%, transparent 76%);
+  mask-image: radial-gradient(ellipse 78% 82% at 62% 72%, #000 42%, transparent 76%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 .place-scene img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  filter: saturate(0.91) contrast(1.04) brightness(0.88);
+  object-fit: contain;
+  object-position: center bottom;
+  filter: saturate(0.94) contrast(1.02) brightness(0.92);
 }
 
 .place-head {
