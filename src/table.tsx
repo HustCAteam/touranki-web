@@ -2,22 +2,19 @@
 import type { CSSProperties } from "react";
 import { DieShape } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
-import { abilityStateClass, abilityStateText } from "./player-hud.tsx";
 import { AnimatedNumber } from "./animated-number.tsx";
 import "./dice.css";
 
-import { CardBack, CardFace, ReviewedText, cardFallback, cardImage, roleImage, tip } from "./assets.tsx";
-import { EquipmentCard, PlaceCard, PlayerSeal, RoleCardView, kanjiNumber } from "./cards.tsx";
-import { GLOSSARY, abilityName, abilityTip, cardCopy, cardEffect, cardName, roleAbilityTip, roleCopy } from "./glossary.ts";
+import { CardBack, CardFace, tip } from "./assets.tsx";
+import { PlaceCard, PlayerSeal, kanjiNumber } from "./cards.tsx";
+import { cardName } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
-import { campAccent, cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
-import { campLabel } from "./types.ts";
+import { cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import type {
   DeckState,
   GameEvent,
   PlayerState,
-  Private,
   RoleCard,
   Room,
   State,
@@ -330,142 +327,6 @@ export function LogPanel({
   );
 }
 
-export function PlayerInspector({
-  state,
-  priv,
-  me,
-  targetId,
-  labelOf,
-  onClose,
-}: {
-  state: State;
-  priv: Private | null;
-  me: string;
-  targetId: string;
-  labelOf: (id: string) => string;
-  onClose: () => void;
-}) {
-  const player = state.players.find((entry) => entry.id === targetId);
-  if (!player) return null;
-  const place = state.board.places.find((entry) => entry.slot === player.slot);
-  const isMe = player.id === me;
-  const revealed = player.revealed && player.role !== null;
-  const themeIndex = Math.max(0, state.players.findIndex((entry) => entry.id === player.id));
-  const reviewedRole = player.role ? roleCopy(player.role.id) : undefined;
-
-  return (
-    <section className="inspector" style={playerThemeStyle(themeIndex)}>
-      <header className="inspector-head">
-        <div>
-          <span className="inspector-piece" aria-hidden="true">{playerTheme(themeIndex).piece}</span>
-          <h2>{isMe ? "御身" : player.name}</h2>
-          {player.is_judge && <span className="badge" {...tip(GLOSSARY.judge)}>審判</span>}
-          {player.attack_immune_until_move && (
-            <span className="badge is-immune" title="不受攻击伤害，直到本人下次开始移动">攻击免疫</span>
-          )}
-        </div>
-        <button type="button" className="inspector-close" onClick={onClose} aria-label="关闭角色卡">×</button>
-      </header>
-
-      <div className="inspector-role">
-        {isMe && priv?.role_card ? (
-          <RoleCardView role={priv.role_card} hidden={false} owner="自分" />
-        ) : revealed && player.role ? (
-          <figure
-            className={`role-card has-face camp-${player.role.camp}`}
-            {...tip({
-              title: reviewedRole?.name ?? player.role.name,
-              kicker: `${campLabel(player.role.camp)}${reviewedRole ? ` · 体力 ${reviewedRole.hp}` : ""}`,
-              summary: reviewedRole ? undefined : GLOSSARY.reveal,
-              detail: reviewedRole ? undefined : roleAbilityTip(player.role.id),
-              titleRuns: reviewedRole?.nameRuns,
-              reviewLines: reviewedRole?.lines,
-              image: `/cards/${player.role.id}.webp`,
-              color: campAccent(player.role.camp),
-            })}
-          >
-            <CardFace id={player.role.id} alt={`${reviewedRole?.name ?? player.role.name} 的完整角色卡`} />
-            <figcaption>
-              <span className="camp-tag">{campLabel(player.role.camp)}</span>
-              <span className="role-name">{reviewedRole?.name ?? player.role.name}</span>
-            </figcaption>
-            {reviewedRole && <ReviewedText lines={reviewedRole.lines} className="role-reviewed-intro" />}
-          </figure>
-        ) : (
-          <RoleCardView role={null} hidden owner={player.name} />
-        )}
-      </div>
-
-      <dl className="inspector-facts">
-        <div><dt>伤害</dt><dd>{player.damage}{player.hp === undefined ? "" : ` / ${player.hp}`}</dd></div>
-        <div><dt>所在</dt><dd>{place?.name ?? "未落位"}</dd></div>
-        <div><dt>主题</dt><dd>{playerTheme(themeIndex).name}</dd></div>
-        {player.attack_immune_until_move && <div><dt>防护</dt><dd>攻击免疫至下次移动</dd></div>}
-      </dl>
-
-      {player.equipment.length > 0 && (
-        <div className="inspector-equipment">
-          <h3>装備</h3>
-          <div className="inspector-card-row">
-            {player.equipment.map((id, index) => (
-              <EquipmentCard key={id} id={id} label={labelOf(id)} tilt={(index - 1) * 1.4} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {isMe && priv?.abilities && priv.abilities.length > 0 && (
-        <ul className="ability-list">
-          {priv.abilities.map((ability) => {
-            const stateText = abilityStateText(ability);
-            return (
-              <li
-                className={abilityStateClass(ability)}
-                key={ability.id}
-                {...tip({
-                  title: abilityName(ability.id),
-                  kicker: stateText,
-                  summary: abilityTip(ability.id),
-                })}
-              >
-                <span>{abilityName(ability.id)}</span>
-                <span className="ability-state">{stateText}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {isMe && priv?.klein_memory && priv.klein_memory.length > 0 && (
-        <div className="klein-memory">
-          <h3>命蓮寺記録</h3>
-          <div className="inspector-card-row">
-            {priv.klein_memory.map((entry) => {
-              const reviewed = cardCopy(entry.card_id);
-              return (
-                <figure
-                  className="klein-mini"
-                  key={`${entry.seq}-${entry.card_id}`}
-                  {...tip({
-                    title: labelOf(entry.card_id),
-                    kicker: entry.direction === "obey" ? "遵从" : "宣言",
-                    summary: reviewed ? undefined : cardEffect(entry.card_id, entry.text),
-                    titleRuns: reviewed?.nameRuns,
-                    reviewLines: reviewed?.lines,
-                    image: roleImage(entry.card_id) ?? undefined,
-                    color: cardAccent(entry.card_id),
-                  })}
-                >
-                  <img src={cardImage(entry.card_id) ?? ""} alt={cardName(entry.card_id)} onError={cardFallback} />
-                </figure>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
 
 
 

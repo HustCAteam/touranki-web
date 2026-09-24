@@ -214,6 +214,23 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
   await expect(host.locator(".tip-panel")).toContainText("【特殊能力】");
   await expect(host.locator(".tip-art img")).toHaveAttribute("src", /\/cards\/.+\.webp$/);
 
+  await ownSeat.click();
+  const detailFace = host.locator(".player-drawer.is-open .inspector-role .card-face");
+  await expect(detailFace).toBeVisible();
+  const framing = await detailFace.evaluate((element) => {
+    const image = element as HTMLImageElement;
+    const art = image.getBoundingClientRect();
+    const card = image.closest("figure")!.getBoundingClientRect();
+    return {
+      ratio: art.width / art.height,
+      naturalRatio: image.naturalWidth / image.naturalHeight,
+      inside: art.left >= card.left - 1 && art.right <= card.right + 1
+        && art.top >= card.top - 1 && art.bottom <= card.bottom + 1,
+    };
+  });
+  expect(framing.ratio).toBeCloseTo(framing.naturalRatio, 3);
+  expect(framing.inside).toBe(true);
+
   await context.close();
 });
 
@@ -325,6 +342,21 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
   await receiver.getByRole("button", { name: /什么都不会发生/ }).click();
 
   await expect(host.locator(".status-phase")).toContainText("攻击");
+  for (const participant of [host, receiver]) {
+    await expect(participant.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+    await participant.locator(".hud-record-card").last().hover();
+    const history = participant.locator(".tip-panel");
+    await expect(history).toContainText(names[0]!);
+    await expect(history).toContainText(names[1]!);
+    await expect(history).toContainText("什么都不会发生");
+    await participant.mouse.move(4, 4);
+  }
+  await expect(pages[2]!.locator(".hud-record-card")).toHaveCount(0);
+  await host.reload();
+  await host.locator(".hud-record-card").last().focus();
+  await expect(host.locator(".tip-panel")).toContainText("什么都不会发生");
+  await host.keyboard.press("Escape");
+  await expect(host.locator(".tip-panel")).toHaveCount(0);
   const attackTarget = host.locator(".player-panel.is-targetable").first();
   await expect(attackTarget).toBeVisible();
   await attackTarget.click();

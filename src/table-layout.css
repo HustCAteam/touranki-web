@@ -1,0 +1,249 @@
+/* Spatial layout only: field cards stay in one centered row; seats follow
+   table-seating.ts. Card appearance belongs to styles.css / player-hud.css. */
+.table-stage,
+.table-console {
+  min-width: 0;
+}
+
+.table-console {
+  position: relative;
+}
+
+@media (min-width: 960px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .table-layout {
+    --deck-rail-width: clamp(110px, 9vw, 132px);
+    --opponent-width: clamp(72px, 6vw, 96px);
+    --table-padding: clamp(7px, 0.65vw, 14px);
+    --table-gap: clamp(6px, 0.7vh, 13px);
+    --console-height: clamp(132px, 18vh, 200px);
+    position: relative;
+    display: block;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: var(--table-padding);
+    overflow: hidden;
+  }
+
+  .table-stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--table-gap);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .table-stage > .table-status {
+    z-index: 30;
+    justify-self: center;
+    width: min(960px, 100%);
+  }
+
+  .table-arena {
+    position: relative;
+    container-type: size;
+    min-height: 0;
+    isolation: isolate;
+  }
+
+  .player-dock {
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .player-dock > .player-panel {
+    position: absolute;
+    width: var(--opponent-width);
+    aspect-ratio: 560 / 806;
+    pointer-events: auto;
+  }
+
+  .player-dock > [data-seat-position="upper-left"] {
+    top: 0;
+    left: 27%;
+    transform: translateX(-50%);
+  }
+
+  .player-dock > [data-seat-position="top"] {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .player-dock > [data-seat-position="upper-right"] {
+    top: 0;
+    left: 73%;
+    transform: translateX(-50%);
+  }
+
+  .player-dock > [data-seat-position="left"] {
+    top: 10%;
+    left: 4px;
+  }
+
+  .player-dock > [data-seat-position="lower-left"] {
+    top: 85%;
+    left: 30%;
+    transform: translateX(-50%);
+  }
+
+  .player-dock > [data-seat-position="right"],
+  .player-dock > [data-seat-position="right-upper"],
+  .player-dock > [data-seat-position="right-lower"] {
+    right: 28px;
+  }
+
+  .player-dock > [data-seat-position="right"] {
+    top: 24%;
+  }
+
+  .player-dock > [data-seat-position="right-upper"] {
+    top: 0;
+  }
+
+  .player-dock > [data-seat-position="right-lower"] {
+    top: 35%;
+  }
+
+  .player-dock > [data-seat-position="bottom"] {
+    top: 85%;
+    left: 70%;
+    transform: translateX(-50%);
+  }
+
+  .table-arena > .board {
+    --upper-inset: calc(var(--opponent-width) * 806 / 560 + 32px);
+    --lower-inset: max(0px, calc(var(--hud-portrait-width) * 806 / 560 - var(--console-height) - var(--table-gap) - var(--table-padding) + 12px));
+    --field-band: calc(100cqh - var(--upper-inset) - var(--lower-inset));
+    position: absolute;
+    z-index: 1;
+    top: var(--upper-inset);
+    bottom: var(--lower-inset);
+    left: 50%;
+    /* Center inside the actual free band, not a fixed viewport percentage.
+       The conservative 4.1 ratio leaves gutters around six 5:7 field cards. */
+    width: min(
+      calc(100% - 2 * var(--deck-rail-width) - 12px),
+      calc(var(--field-band) * 4.1),
+      1500px
+    );
+    transform: translateX(-50%);
+  }
+
+  .table-console {
+    display: block;
+    height: var(--console-height);
+    min-height: 0;
+  }
+
+  .table-console > .decks {
+    position: absolute;
+    left: 0;
+    bottom: 8px;
+    width: var(--deck-rail-width);
+    height: auto;
+  }
+
+  .table-console .deck-slot {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 6px;
+  }
+}
+
+
+@media (max-width: 959px) {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    overflow: visible;
+  }
+
+  .app {
+    min-height: 100dvh;
+  }
+
+  .table-layout {
+    display: block;
+    height: auto;
+    padding: 10px;
+    overflow: visible;
+  }
+
+  .table-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .table-arena {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .player-dock {
+    position: static;
+    display: flex;
+    gap: 38px;
+    min-height: 190px;
+    padding: 12px 34px 34px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .player-dock > .player-panel {
+    position: relative;
+    inset: auto;
+    flex: 0 0 96px;
+    width: 96px;
+    min-height: 0;
+    aspect-ratio: 560 / 806;
+    transform: none;
+  }
+
+  .table-arena > .board {
+    position: relative;
+    inset: auto;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 720px);
+    margin: 0 auto;
+    transform: none;
+  }
+
+  .area {
+    width: 100%;
+  }
+
+  .table-console {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: auto;
+  }
+
+  .table-console > .decks {
+    width: 180px;
+    height: auto;
+  }
+}

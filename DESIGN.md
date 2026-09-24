@@ -35,20 +35,30 @@ If an interaction can be expressed by manipulating a game object,
 do not create a button for it.
 
 Current art-direction exceptions: one bottom-right RPG-style self character/spell HUD.
-The portrait protrudes to the left of a wider, left-borderless state card whose
-bottom meets the screen edge. Widen the information pane without scaling the
-portrait, and leave room for the centered hand. Equipment, active effects and private Klein-card history appear
-as small actual card faces inside it, not behind a details button. Other players form
-an evenly spaced upper row with bookmark-shaped counters; decks stack vertically at
-bottom left, with unframed pending cards at bottom center. Handwritten counters animate
-changes without adding HP/damage panels. The six field cards stay in one horizontal
-row centered on the screen, not shifted to compensate for the deck rail.
+The portrait protrudes to the left of a left-borderless state card whose bottom
+meets the screen edge. The information pane is 75% of its previous width
+(404px → 303px at 1440px); the portrait remains 212px wide. Keep the information
+pane no taller than the portrait and leave room for the centered hand.
+Equipment, active effects and private Klein-card history appear as actual card faces,
+not behind a details button. Small interface text uses one shared 1.5× scale.
+Other players follow their relative seat order around the upper, side and lower-left
+edges, with bookmark-shaped counters. Compact decks and discard stacks occupy
+bottom left; unframed pending cards occupy bottom center. Handwritten counters
+animate changes without adding HP/damage panels. The six field cards stay in one
+horizontal row centered on the screen; their available band excludes seats and HUD.
 Only necessary area/attack choices dim the background, with a reversible fade.
 Legal objects remain visually unchanged: no added focus outlines or frames. Drawing
 preserves only the eligible deck's top card; table instructions and skip/end-turn
 controls stay bright. The hand stays above the dimming mask even while tilted or
 hovered; legal action validation is unchanged. Dice reuse the original lively motion in one continuous window
 from click through server result; attack results report authoritative effective damage.
+
+Role details are a separate presentation component, not an enlarged thumbnail:
+show the complete 560:806 card and let the drawer scroll its accompanying text.
+The HUD and inspector share one Klein-memory renderer. Recorded handling declarations
+identify giver and recipient but never claim hidden-condition truth; only authorized
+private projections supply them. Pointer hover and keyboard focus expose the same
+information, with Escape to dismiss.
 
 ## Forbidden visual clichés
 

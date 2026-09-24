@@ -1,9 +1,22 @@
-// 事件流水的文案化：把服务端下发的事件转成一行中文。
-//
-// 注意事项：只使用事件里公开的字段；名字查不到时显示中文兜底，不把协议 id 暴露给玩家。
+// 纯展示转换：公开事件流水，以及已授权能力状态的文字／样式。
+// 不推断角色真值、能力合法性或卡牌条件；输入只来自当前视角的投影。
 
 import { CARD_COPY, MODE_LABEL, cardEffect, roleCopy } from "./glossary.ts";
-import type { GameEvent, Room, State } from "./types.ts";
+import type { AbilityState, GameEvent, Room, State } from "./types.ts";
+
+export function abilityStateText(ability: AbilityState): string {
+  const details = [ability.usable ? "可用" : "待機"];
+  if (ability.uses !== undefined) details.push(`已发动 ${ability.uses} 次`);
+  else if (ability.used) details.push("曾发动");
+  if (ability.progress !== undefined || ability.id === "marisa_master_spark") {
+    details.push(`${ability.id === "marisa_master_spark" ? "累计伤害" : "累计值"} ${ability.progress ?? 0}`);
+  }
+  return details.join(" · ");
+}
+
+export function abilityStateClass(ability: AbilityState): string {
+  return ability.usable ? "is-usable" : ability.used ? "is-used" : "";
+}
 
 export interface TextContext {
   state: State | null;

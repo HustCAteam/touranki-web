@@ -18,6 +18,7 @@
   --serif: "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN",
     "Source Han Serif SC", "Songti SC", "SimSun", serif;
   --shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  --small-text-scale: 1.5;
 }
 
 * {
@@ -164,7 +165,7 @@ ruby rt {
   padding: 1px 9px;
   border: 1px solid var(--line);
   border-radius: 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .conn-online {
@@ -206,29 +207,9 @@ ruby rt {
   border-radius: 2px;
 }
 
-/* ── 牌桌三栏 ─────────────────────────────────────────────────────────── */
-
-.table-layout {
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) 210px;
-  gap: 10px;
-  flex: 1;
-  min-height: 0;
-  padding: 10px 14px 12px;
-  align-items: stretch;
-  overflow: hidden;
-}
-
 @media (max-width: 1240px) {
   .masthead {
     flex-wrap: wrap;
-  }
-
-  .table-layout {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-    padding: 12px 16px 28px;
-    overflow: visible;
   }
 }
 
@@ -337,7 +318,7 @@ ruby rt {
 }
 
 .seal-meta {
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   color: #6a6255;
 }
 
@@ -361,7 +342,7 @@ ruby rt {
 
 .panel-role {
   margin-top: 7px;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .role-brief {
@@ -390,7 +371,7 @@ ruby rt {
   margin: 7px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   color: #4a4339;
 }
 
@@ -407,7 +388,7 @@ ruby rt {
   position: absolute;
   left: 0;
   color: var(--kin);
-  font-size: 9px;
+  font-size: calc(9px * var(--small-text-scale));
 }
 
 /* ── 棋盘 ─────────────────────────────────────────────────────────────── */
@@ -478,7 +459,7 @@ ruby rt {
   top: 3px;
   left: 9px;
   color: var(--area-accent);
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
   font-weight: 600;
   letter-spacing: 0.2em;
 }
@@ -542,7 +523,7 @@ ruby rt {
 .place-index {
   grid-column: 1 / -1;
   color: var(--place-accent);
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.16em;
@@ -580,7 +561,7 @@ ruby rt {
   border-radius: 2px;
   background: rgba(248, 242, 232, 0.9);
   color: #281f18;
-  font: 700 11px/1 ui-monospace, monospace;
+  font: 700 calc(11px * var(--small-text-scale))/1 ui-monospace, monospace;
   box-shadow: 1px 1px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -601,7 +582,7 @@ ruby rt {
 .place-action-label {
   display: block;
   color: var(--place-accent);
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.16em;
@@ -609,7 +590,7 @@ ruby rt {
 
 .place-action p {
   margin: 2px 0 0;
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--small-text-scale));
   line-height: 1.3;
 }
 
@@ -623,7 +604,7 @@ ruby rt {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
 }
 
 .occupant-label {
@@ -666,7 +647,7 @@ ruby rt {
   height: 13px;
   background: var(--place-accent);
   color: #fff8ed;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
 }
 
 .occupant-name {
@@ -759,7 +740,7 @@ ruby rt {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 9px;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   color: var(--text);
 }
 
@@ -796,7 +777,7 @@ ruby rt {
   border-top: 1px solid rgba(232, 221, 202, 0.12);
   background: #111720;
   color: #dce6f0;
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   line-height: 1.58;
 }
 
@@ -813,7 +794,7 @@ ruby rt {
 .role-head {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .camp-tag {
@@ -856,7 +837,7 @@ ruby rt {
 }
 
 .ability-state {
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   color: var(--kin);
 }
 
@@ -871,7 +852,7 @@ ruby rt {
   width: 20px;
   height: 20px;
   border: 1px solid currentColor;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .direction-obey {
@@ -885,7 +866,7 @@ ruby rt {
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .log-list li {
@@ -910,13 +891,13 @@ ruby rt {
   width: 18px;
   text-align: right;
   color: #6c6252;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .log-seal {
   flex: none;
   color: var(--shu);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .log-panel {
@@ -965,7 +946,7 @@ ruby rt {
 .deck-count {
   overflow: hidden;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -999,7 +980,7 @@ ruby rt {
 
 .equip-card figcaption {
   padding: 3px 5px;
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1014,7 +995,7 @@ ruby rt {
 .equip-text {
   display: block;
   padding: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 /* ── 入席与大厅 ───────────────────────────────────────────────────────── */
@@ -1122,7 +1103,7 @@ select:focus {
 
 .room-meta {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .room-head {
@@ -1140,7 +1121,7 @@ select:focus {
   height: 22px;
   border: 1px solid var(--line);
   color: var(--kin);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .seat-name {
@@ -1149,7 +1130,7 @@ select:focus {
 
 .seat-online {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .seat-online.is-on {
@@ -1160,7 +1141,7 @@ select:focus {
   width: 76px;
   text-align: right;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
 }
 
 .seat-list li.is-ready .seat-ready {
@@ -1180,7 +1161,7 @@ select:focus {
   border: 1px solid rgba(99, 169, 220, 0.5);
   border-radius: 3px;
   color: #8fc8ee;
-  font: 700 9px/1.4 ui-monospace, monospace;
+  font: 700 calc(9px * var(--small-text-scale))/1.4 ui-monospace, monospace;
   letter-spacing: 0.12em;
 }
 
@@ -1199,7 +1180,7 @@ select:focus {
 .bot-count {
   margin-right: auto;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   letter-spacing: 0.08em;
 }
 
@@ -1307,14 +1288,14 @@ select:focus {
 .drag-spell-card strong {
   overflow: hidden;
   color: #eadbf3;
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .drag-spell-card small {
   color: #a991b8;
-  font-size: 7px;
+  font-size: calc(7px * var(--small-text-scale));
 }
 
 .drag-ghost.is-object {
@@ -1356,7 +1337,7 @@ select:focus {
   border-radius: 3px;
   background: rgba(9, 11, 16, 0.97);
   color: var(--text);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   line-height: 1.55;
   letter-spacing: 0.02em;
   white-space: pre-line;
@@ -1372,44 +1353,9 @@ select:focus {
 
 .section-sub-inline {
   margin-left: 8px;
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   color: var(--text-dim);
   letter-spacing: 0.08em;
-}
-
-.inspector {
-  min-height: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: rgba(20, 24, 31, 0.7);
-}
-
-.inspector {
-  overflow-y: auto;
-}
-
-.inspector-facts {
-  margin: 10px 0 0;
-  font-size: 13px;
-}
-
-.inspector-facts > div {
-  display: flex;
-  gap: 10px;
-  padding: 3px 0;
-  border-bottom: 1px dotted rgba(201, 162, 39, 0.2);
-}
-
-.inspector-facts dt {
-  flex: none;
-  width: 44px;
-  color: var(--kin);
-}
-
-.inspector-facts dd {
-  margin: 0;
-  color: var(--text);
 }
 
 .badge {
@@ -1418,7 +1364,7 @@ select:focus {
   border: 1px solid var(--shu);
   border-radius: 3px;
   color: var(--shu);
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
 }
 
 .badge.is-immune {
@@ -1427,31 +1373,11 @@ select:focus {
   color: #b9eef2;
 }
 
-
-.klein-mini {
-  width: 58px;
-  margin: 0;
-  transform: rotate(var(--tilt, 0deg));
-}
-
-.klein-mini img {
-  display: block;
-  width: 100%;
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.5);
-}
-
-.klein-mini figcaption {
-  text-align: center;
-  font-size: 10px;
-  color: var(--text-dim);
-}
-
 .status-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   color: var(--text-dim);
 }
 
@@ -1503,107 +1429,6 @@ button.is-danger {
   background: #a93428;
 }
 
-
-
-@media (min-width: 960px) {
-  html,
-  body,
-  #root {
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .app {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .table-layout {
-    --deck-rail-width: clamp(174px, 14vw, 200px);
-    position: relative;
-    display: block;
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    padding: clamp(7px, 0.65vw, 14px);
-    overflow: hidden;
-  }
-
-  .table-stage {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: clamp(6px, 0.7vh, 13px);
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .table-status {
-    z-index: 30;
-    justify-self: center;
-    width: min(760px, 100%);
-  }
-
-  .table-arena {
-    position: relative;
-    min-height: 0;
-    isolation: isolate;
-  }
-
-  .player-dock {
-    position: absolute;
-    z-index: 20;
-    inset: 0 0 auto;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: clamp(34px, 3.6vw, 52px);
-    padding-right: 27px;
-    pointer-events: none;
-  }
-
-  .player-panel {
-    position: relative;
-    flex: 0 0 auto;
-    width: clamp(76px, 7vw, 112px);
-    aspect-ratio: 560 / 806;
-    pointer-events: auto;
-  }
-
-
-  .board {
-    position: absolute;
-    z-index: 1;
-    top: 52%;
-    left: 50%;
-    width: min(calc(100% - var(--deck-rail-width) - 48px), 1500px);
-    max-height: 100%;
-    transform: translate(-50%, -50%);
-  }
-
-  .table-console {
-    display: block;
-    height: clamp(132px, 18vh, 200px);
-    min-height: 0;
-  }
-
-  .table-console > .decks {
-    position: absolute;
-    left: 0;
-    bottom: 8px;
-    width: var(--deck-rail-width);
-    height: auto;
-  }
-}
-
-.table-stage {
-  min-width: 0;
-}
-
 .table-status {
   display: flex;
   align-items: baseline;
@@ -1616,7 +1441,7 @@ button.is-danger {
   padding: 2px 8px;
   background: transparent;
   color: #c9c0b0;
-  font-size: clamp(11px, 0.72vw, 14px);
+  font-size: calc(clamp(11px, 0.72vw, 14px) * var(--small-text-scale));
   line-height: 1.45;
   text-align: center;
 }
@@ -1671,7 +1496,7 @@ button.is-danger {
   border-radius: 0;
   background: #471f1b;
   color: #eadfce;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   letter-spacing: 0;
 }
 
@@ -1795,7 +1620,7 @@ button.is-danger {
   border: 1px solid color-mix(in srgb, var(--card-accent, var(--player-color)) 52%, #2b3038);
   background: #0d1118;
   color: #eee4d1;
-  font-size: clamp(9px, 0.62vw, 12px);
+  font-size: calc(clamp(9px, 0.62vw, 12px) * var(--small-text-scale));
   line-height: 1;
   white-space: nowrap;
 }
@@ -1807,7 +1632,7 @@ button.is-danger {
 
 .player-card-name small {
   color: var(--card-accent, var(--player-color));
-  font-size: 7px;
+  font-size: calc(7px * var(--small-text-scale));
 }
 
 .player-vitals {
@@ -1842,7 +1667,7 @@ button.is-danger {
 .player-vitals small {
   margin-top: 2px;
   color: #74604b;
-  font-size: 7px;
+  font-size: calc(7px * var(--small-text-scale));
 }
 
 
@@ -1865,7 +1690,7 @@ button.is-danger {
   border-radius: 3px;
   background: #1e1a14;
   color: #dac28d;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   line-height: 1.15;
 }
 
@@ -1882,7 +1707,7 @@ button.is-danger {
   border-radius: 50%;
   background: #173c45;
   color: #c4f4f6;
-  font: 700 10px/1 serif;
+  font: 700 calc(10px * var(--small-text-scale))/1 serif;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
@@ -1896,7 +1721,7 @@ button.is-danger {
   border: 1px solid var(--card-accent, var(--player-color));
   background: #111720;
   color: var(--card-accent, var(--player-color));
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   letter-spacing: 0.12em;
   white-space: nowrap;
 }
@@ -1944,7 +1769,9 @@ button.is-danger {
 
 .board-place {
   position: relative;
+  width: 100%;
   min-width: 0;
+  min-height: 180px;
   aspect-ratio: 5 / 7;
 }
 
@@ -1956,6 +1783,10 @@ button.is-danger {
 .place-card {
   --place-accent: #d65d6c;
   position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  padding: clamp(7px, 0.55vw, 14px) clamp(6px, 0.5vw, 12px) clamp(8px, 0.6vw, 15px);
   width: 100%;
   min-width: 0;
   aspect-ratio: 5 / 7;
@@ -2055,11 +1886,11 @@ button.is-danger {
 }
 
 .place-head {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  top: clamp(7px, 0.55vw, 14px);
-  right: clamp(7px, 0.55vw, 14px);
-  left: clamp(7px, 0.55vw, 14px);
+  inset: auto;
+  grid-row: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -2072,15 +1903,19 @@ button.is-danger {
 }
 
 .place-index {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 1;
   color: rgba(255, 255, 255, 0.82);
-  font-size: clamp(7px, 0.48vw, 10px);
+  font-size: calc(clamp(7px, 0.48vw, 10px) * var(--small-text-scale));
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .place-title {
+  grid-column: 1 / -1;
+  grid-row: 2;
   min-width: 0;
   margin: 0;
   color: #fff;
@@ -2096,6 +1931,8 @@ button.is-danger {
 }
 
 .place-dice {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   gap: 3px;
 }
@@ -2107,28 +1944,27 @@ button.is-danger {
   border-radius: 5px;
   background: rgba(248, 237, 214, 0.94);
   color: #211b14;
-  font-size: clamp(9px, 0.62vw, 13px);
+  font-size: calc(clamp(9px, 0.62vw, 13px) * var(--small-text-scale));
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.38);
   text-shadow: none;
 }
 
 .place-effect-caption {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  right: clamp(8px, 0.6vw, 15px);
-  bottom: clamp(8px, 0.6vw, 15px);
-  left: clamp(8px, 0.6vw, 15px);
+  inset: auto;
+  grid-row: 3;
   display: flex;
   align-items: flex-start;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
   margin: 0;
-  padding: 4px 6px;
+  padding: 4px 3px;
   overflow: visible;
   border-left: 2px solid var(--place-accent);
   background: rgba(5, 7, 10, 0.76);
   color: rgba(255, 255, 255, 0.94);
-  font-size: clamp(7.5px, 0.5vw, 10.5px);
+  font-size: calc(clamp(7.5px, 0.5vw, 10.5px) * var(--small-text-scale));
   line-height: 1.25;
   letter-spacing: 0.015em;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
@@ -2142,20 +1978,21 @@ button.is-danger {
 }
 
 .place-pieces {
-  position: absolute;
+  position: relative;
   z-index: 4;
-  top: 34%;
-  bottom: max(34%, 56px);
-  left: 50%;
+  inset: auto;
+  grid-row: 2;
+  min-height: 0;
+  justify-self: center;
   display: flex;
-  width: calc(100% - 16px);
+  width: 100%;
   max-width: 156px;
   flex-wrap: wrap;
   align-content: center;
   justify-content: center;
   gap: 3px;
   container-type: size;
-  transform: translateX(-50%);
+  transform: none;
 }
 
 .player-piece {
@@ -2277,10 +2114,6 @@ button.is-danger {
 }
 
 /* 底部为实体牌堆、弃牌堆和自己的游戏对象；不设 Actions 面板。 */
-.table-console {
-  position: relative;
-  min-width: 0;
-}
 
 .table-console > .decks {
   min-width: 0;
@@ -2353,7 +2186,7 @@ button.is-danger {
   justify-self: end;
   border: 1px dashed rgba(202, 183, 144, 0.24);
   color: #625d54;
-  font-size: clamp(7px, 0.42vw, 9px);
+  font-size: calc(clamp(7px, 0.42vw, 9px) * var(--small-text-scale));
 }
 
 .discard-pile > .card-back-art {
@@ -2398,14 +2231,14 @@ button.is-danger {
 .deck-name {
   position: absolute;
   z-index: 2;
-  right: 4px;
+  right: 3px;
   bottom: 5px;
-  left: 4px;
-  padding: 2px 4px;
+  left: 3px;
+  padding: 2px;
   overflow: hidden;
   background: rgba(5, 7, 10, 0.78);
   color: rgba(245, 234, 211, 0.88);
-  font-size: clamp(7px, 0.48vw, 10px);
+  font-size: calc(clamp(7px, 0.48vw, 10px) * var(--small-text-scale));
   letter-spacing: 0.08em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2449,7 +2282,7 @@ button.is-danger {
 }
 
 .judge-token > small {
-  font-size: 7px;
+  font-size: calc(7px * var(--small-text-scale));
 }
 
 .judge-token.is-on {
@@ -2508,18 +2341,18 @@ button.is-danger {
   border-color: rgba(171, 126, 211, 0.5);
   background: #35233f;
   color: #eadbf3;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
 }
 
 .spell-cast em {
   color: #a991b8;
-  font-size: 7px;
+  font-size: calc(7px * var(--small-text-scale));
   font-style: normal;
   white-space: nowrap;
 }
 
 .spell-cast small {
-  font: 9px/1.2 var(--serif);
+  font: calc(9px * var(--small-text-scale))/1.2 var(--serif);
   color: #d4c7dd;
 }
 
@@ -2554,7 +2387,7 @@ button.is-danger {
 }
 
 .choice-token small {
-  font-size: 7px;
+  font-size: calc(7px * var(--small-text-scale));
   line-height: 1.15;
   text-align: center;
 }
@@ -2634,32 +2467,11 @@ button.is-danger {
   filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.6));
 }
 
-.klein-mini {
-  flex: 0 0 auto;
-  width: auto;
-  height: 100%;
-  max-height: 100%;
-  aspect-ratio: 5 / 7;
-  margin: 0;
-  border-radius: 4px;
-  box-shadow: none;
-}
-
-.klein-mini img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.klein-mini figcaption {
-  display: none;
-}
-
 
 .status-list {
   height: calc(100% - 20px);
   overflow-y: auto;
-  font-size: clamp(8px, 0.52vw, 11px);
+  font-size: calc(clamp(8px, 0.52vw, 11px) * var(--small-text-scale));
 }
 
 .status-list li {
@@ -2764,7 +2576,7 @@ button.is-danger {
 }
 
 .opening-title span {
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   letter-spacing: 0.28em;
 }
 
@@ -2814,7 +2626,7 @@ button.is-danger {
   bottom: 3px;
   left: 3px;
   overflow: hidden;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2842,7 +2654,7 @@ button.is-danger {
 
 .turn-ribbon span {
   justify-self: end;
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   letter-spacing: 0.14em;
 }
 
@@ -2852,7 +2664,7 @@ button.is-danger {
 }
 
 .turn-ribbon small {
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   letter-spacing: 0.18em;
 }
 
@@ -2914,7 +2726,7 @@ button.is-danger {
 
 .sequence-dice .die-model small {
   margin-bottom: 1px;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   letter-spacing: 0.08em;
 }
 
@@ -3136,7 +2948,7 @@ button.is-danger {
 
 .settlement-head > span {
   color: #a78b51;
-  font: 600 9px/1 ui-monospace, monospace;
+  font: 600 calc(9px * var(--small-text-scale))/1 ui-monospace, monospace;
   letter-spacing: 0.34em;
 }
 
@@ -3250,7 +3062,7 @@ button.is-danger {
 
 .settlement-winner > div:last-child > small {
   color: #a9956b;
-  font-size: 9px;
+  font-size: calc(9px * var(--small-text-scale));
   letter-spacing: 0.18em;
 }
 
@@ -3264,7 +3076,7 @@ button.is-danger {
 
 .settlement-winner > div:last-child > span {
   color: #968b7c;
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
 }
 
 .settlement-winner > div:last-child > b {
@@ -3273,7 +3085,7 @@ button.is-danger {
   padding: 1px 6px;
   border: 1px solid rgba(156, 143, 119, 0.3);
   color: #968b7c;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   font-weight: 500;
   letter-spacing: 0.14em;
 }
@@ -3369,66 +3181,6 @@ button.is-danger {
   transform: translateX(0);
 }
 
-.player-drawer .inspector {
-  min-height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.inspector-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.inspector-head > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.inspector-head h2 {
-  margin: 0;
-  color: var(--player-color, var(--text));
-  font-size: 20px;
-}
-
-.inspector-piece {
-  color: var(--player-color, var(--kin));
-  font-size: 24px;
-}
-
-.inspector-close {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.inspector-role .role-card {
-  width: min(100%, 300px);
-  margin: 0 auto;
-}
-
-.inspector-card-row {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-}
-
-.inspector-card-row .equip-card,
-.inspector-card-row .klein-mini {
-  flex: 0 0 96px;
-}
-
-.role-inspector-back {
-  width: 100%;
-  height: 100%;
-}
-
 .log-drawer {
   position: fixed;
   z-index: 80;
@@ -3445,7 +3197,7 @@ button.is-danger {
   border-radius: 5px;
   background: rgba(8, 11, 17, 0.94);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--small-text-scale));
   cursor: pointer;
   list-style: none;
 }
@@ -3496,7 +3248,7 @@ button.is-danger {
   border-radius: 6px;
   background: #10151d;
   color: var(--text);
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   line-height: 1.6;
   white-space: pre-line;
   animation: tip-enter 130ms ease both;
@@ -3578,7 +3330,7 @@ button.is-danger {
   padding-top: 10px;
   border-top: 1px solid rgba(232, 221, 202, 0.1);
   color: #dce6f0;
-  font-size: 12px;
+  font-size: calc(12px * var(--small-text-scale));
   line-height: 1.62;
 }
 
@@ -3587,7 +3339,7 @@ button.is-danger {
   display: block;
   margin-bottom: 4px;
   color: var(--tip-accent, var(--kin));
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -3746,83 +3498,6 @@ button.is-danger {
 }
 
 @media (max-width: 959px) {
-  html,
-  body,
-  #root {
-    min-height: 100%;
-    overflow: visible;
-  }
-
-  .app {
-    min-height: 100dvh;
-  }
-
-  .table-layout {
-    display: block;
-    height: auto;
-    padding: 10px;
-    overflow: visible;
-  }
-
-  .table-stage {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-
-  .table-arena {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .player-dock {
-    position: static;
-    display: flex;
-    gap: 38px;
-    min-height: 174px;
-    padding: 12px 34px 28px 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .player-panel,
-  .player-panel[data-seat-position] {
-    position: relative;
-    inset: auto;
-    flex: 0 0 96px;
-    width: 96px;
-    min-height: 0;
-    aspect-ratio: 560 / 806;
-    transform: none;
-  }
-
-  .board {
-    position: relative;
-    inset: auto;
-    grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 720px);
-    margin: 0 auto;
-    transform: none;
-  }
-
-  .area {
-    width: 100%;
-  }
-
-  .table-console {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    height: auto;
-  }
-
-  .table-console > .decks {
-    width: 180px;
-    height: auto;
-  }
 
   .log-drawer {
     left: 14px;
@@ -3895,7 +3570,7 @@ button.is-danger {
   }
 
   .tip-rule p {
-    font-size: 12px;
+    font-size: calc(12px * var(--small-text-scale));
   }
 }
 

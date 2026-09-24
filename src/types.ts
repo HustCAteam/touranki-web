@@ -131,6 +131,12 @@ export interface KleinMemoryEntry {
   direction: string;
   card_id: string;
   text: string;
+  judgment?: {
+    seq: number;
+    giver: string;
+    receiver: string;
+    declaration: "obey" | "nothing";
+  };
 }
 
 export interface AbilityState {

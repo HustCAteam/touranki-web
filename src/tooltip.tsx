@@ -151,15 +151,36 @@ export function TooltipLayer() {
   const current = useTooltip();
 
   useEffect(() => {
-    const over = (event: PointerEvent): void => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      const host = target.closest<HTMLElement>("[data-tip-title]");
-      if (!host) {
+    let pointerHost: HTMLElement | null = null;
+    let focusedHost: HTMLElement | null = null;
+    let dismissedHost: HTMLElement | null = null;
+    const releaseDismissal = (): void => {
+      if (dismissedHost !== pointerHost && dismissedHost !== focusedHost) dismissedHost = null;
+    };
+    const showAtHost = (host: HTMLElement | null): void => {
+      if (!host || host === dismissedHost) {
         hide();
         return;
       }
-      if (host !== activeHost) show(host, event.clientX, event.clientY);
+      const bounds = host.getBoundingClientRect();
+      show(host, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+    };
+    const dismiss = (): void => {
+      dismissedHost = activeHost ?? pointerHost ?? focusedHost;
+      hide();
+    };
+    const over = (event: PointerEvent): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      pointerHost = target.closest<HTMLElement>("[data-tip-title]");
+      releaseDismissal();
+      if (!pointerHost) {
+        showAtHost(focusedHost);
+      } else if (pointerHost === dismissedHost) {
+        hide();
+      } else if (pointerHost !== activeHost) {
+        show(pointerHost, event.clientX, event.clientY);
+      }
     };
     const move = (event: PointerEvent): void => {
       if (!activeHost || !state) return;
@@ -178,24 +199,52 @@ export function TooltipLayer() {
       });
     };
     const out = (event: PointerEvent): void => {
-      if (!activeHost) return;
+      if (!pointerHost) return;
       const next = event.relatedTarget;
-      if (next instanceof Node && activeHost.contains(next)) return;
-      hide();
+      if (next instanceof Node && pointerHost.contains(next)) return;
+      pointerHost = null;
+      releaseDismissal();
+      showAtHost(focusedHost);
+    };
+    const focusIn = (event: FocusEvent): void => {
+      const target = event.target;
+      focusedHost = target instanceof HTMLElement ? target.closest<HTMLElement>("[data-tip-title]") : null;
+      releaseDismissal();
+      showAtHost(focusedHost);
+    };
+    const focusOut = (event: FocusEvent): void => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && focusedHost?.contains(next)) return;
+      focusedHost = null;
+      releaseDismissal();
+      showAtHost(pointerHost);
+    };
+    const keyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape" && activeHost) dismiss();
+    };
+    const reposition = (): void => {
+      if (focusedHost && activeHost === focusedHost) showAtHost(focusedHost);
+      else hide();
     };
     document.addEventListener("pointerover", over, true);
     document.addEventListener("pointermove", move, true);
     document.addEventListener("pointerout", out, true);
-    document.addEventListener("pointerdown", hide, true);
-    window.addEventListener("scroll", hide, true);
-    window.addEventListener("resize", hide);
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", focusIn, true);
+    document.addEventListener("focusout", focusOut, true);
+    document.addEventListener("keydown", keyDown, true);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     return () => {
       document.removeEventListener("pointerover", over, true);
       document.removeEventListener("pointermove", move, true);
       document.removeEventListener("pointerout", out, true);
-      document.removeEventListener("pointerdown", hide, true);
-      window.removeEventListener("scroll", hide, true);
-      window.removeEventListener("resize", hide);
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", focusIn, true);
+      document.removeEventListener("focusout", focusOut, true);
+      document.removeEventListener("keydown", keyDown, true);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
       hide();
     };
   }, []);

@@ -15,12 +15,14 @@ import { CardMotionLayer } from "./card-motion.tsx";
 import { useTablePresentation } from "./presentation.ts";
 import { ActionGuide } from "./action-guide.tsx";
 import { HandFan, PlayerHUD } from "./player-hud.tsx";
+import { opponentSeats } from "./table-seating.ts";
+import { PlayerInspector } from "./player-inspector.tsx";
+import "./table-layout.css";
 import "./number-font.css";
 import {
   Board,
   DeckRow,
   LogPanel,
-  PlayerInspector,
   TableEffects,
   PlayerPanel,
   TableStatus,
@@ -252,7 +254,7 @@ export function App() {
     if (!pendingForMe || interactionLocked) return;
     table.send(promptLegalAction(snap.legal, pendingForMe, value));
   };
-  const playerPanel = (player: PlayerState, index: number) => {
+  const playerPanel = (player: PlayerState, index: number, position = "hud") => {
     if (!state || !me || !mine) return null;
     const isMe = player.id === me.player_id;
     return (
@@ -260,7 +262,7 @@ export function App() {
         key={player.id}
         player={player}
         themeIndex={index}
-        position={isMe ? "hud" : "opponent"}
+        position={position}
         isTurn={state.turn.player === player.id}
         privateRole={isMe ? snap.priv?.role_card ?? null : null}
         isMe={isMe}
@@ -375,10 +377,9 @@ export function App() {
             />
             <section className="table-arena" inert={interactionLocked}>
               <div className="player-dock" aria-label="玩家座席">
-                {Array.from({ length: state.players.length - (selfIndex >= 0 ? 1 : 0) }, (_, offset) => {
-                  const index = (Math.max(-1, selfIndex) + offset + 1) % state.players.length;
-                  return playerPanel(state.players[index]!, index);
-                })}
+                {opponentSeats(state.players, me.player_id).map(({ player, themeIndex, position }) =>
+                  playerPanel(player, themeIndex, position)
+                )}
               </div>
 
             <Board

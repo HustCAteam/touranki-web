@@ -1,5 +1,7 @@
 :root {
-  --hud-width: min(600px, calc(50vw - 88px));
+  /* Narrow only the information pane to 75%; preserve the full-size role card. */
+  --hud-state-width: min(303px, calc((50vw - 88px - var(--hud-portrait-width) + 16px) * 0.75));
+  --hud-width: calc(var(--hud-portrait-width) - 16px + var(--hud-state-width));
   --hud-portrait-width: 212px;
   --hud-mini-card: 46px;
 }
@@ -74,6 +76,10 @@
 
 .player-hud .hud-state-window {
   display: grid;
+  container-type: inline-size;
+  max-height: min(45dvh, calc(var(--hud-portrait-width) * 806 / 560));
+  overflow-y: auto;
+  scrollbar-width: thin;
   min-width: 0;
   gap: 4px;
   padding: 8px 10px 12px 23px;
@@ -99,14 +105,14 @@
 
 .player-hud .hud-identity > span {
   color: #bdb3a2;
-  font-size: 9px;
+  font-size: calc(9px * var(--small-text-scale));
   line-height: 1.3;
 }
 
 .player-hud .hud-identity .hud-owner {
   overflow: hidden;
   color: #a29d95;
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -124,7 +130,7 @@
 
 .player-hud .hud-vitals dt {
   color: #abb5a8;
-  font-size: 9px;
+  font-size: calc(9px * var(--small-text-scale));
   white-space: nowrap;
 }
 
@@ -136,7 +142,7 @@
 
 .player-hud .hud-vitals dd small {
   color: #a7b8a5;
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
   font-weight: 400;
 }
 
@@ -148,7 +154,7 @@
 
 .player-hud .hud-location {
   color: #afa89b;
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
 }
 
 
@@ -160,6 +166,12 @@
 
 .player-hud .hud-spell-tray:empty {
   display: none;
+}
+
+@container (max-width: 250px) {
+  .player-hud .hud-spell-tray {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .player-hud .hud-spell-tray .spell-card {
@@ -190,13 +202,13 @@
 .player-hud .hud-spell-tray .spell-cast button {
   margin: 2px 0;
   padding: 3px;
-  font-size: 9px;
+  font-size: calc(9px * var(--small-text-scale));
 }
 
 .player-hud .hud-spell-state {
   grid-column: 2;
   color: #aca0b5;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -220,7 +232,7 @@
   border-radius: 4px;
   background: #353128;
   color: #f6e9cf;
-  font: 600 11px/1.3 var(--serif);
+  font: 600 calc(11px * var(--small-text-scale))/1.3 var(--serif);
   cursor: pointer;
 }
 
@@ -265,7 +277,7 @@
   border-radius: 0;
   background: transparent;
   color: #aaa18b;
-  font: 9px/1.3 var(--serif);
+  font: calc(9px * var(--small-text-scale))/1.3 var(--serif);
   pointer-events: auto;
   white-space: nowrap;
 }
@@ -304,7 +316,7 @@
 .player-hud .hud-record-card figcaption {
   margin-top: 2px;
   color: #b5ad9f;
-  font-size: 8px;
+  font-size: calc(8px * var(--small-text-scale));
   line-height: 1.3;
   text-align: center;
 }
@@ -375,7 +387,7 @@
 .player-hud .hud-pending-choices p {
   margin: 0 0 5px;
   color: #dac9a5;
-  font-size: 10px;
+  font-size: calc(10px * var(--small-text-scale));
   line-height: 1.5;
 }
 
@@ -392,7 +404,7 @@
 }
 
 .player-hud .hud-pending-choices .choice-token small {
-  font-size: 9px;
+  font-size: calc(9px * var(--small-text-scale));
 }
 
 .player-hand-fan.hand-arc {
@@ -448,8 +460,8 @@
 
 @media (max-width: 959px) {
   :root {
-    --hud-width: 600px;
-    --hud-portrait-width: min(212px, 48vw);
+    --hud-width: 499px;
+    --hud-portrait-width: min(212px, 42vw);
   }
 
   .player-hud {
@@ -458,6 +470,11 @@
     align-self: flex-end;
     width: min(var(--hud-width), 100%);
     margin: 12px 0 0 auto;
+  }
+
+  .player-hud .hud-state-window {
+    max-height: none;
+    overflow-y: visible;
   }
 
   .player-hand-fan.hand-arc {

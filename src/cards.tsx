@@ -82,7 +82,7 @@ export function PlaceCard({
         <img src={image} alt="" draggable={false} />
       </div>
       <header className="place-head">
-        <span className="place-index">第 {kanjiNumber(place.slot + 1)} 場</span>
+        <span className="place-index">第{kanjiNumber(place.slot + 1)}場</span>
         <h3 className="place-title">
           <ruby>
             {place.name}

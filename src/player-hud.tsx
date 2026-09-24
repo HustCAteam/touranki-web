@@ -5,27 +5,16 @@ import { AnimatedNumber } from "./animated-number.tsx";
 import { CardFace, cardFallback, cardImage, tip } from "./assets.tsx";
 import { EquipmentCard } from "./cards.tsx";
 import type { DropPayload } from "./drag.tsx";
+import { abilityStateClass, abilityStateText } from "./format.ts";
 import { GLOSSARY, abilityName, abilityTip, cardCopy, cardEffect, roleCopy } from "./glossary.ts";
+import { KleinMemoryCard } from "./klein-memory.tsx";
 import { cardAccent } from "./themes.ts";
 import { campLabel } from "./types.ts";
-import type { AbilityState, CardBrief, Pending, Private, State } from "./types.ts";
+import type { CardBrief, Pending, Private, State } from "./types.ts";
 import "./player-hud.css";
 
 type DragStart = (event: PointerEvent, payload: DropPayload) => void;
 
-export function abilityStateText(ability: AbilityState): string {
-  const details = [ability.usable ? "可用" : "待機"];
-  if (ability.uses !== undefined) details.push(`已发动 ${ability.uses} 次`);
-  else if (ability.used) details.push("曾发动");
-  if (ability.progress !== undefined || ability.id === "marisa_master_spark") {
-    details.push(`${ability.id === "marisa_master_spark" ? "累计伤害" : "累计值"} ${ability.progress ?? 0}`);
-  }
-  return details.join(" · ");
-}
-
-export function abilityStateClass(ability: AbilityState): string {
-  return ability.usable ? "is-usable" : ability.used ? "is-used" : "";
-}
 
 export function PlayerHUD({
   state, priv, me, equipmentPayloads, abilityActions, abilityPayloads, tableActions, pending,
@@ -130,16 +119,13 @@ export function PlayerHUD({
               </figure>
             )}
             {memory.map((entry, index) => (
-              <figure
+              <KleinMemoryCard
                 className="hud-record-card"
                 key={`${entry.seq}-${index}`}
-                tabIndex={0}
-                aria-label={`命莲寺记录：${labelOf(entry.card_id)}`}
-                {...tip({ title: labelOf(entry.card_id), kicker: "命莲寺记录", summary: entry.text, image: cardImage(entry.card_id) ?? undefined, color: cardAccent(entry.card_id) })}
-              >
-                <CardFace id={entry.card_id} alt="" />
-                <figcaption>{entry.direction === "received" ? "收到" : "抽得"}</figcaption>
-              </figure>
+                entry={entry}
+                players={state.players}
+                labelOf={labelOf}
+              />
             ))}
           </div>
           {pending?.kind === "choose_equipment" && <div className="hud-equipment-choices" aria-label={pending.text}>
