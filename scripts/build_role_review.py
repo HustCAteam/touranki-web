@@ -18,7 +18,7 @@ WEB = Path(__file__).resolve().parents[1]
 ROOT = WEB.parent
 CORE_ROLES = ROOT / "touranki-core" / "internal" / "content" / "roles.go"
 MODEL_ROLES = ROOT / "touranki-core" / "internal" / "model" / "role.go"
-SOURCE_ROLES = ROOT / "资源卡" / "_extracted" / "roles.json"
+SOURCE_ROLES = WEB / "assets" / "sources" / "资源卡" / "_extracted" / "roles.json"
 OUTPUT = WEB / "public" / "role-review.json"
 
 SCHEMA_VERSION = 3
@@ -283,7 +283,7 @@ def main(review_path: Path | None = None) -> None:
                 "id": role_id,
                 "camp": row["camp"],
                 "asset": f"/cards/{role_id}.webp",
-                "source": source.get("source", ""),
+                "source": f'assets/sources/{source["source"]}' if source.get("source") else "",
                 "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
                 "scan": {
                     "name": source.get("name", ""),
@@ -308,9 +308,9 @@ def main(review_path: Path | None = None) -> None:
         "schema_version": SCHEMA_VERSION,
         "document_type": "roles",
         "generated_from": [
-            "touranki-core/internal/content/roles.go",
-            "touranki-core/internal/model/role.go",
-            "资源卡/_extracted/roles.json",
+            "../touranki-core/internal/content/roles.go",
+            "../touranki-core/internal/model/role.go",
+            str(SOURCE_ROLES.relative_to(WEB)),
         ],
         "roles": roles,
     }

@@ -1,0 +1,2158 @@
+{
+  "schema_version": 3,
+  "document_type": "roles",
+  "generated_from": [
+    "touranki-core/internal/content/roles.go",
+    "touranki-core/internal/model/role.go",
+    "资源卡/_extracted/roles.json"
+  ],
+  "roles": [
+    {
+      "id": "marisa",
+      "camp": "jiki",
+      "asset": "/cards/marisa.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "雾雨魔理沙",
+        "text": "HP 自机 雾雨魔理沙 12 【胜利条件】boss方全灭 【特殊能力】 恋符 「Master Spark」 你的回合开始时，你可以投掷一次六面骰，对一名其他玩 家造成与结果相同的伤害并记录总伤害点数。总伤害点数 超过6时（超过不补足），该特殊能力失效。",
+        "raw": [
+          "1   人",
+          "St         7女",
+          "和      ~   、m",
+          "人   se 囑         由       還         ,毗:",
+          "會                 還hs        當   了 鑣 人           7 仿“w",
+          "【。                9           由 人 -   開 / 一",
+          "虹/2旬/ 和",
+          "| 二      2  2有    y",
+          "贍     還       0",
+          "【騰利和傘議】boss方全大            :     4",
+          "憩卻 商 汪 Spar歡用:       ?        同",
+          "家造嚼3結秋枷刁的傷害間記薄結芝妾點致。衝傷害點數",
+          "超過6時(超詞鈴補足) , 和 能力宗效。        國"
+        ]
+      },
+      "backend": {
+        "name": "雾雨魔理沙",
+        "hp": 12,
+        "camp": "jiki",
+        "win_condition": {
+          "id": "jiki_camp",
+          "symbol": "WinJikiCamp",
+          "summary": "自机：BOSS 全灭"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "marisa_master_spark",
+            "symbol": "AbilityMarisaMasterSpark",
+            "summary": "恋符「マスタースパーク」：指定一人造成 d6 伤害"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】boss方全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 恋符 「Master Spark」 你的回合开始时，你可以投掷一次六面骰，对一名其他玩 家造成与结果相同的伤害并记录总伤害点数。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "总伤害点数 超过6时（超过不补足），该特殊能力失效。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "雾雨魔理沙",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 12,
+      "name_runs": [
+        {
+          "text": "雾雨魔理沙",
+          "tone": "plain"
+        }
+      ],
+      "name": "雾雨魔理沙",
+      "hp": 12,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "Boss方",
+            "tone": "custom",
+            "color": "#8759c7"
+          },
+          {
+            "text": "全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "恋符 「Master Spark」",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "你的回合开始时，你可以投掷一次六面骰，对一名其他玩家造成与结果相同的伤害并记录总伤害点数。总伤害点数 超过6时（超过不补足），该特殊能力失效。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】Boss方全灭\n【特殊能力】 恋符 「Master Spark」 \n你的回合开始时，你可以投掷一次六面骰，对一名其他玩家造成与结果相同的伤害并记录总伤害点数。总伤害点数 超过6时（超过不补足），该特殊能力失效。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "reimu",
+      "camp": "jiki",
+      "asset": "/cards/reimu.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "博丽灵梦",
+        "text": "HP 自机 博丽灵梦 【胜利条件】boss方全灭 【特殊能力】 灵符「梦想封印」 攻击时，你可以调整其中一个骰子的结果。 (仅限1次) 神灵「梦想封印瞬」： 移动时，你可以放弃投掷骰子，改为移动到相邻场所。 (仅限1次)",
+        "raw": [
+          "人              同",
+          "自r尼 博而吧你         全",
+          "到        ~    人",
+          "同         人     /",
+          "人卉之1 了        并",
+          "[用利業轉 是呈天二",
+          "【特殊能力】 。  , 一",
+          "靈符「夢想封印|:",
+          "攻擊時, 你可以調整其中一 | 骰子的結果。      人",
+          "| (僅限1次)          |",
+          "神靈「夢想封印 瞬」: |!",
+          "移動時, 你可以放帝投擲骰子, 改為移動到相低場所。",
+          "(人僅限1次)"
+        ]
+      },
+      "backend": {
+        "name": "博丽灵梦",
+        "hp": 11,
+        "camp": "jiki",
+        "win_condition": {
+          "id": "jiki_camp",
+          "symbol": "WinJikiCamp",
+          "summary": "自机：BOSS 全灭"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "reimu_dream_seal",
+            "symbol": "AbilityReimuDreamSeal",
+            "summary": "灵符「夢想封印」：攻击公开的 BOSS 时改一颗骰子"
+          },
+          {
+            "id": "reimu_dream_seal_flash",
+            "symbol": "AbilityReimuDreamSealFlash",
+            "summary": "神灵「夢想封印 瞬」：移动时改为移动到相邻场所"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】boss方全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 灵符「梦想封印」 攻击时，你可以调整其中一个骰子的结果。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "(仅限1次) 神灵「梦想封印瞬」： 移动时，你可以放弃投掷骰子，改为移动到相邻场所。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "(仅限1次)",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "博丽灵梦",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 11,
+      "name_runs": [
+        {
+          "text": "博丽灵梦",
+          "tone": "plain"
+        }
+      ],
+      "name": "博丽灵梦",
+      "hp": 11,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "Boss方",
+            "tone": "custom",
+            "color": "#8759c7"
+          },
+          {
+            "text": "全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "灵符「梦想封印」",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "攻击时，你可以调整其中一个骰子的结果。(仅限1次) ",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "神灵「梦想封印瞬」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "移动时，你可以放弃投掷骰子，改为移动到相邻场所。(仅限1次)",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】Boss方全灭\n【特殊能力】 灵符「梦想封印」 \n攻击时，你可以调整其中一个骰子的结果。(仅限1次) \n【特殊能力】神灵「梦想封印瞬」\n移动时，你可以放弃投掷骰子，改为移动到相邻场所。(仅限1次)",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "sakuya",
+      "camp": "jiki",
+      "asset": "/cards/sakuya.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "十六夜咲夜",
+        "text": "HP 自机 十六夜联夜 14 【胜利条件】boss方全灭 【特殊能力】 奇术「永恒的温柔」： 你的回合开始时，你可以选择一项： 对一名其他玩家造成一次1d4的伤害。 2、获取场上的一件装备。 (仅限1次)",
+        "raw": [
+          "這             崙",
+          "【勝利條件】 boss$方全火                      加",
+          "[特殊熊點            /     一",
+          "你的回合共詭時, 你可以選擇一項:      AN",
+          "2、 獲取場上的一件裝合,。          W",
+          "(僅限1次)",
+          "[和            -"
+        ]
+      },
+      "backend": {
+        "name": "十六夜咲夜",
+        "hp": 14,
+        "camp": "jiki",
+        "win_condition": {
+          "id": "jiki_camp",
+          "symbol": "WinJikiCamp",
+          "summary": "自机：BOSS 全灭"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "sakuya_eternal_meek",
+            "symbol": "AbilitySakuyaEternalMeek",
+            "summary": "奇术「エターナルミーク」：指定一人造成 d4 伤害或夺装备"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】boss方全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 奇术「永恒的温柔」： 你的回合开始时，你可以选择一项： 对一名其他玩家造成一次1d4的伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "2、获取场上的一件装备。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "(仅限1次)",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "十六夜咲夜",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 14,
+      "name_runs": [
+        {
+          "text": "十六夜咲夜",
+          "tone": "plain"
+        }
+      ],
+      "name": "十六夜咲夜",
+      "hp": 14,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "Boss方",
+            "tone": "custom",
+            "color": "#8759c7"
+          },
+          {
+            "text": "全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": " 奇术「永恒的温柔」",
+            "tone": "value"
+          },
+          {
+            "text": "(仅限1次)",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "1、你的回合开始时，你可以选择一项： 对一名其他玩家造成一次1d4的伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "2、获取场上的一件装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】Boss方全灭\n【特殊能力】 奇术「永恒的温柔」(仅限1次)\n1、你的回合开始时，你可以选择一项： 对一名其他玩家造成一次1d4的伤害。\n2、获取场上的一件装备。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "sanae",
+      "camp": "jiki",
+      "asset": "/cards/sanae.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "东风谷早苗",
+        "text": "HP 自机 东风谷早苗 【胜利条件】boss方全灭 【特殊能力】 奇迹「神秘果」： 攻击时你选择一项： 1、正常攻击。 2、对一名玩家治疗等于本次攻击伤害的伤害值。",
+        "raw": [
+          "/倪            2",
+          "崗釦 想償了肌     和 #",
+          "時說   We S",
+          "人>,、       0",
+          "(to       /",
+          "/們劉 人 :",
+          "1    、ˋ",
+          "【胜利條件】boss方全殃0",
+          "【特殊能力】   4       時 『",
+          "奇嚎「神秘果」:        和",
+          "| 攻擊時你包擇一項:      /",
+          "1、止常攻地。  AN",
+          "2、對一名玩家治療等于本次攻擊傷害的傷害值。",
+          "有ˊ?<Z2上_AWˇw"
+        ]
+      },
+      "backend": {
+        "name": "东风谷早苗",
+        "hp": 11,
+        "camp": "jiki",
+        "win_condition": {
+          "id": "jiki_camp",
+          "symbol": "WinJikiCamp",
+          "summary": "自机：BOSS 全灭"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "sanae_miracle_fruit",
+            "symbol": "AbilitySanaeMiracleFruit",
+            "summary": "奇迹「ミラクルフルーツ」：攻击失败或 0 伤害时重掷并回复"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】boss方全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 奇迹「神秘果」： 攻击时你选择一项：",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "1、正常攻击。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "2、对一名玩家治疗等于本次攻击伤害的伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "东风谷早苗",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 11,
+      "name_runs": [
+        {
+          "text": "东风谷早苗",
+          "tone": "plain"
+        }
+      ],
+      "name": "东风谷早苗",
+      "hp": 11,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "Boss方",
+            "tone": "custom",
+            "color": "#8759c7"
+          },
+          {
+            "text": "全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "奇迹「神秘果」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "攻击时你选择一项：",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "1、正常攻击。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "2、对一名玩家治疗等于本次攻击伤害的伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】Boss方全灭\n【特殊能力】 奇迹「神秘果」\n攻击时你选择一项：\n1、正常攻击。\n2、对一名玩家治疗等于本次攻击伤害的伤害值。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "youmu",
+      "camp": "jiki",
+      "asset": "/cards/youmu.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "魂魄妖梦",
+        "text": "HP 自机 魂魄妖梦 13 uhiTAn 【胜利条件】boss方全灭 【通常能力】当且仅当你的伤害值在【4,5,6,8,9】时，你 可以公开你的身份。 【特殊能力】 「待宵反射卫星斩」： 当你受到攻击伤害后，你可以立即对伤害来源进行一次反 击。反击时不能使用装备，你濒死时不可以使用这个能力。",
+        "raw": [
+          "出   焉",
+          "天     全",
+          "/了   /                            診",
+          "【騰利條件】boss方全大",
+          "【通常能力】當昌僅當你的傷害值在【4,5,6,8,9】時, 你",
+          "可以公開你的身份‧。 / ./ |",
+          "擊,反上時不能使用給說 你瀕死時不研革他用八能力,",
+          "[1       -"
+        ]
+      },
+      "backend": {
+        "name": "魂魄妖梦",
+        "hp": 13,
+        "camp": "jiki",
+        "win_condition": {
+          "id": "jiki_camp",
+          "symbol": "WinJikiCamp",
+          "summary": "自机：BOSS 全灭"
+        },
+        "reveal_rule": {
+          "id": "youmu_damage",
+          "symbol": "RevealYoumuDamage",
+          "summary": "妖梦：伤害不属于 4,5,6,8,9 时不能主动公开"
+        },
+        "abilities": [
+          {
+            "id": "youmu_satellite_slash",
+            "symbol": "AbilityYoumuSatelliteSlash",
+            "summary": "待宵反射卫星斩：受击时立刻反击（可越射程）"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】boss方全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】当且仅当你的伤害值在【4,5,6,8,9】时，你 可以公开你的身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 「待宵反射卫星斩」： 当你受到攻击伤害后，你可以立即对伤害来源进行一次反 击。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "反击时不能使用装备，你濒死时不可以使用这个能力。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "魂魄妖梦",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 13,
+      "name_runs": [
+        {
+          "text": "魂魄妖梦",
+          "tone": "plain"
+        }
+      ],
+      "name": "魂魄妖梦",
+      "hp": 13,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "Boss方",
+            "tone": "custom",
+            "color": "#8759c7"
+          },
+          {
+            "text": "全灭",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】当且仅当你的伤害值在【4,5,6,8,9】时，你 可以公开你的身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "「待宵反射卫星斩」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "当你受到攻击伤害后，你可以立即对伤害来源进行一次反击。反击时不能使用装备，你濒死时不可以使用这个能力。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】Boss方全灭\n【通常能力】当且仅当你的伤害值在【4,5,6,8,9】时，你 可以公开你的身份。\n【特殊能力】 「待宵反射卫星斩」\n当你受到攻击伤害后，你可以立即对伤害来源进行一次反击。反击时不能使用装备，你濒死时不可以使用这个能力。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "nue",
+      "camp": "boss",
+      "asset": "/cards/nue.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "封兽鵺",
+        "text": "HP BOSS封兽鹤 （胜利条件】自机方全灭或杀死第3名及以上的野次马。 【通常能力】你可以不遵循命莲寺卡的指示。 【特殊能力】 恨弓「源三位赖政之弓】 你的回合内，你可以对一名其他玩家造成1点伤害。若这 是你本局游戏中第一次使用该能力，则你可以将伤害改为 回复。",
+        "raw": [
+          "人         玉TA",
+          "由      Zoe      和",
+          "還         加 了   計",
+          "「恨紀 下商,江上之王」 1人",
+          "生蟬且號對一名汪了家誕成1R8陸 凍議交這5",
+          "條用六力, 央光可以符島宣",
+          "回 bi   。  几    全     還 表 笠    同",
+          "六 /4      /         LA      Na"
+        ]
+      },
+      "backend": {
+        "name": "封兽鵺",
+        "hp": 11,
+        "camp": "boss",
+        "win_condition": {
+          "id": "boss_camp",
+          "symbol": "WinBossCamp",
+          "summary": "BOSS：自机全灭，或野次马死亡 3 人以上"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "nue_unknown_seed",
+            "symbol": "AbilityNueUnknownSeed",
+            "summary": "「正体不明之种」：命莲寺卡可以任意撒谎"
+          },
+          {
+            "id": "nue_ryuuji_bow",
+            "symbol": "AbilityNueRyuujiBow",
+            "summary": "恨弓「源三位赖政之弓」：指定一人造成 1 点伤害或回复 1 点"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】你可以不遵循命莲寺卡的指示。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 恨弓「源三位赖政之弓】 你的回合内，你可以对一名其他玩家造成1点伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若这 是你本局游戏中第一次使用该能力，则你可以将伤害改为 回复。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "封兽鵺",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 11,
+      "name_runs": [
+        {
+          "text": "封兽鵺",
+          "tone": "plain"
+        }
+      ],
+      "name": "封兽鵺",
+      "hp": 11,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "自机方",
+            "tone": "key"
+          },
+          {
+            "text": "全灭或杀死第3名及以上的",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马",
+            "tone": "custom",
+            "color": "#2f9b67"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】你可以不遵循",
+            "tone": "plain"
+          },
+          {
+            "text": "命莲寺",
+            "tone": "custom",
+            "color": "#0000ff"
+          },
+          {
+            "text": "卡的指示。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "恨弓「源三位赖政之弓」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "你的回合内，你可以对一名其他玩家造成1点伤害。若这是你本局游戏中第一次使用该能力，则你可以将伤害改为回复。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马。\n【通常能力】你可以不遵循命莲寺卡的指示。\n【特殊能力】 恨弓「源三位赖政之弓」\n你的回合内，你可以对一名其他玩家造成1点伤害。若这是你本局游戏中第一次使用该能力，则你可以将伤害改为回复。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "remilia",
+      "camp": "boss",
+      "asset": "/cards/remilia.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "蕾米莉亚",
+        "text": "HP BOSS 蕾米莉亚·斯卡雷特 13 【胜利条件】自机方全灭或杀死第3名及以上的野次马。 【通常能力】 当你的伤害值在9以下时，你不能公开你的身份 如果受到了[servant flier]的伤害，你可以在该回合马上 公开身份。 【特殊能力】 神术「吸血鬼幻想」 你的攻击造成伤害后，你回复2点伤害值。",
+        "raw": [
+          "六                  2",
+          "ANN   3",
+          "加各店 es       的 同          還",
+          "職紀       /     人  點",
+          "三暗時本 光全天或未2還還攝次可,、、 1",
+          "了   同 生 讓   說 同     點"
+        ]
+      },
+      "backend": {
+        "name": "蕾米莉亚・斯卡蕾特",
+        "hp": 13,
+        "camp": "boss",
+        "win_condition": {
+          "id": "boss_camp",
+          "symbol": "WinBossCamp",
+          "summary": "BOSS：自机全灭，或野次马死亡 3 人以上"
+        },
+        "reveal_rule": {
+          "id": "remilia_damage",
+          "symbol": "RevealRemiliaDamage",
+          "summary": "蕾米莉亚：伤害 9 以下时不能主动公开"
+        },
+        "abilities": [
+          {
+            "id": "remilia_vampire_fantasy",
+            "symbol": "AbilityRemiliaVampireFantasy",
+            "summary": "神术「吸血鬼幻想」：造成伤害的同时自回 2 点"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】 当你的伤害值在9以下时，你不能公开你的身份 如果受到了[servant flier]的伤害，你可以在该回合马上 公开身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 神术「吸血鬼幻想」 你的攻击造成伤害后，你回复2点伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "蕾米莉亚",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 13,
+      "name_runs": [
+        {
+          "text": "蕾米莉亚",
+          "tone": "plain"
+        }
+      ],
+      "name": "蕾米莉亚",
+      "hp": 13,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "自机方",
+            "tone": "key"
+          },
+          {
+            "text": "全灭或杀死第3名及以上的",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马",
+            "tone": "custom",
+            "color": "#2f9b67"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】 当你的伤害值在9以下时，你不能公开你的身份",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "如果受到了",
+            "tone": "plain"
+          },
+          {
+            "text": "「servant flier」",
+            "tone": "value"
+          },
+          {
+            "text": "的伤害，你可以在该回合马上公开身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "神术「吸血鬼幻想」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "你的攻击造成伤害后，你回复2点伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马。\n【通常能力】 当你的伤害值在9以下时，你不能公开你的身份\n如果受到了「servant flier」的伤害，你可以在该回合马上公开身份。\n【特殊能力】 神术「吸血鬼幻想」\n你的攻击造成伤害后，你回复2点伤害值。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "utsuho",
+      "camp": "boss",
+      "asset": "/cards/utsuho.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "灵乌路空",
+        "text": "HP BOSS 灵乌路空 【胜利条件】自机方全灭或杀死第3名及以上的野次马。 【特殊能力】 爆符「千兆耀斑」 你的回合内，你可以指定一个场所，并对该场所中所有玩 家造成1点伤害。 核热「核反应执御不能」： 同时投掷两枚骰子，对二者结果之和对应的场地中所有玩 家造成3点伤害。。你可以在投掷之后防止此伤害。 （仅限1次）",
+        "raw": [
+          "有                      同",
+          "yy 呈       點",
+          "凶件】 自機方全火或親人 第3名及 污上的野次呈。  軸",
+          "水 「千兆耀斑」:       _“#紋//      人",
+          "的回合內, 你可以指定一個場所六導對該場所九記玩| ,",
+          "2 造成1點傷天。          \\ “之             噴 和  ,",
+          "核熱「核反應執御不能」:       人",
+          "同時投扣枚骰子, 對二者結果之和對應的鮑地生 DiN",
+          "家造鹿#芭物害, 你序以在投抹之后芒下此傷害 /信計",
+          "、          圖   ,           說"
+        ]
+      },
+      "backend": {
+        "name": "灵乌路空",
+        "hp": 11,
+        "camp": "boss",
+        "win_condition": {
+          "id": "boss_camp",
+          "symbol": "WinBossCamp",
+          "summary": "BOSS：自机全灭，或野次马死亡 3 人以上"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "utsuho_mega_flare",
+            "symbol": "AbilityUtsuhoMegaFlare",
+            "summary": "爆符「メガフレア」：指定场所对全场造成 1 点伤害"
+          },
+          {
+            "id": "utsuho_nuclear_rampage",
+            "symbol": "AbilityUtsuhoNuclearRampage",
+            "summary": "核热「核反应失控」：对骰目对应场所全场造成 3 点伤害"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 爆符「千兆耀斑」 你的回合内，你可以指定一个场所，并对该场所中所有玩 家造成1点伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "核热「核反应执御不能」： 同时投掷两枚骰子，对二者结果之和对应的场地中所有玩 家造成3点伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "你可以在投掷之后防止此伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（仅限1次）",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "灵乌路空",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 11,
+      "name_runs": [
+        {
+          "text": "灵乌路空",
+          "tone": "plain"
+        }
+      ],
+      "name": "灵乌路空",
+      "hp": 11,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "自机方",
+            "tone": "key"
+          },
+          {
+            "text": "全灭或杀死第3名及以上的",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马",
+            "tone": "custom",
+            "color": "#2f9b67"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "爆符「千兆耀斑」 ",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "你的回合内，你可以指定一个场所，并对该场所中所有玩家造成1点伤害。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "核热「核反应执御不能」",
+            "tone": "value"
+          },
+          {
+            "text": "（仅限1次）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "同时投掷两枚骰子，对二者结果之和对应的场地中所有玩家造成3点伤害。你可以在投掷之后防止此伤害。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马。\n【特殊能力】 爆符「千兆耀斑」 \n你的回合内，你可以指定一个场所，并对该场所中所有玩家造成1点伤害。\n【特殊能力】核热「核反应执御不能」（仅限1次）\n同时投掷两枚骰子，对二者结果之和对应的场地中所有玩家造成3点伤害。你可以在投掷之后防止此伤害。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "yukari",
+      "camp": "boss",
+      "asset": "/cards/yukari.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "八云紫",
+        "text": "HP BOSS八云紫 12 【胜利条件】自机方全灭或杀死第3名及以上的野次马 通常能力】你的伤害值在8，9时，你必须公开你的身份 【特殊能力】 紫奥义「弹幕结界」 你的攻击不受领域的限制",
+        "raw": [
+          "I陸笛入養世轉0)方生大請冰死第3名及以寬NNe",
+          "太和能汪枚 敘害生在8,9時, 你必須公對的身份,",
+          "點人 「彈幕結界     / !",
+          "毗廬不爭和入",
+          "、。         。                *-         加  有  還加玉",
+          "1 鋪《               ae"
+        ]
+      },
+      "backend": {
+        "name": "八云紫",
+        "hp": 12,
+        "camp": "boss",
+        "win_condition": {
+          "id": "boss_camp",
+          "symbol": "WinBossCamp",
+          "summary": "BOSS：自机全灭，或野次马死亡 3 人以上"
+        },
+        "reveal_rule": {
+          "id": "yukari_damage",
+          "symbol": "RevealYukariDamage",
+          "summary": "八云紫：伤害 8~9 时必须公开"
+        },
+        "abilities": [
+          {
+            "id": "yukari_shinobi",
+            "symbol": "AbilityYukariShinobi",
+            "summary": "罔两「八云紫的神隐」：移动时改为移动到相邻场所"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】你的伤害值在8，9时，你必须公开你的身份",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 紫奥义「弹幕结界」 你的攻击不受领域的限制",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "八云紫",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 12,
+      "name_runs": [
+        {
+          "text": "八云紫",
+          "tone": "plain"
+        }
+      ],
+      "name": "八云紫",
+      "hp": 12,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "自机方",
+            "tone": "key"
+          },
+          {
+            "text": "全灭或杀死第3名及以上的",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马",
+            "tone": "custom",
+            "color": "#2f9b67"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】你的伤害值在8，9时，你必须公开你的身份",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "紫奥义「弹幕结界」",
+            "tone": "value"
+          },
+          {
+            "text": " 你的攻击不受领域的限制",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马\n【通常能力】你的伤害值在8，9时，你必须公开你的身份\n【特殊能力】 紫奥义「弹幕结界」 你的攻击不受领域的限制",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "yuyuko",
+      "camp": "boss",
+      "asset": "/cards/yuyuko.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "西行寺幽幽子",
+        "text": "HP BOSS西行寺幽幽子 14 【胜利条件】自机方全灭或杀死第3名及以上的野次马 特殊能力】 樱符「完全墨染的樱花」 你可以追加进行X个回合。（区为死亡玩家的数量",
+        "raw": [
+          "下         蟬                        能",
+          "國                         』 、",
+          "‧ [更 ~  *",
+          "讓 放汪有",
+          ".                            |",
+          "、 ~   一              儿    二   人",
+          "X         \\                ,  /"
+        ]
+      },
+      "backend": {
+        "name": "西行寺幽幽子",
+        "hp": 14,
+        "camp": "boss",
+        "win_condition": {
+          "id": "boss_camp",
+          "symbol": "WinBossCamp",
+          "summary": "BOSS：自机全灭，或野次马死亡 3 人以上"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "yuyuko_bloom",
+            "symbol": "AbilityYuyukoBloom",
+            "summary": "樱符「完全墨染的樱花 -开花-」：按死亡人数追加回合"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 樱符「完全墨染的樱花」 你可以追加进行X个回合。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（区为死亡玩家的数量",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "西行寺幽幽子",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 14,
+      "name_runs": [
+        {
+          "text": "西行寺幽幽子",
+          "tone": "plain"
+        }
+      ],
+      "name": "西行寺幽幽子",
+      "hp": 14,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "自机方",
+            "tone": "key"
+          },
+          {
+            "text": "全灭或杀死第3名及以上的",
+            "tone": "plain"
+          },
+          {
+            "text": "野次马",
+            "tone": "custom",
+            "color": "#2f9b67"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "樱符「完全墨染的樱花」",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "你可以追加进行X个回合。（X为死亡玩家的数量）",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】自机方全灭或杀死第3名及以上的野次马\n【特殊能力】 樱符「完全墨染的樱花」 \n你可以追加进行X个回合。（X为死亡玩家的数量）",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "cirno",
+      "camp": "yajiuma",
+      "asset": "/cards/cirno.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "琪露诺",
+        "text": "HP 野次马 琪露诺 【胜利条件】游戏结束时你存活 【特殊能力】 雪符「钻石风暴」: 若可以攻击则必须攻击。 冻符「急冻大气」： 当你的伤害值大于等于9时，你可以立刻公开身份。若因 为此效果而公开身份，你将伤害值归零。",
+        "raw": [
+          "同   人    一           吧",
+          "4劇   員                      虹               '",
+          "【胜利條件 菩還Nil",
+          "【特殊能力】           ,             玫",
+          "逢符「鉛石風暴」:",
+          "右可以攻擊則必須攻擊。",
+          "濟符「急凍人大氣」:     還    加加",
+          "當你的傷天值人於等於9時, 你可以立刻公開號份。 若因",
+          "為此效果而公開號份, 你將傷害值歸鶴。  一"
+        ]
+      },
+      "backend": {
+        "name": "琪露诺",
+        "hp": 9,
+        "camp": "yajiuma",
+        "win_condition": {
+          "id": "cirno_survive",
+          "symbol": "WinCirnoSurvive",
+          "summary": "琪露诺：活到游戏结束"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "cirno_diamond_blizzard",
+            "symbol": "AbilityCirnoDiamondBlizzard",
+            "summary": "灵符「ダイアモンドブリザード」：公开后只要有可能就必须攻击"
+          },
+          {
+            "id": "cirno_freeze_atmosphere",
+            "symbol": "AbilityCirnoFreezeAtmosphere",
+            "summary": "冻符「フリーズアトモスフェア」：伤害 9 以上致死时公开并归零"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】游戏结束时你存活",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 雪符「钻石风暴」: 若可以攻击则必须攻击。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "冻符「急冻大气」： 当你的伤害值大于等于9时，你可以立刻公开身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若因 为此效果而公开身份，你将伤害值归零。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "琪露诺",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 9,
+      "name_runs": [
+        {
+          "text": "琪露诺",
+          "tone": "plain"
+        }
+      ],
+      "name": "琪露诺",
+      "hp": 9,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】游戏结束时你存活",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "雪符「钻石风暴」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "若可以攻击则必须攻击。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "冻符「急冻大气」",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当你的伤害值大于等于9时，你可以立刻公开身份。若因为此效果而公开身份，你将伤害值归零。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】游戏结束时你存活\n【特殊能力】 雪符「钻石风暴」\n若可以攻击则必须攻击。\n【特殊能力】冻符「急冻大气」 \n当你的伤害值大于等于9时，你可以立刻公开身份。若因为此效果而公开身份，你将伤害值归零。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "eirin",
+      "camp": "yajiuma",
+      "asset": "/cards/eirin.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "八意永琳",
+        "text": "HP 野次马八意永琳 （胜利条件】右邻玩家胜利 【特殊能力】 苏活「生命游戏」 将一名玩家的伤害值调到7。（仅限1次） 苏生「Rising Game」 不受博丽神社卡和永远亭的影响。当其他玩家受到博丽神 社卡和永远亭的影响时，你也可以受到同样的影响。 天丸「壶中的天地」： 你的回合开始时，你可以将胜利条件修改为「左邻玩家获 胜」。（仅限1次)",
+        "raw": [
+          "六為) 人(1       華       中",
+          "還                   NM -",
+          "不人 tt玩衣受到博訕視/",
+          "~卻的回合開始內國襄加信人讓玉    加|) 看",
+          "| 峰」 o  (歸限8   同         人 - 4"
+        ]
+      },
+      "backend": {
+        "name": "八意永琳",
+        "hp": 8,
+        "camp": "yajiuma",
+        "win_condition": {
+          "id": "eirin_follow",
+          "symbol": "WinEirinFollow",
+          "summary": "永琳：右手边的玩家获胜"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "eirin_life_game",
+            "symbol": "AbilityEirinLifeGame",
+            "summary": "苏活「生命遊戯」：把一名角色的伤害变为 7"
+          },
+          {
+            "id": "eirin_rising_game",
+            "symbol": "AbilityEirinRisingGame",
+            "summary": "苏生「ライジングゲーム」：不受「永遠亭」影响，或与他人同受"
+          },
+          {
+            "id": "eirin_chuuten_no_tenchi",
+            "symbol": "AbilityEirinChuutenNoTenchi",
+            "summary": "天丸「壺中の天地」：胜利条件改为左手边玩家获胜"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】右邻玩家胜利",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 苏活「生命游戏」 将一名玩家的伤害值调到7。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（仅限1次） 苏生「Rising Game」 不受博丽神社卡和永远亭的影响。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "当其他玩家受到博丽神 社卡和永远亭的影响时，你也可以受到同样的影响。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "天丸「壶中的天地」： 你的回合开始时，你可以将胜利条件修改为「左邻玩家获 胜」。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "（仅限1次)",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "八意永琳",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 8,
+      "name_runs": [
+        {
+          "text": "八意永琳",
+          "tone": "plain"
+        }
+      ],
+      "name": "八意永琳",
+      "hp": 8,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】",
+            "tone": "plain"
+          },
+          {
+            "text": "右邻",
+            "tone": "custom",
+            "color": "#0000ff"
+          },
+          {
+            "text": "玩家胜利",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": " 苏活「生命游戏」",
+            "tone": "value"
+          },
+          {
+            "text": "（仅限1次）",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "将一名玩家的伤害值调到7。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "苏生「Rising Game」 ",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "不受",
+            "tone": "plain"
+          },
+          {
+            "text": "博丽神社卡",
+            "tone": "value"
+          },
+          {
+            "text": "和",
+            "tone": "plain"
+          },
+          {
+            "text": "永远亭",
+            "tone": "custom",
+            "color": "#0000ff"
+          },
+          {
+            "text": "的影响。当其他玩家受到",
+            "tone": "plain"
+          },
+          {
+            "text": "博丽神社卡",
+            "tone": "value"
+          },
+          {
+            "text": "和",
+            "tone": "plain"
+          },
+          {
+            "text": "永远亭",
+            "tone": "custom",
+            "color": "#0000ff"
+          },
+          {
+            "text": "的影响时，你也可以受到同样的影响。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "天丸「壶中的天地」（仅限1次)",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "你的回合开始时，你可以将胜利条件修改为「",
+            "tone": "plain"
+          },
+          {
+            "text": "左邻",
+            "tone": "custom",
+            "color": "#0000ff"
+          },
+          {
+            "text": "玩家获胜」。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】右邻玩家胜利\n【特殊能力】 苏活「生命游戏」（仅限1次）\n将一名玩家的伤害值调到7。\n【特殊能力】苏生「Rising Game」 \n不受博丽神社卡和永远亭的影响。当其他玩家受到博丽神社卡和永远亭的影响时，你也可以受到同样的影响。\n【特殊能力】天丸「壶中的天地」（仅限1次)\n你的回合开始时，你可以将胜利条件修改为「左邻玩家获胜」。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kaguya",
+      "camp": "yajiuma",
+      "asset": "/cards/kaguya.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "蓬莱山辉夜",
+        "text": "HP 野次马 蓬莱山辉夜 10 （胜利条件】收集4件装备牌。 【特殊能力】 新难题「金阁寺的天花板」： 有玩家死亡时，你可以获取该玩家的一件装备。若这名玩 家是由你击杀的，则你可以获得该玩家的全部装备。",
+        "raw": [
+          "和                                           |",
+          "人     '",
+          "“/ 人",
+          "中VAN",
+          "AN  和 」/、/"
+        ]
+      },
+      "backend": {
+        "name": "蓬莱山辉夜",
+        "hp": 10,
+        "camp": "yajiuma",
+        "win_condition": {
+          "id": "kaguya_equipment",
+          "symbol": "WinKaguyaEquipment",
+          "summary": "辉夜：持有 4 件以上装备"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "kaguya_kinkakuji",
+            "symbol": "AbilityKaguyaKinkakuji",
+            "summary": "新难题「金阁寺的一枚天井」：击杀时夺走全部装备"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】收集4件装备牌。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 新难题「金阁寺的天花板」： 有玩家死亡时，你可以获取该玩家的一件装备。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "若这名玩 家是由你击杀的，则你可以获得该玩家的全部装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "蓬莱山辉夜",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 10,
+      "name_runs": [
+        {
+          "text": "蓬莱山辉夜",
+          "tone": "plain"
+        }
+      ],
+      "name": "蓬莱山辉夜",
+      "hp": 10,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】收集4件装备牌。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 ",
+            "tone": "plain"
+          },
+          {
+            "text": "新难题「金阁寺的天花板」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "有玩家死亡时，你可以获取该玩家的一件装备。若这名玩家是由你击杀的，则你可以获得该玩家的全部装备。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】收集4件装备牌。\n【特殊能力】 新难题「金阁寺的天花板」\n有玩家死亡时，你可以获取该玩家的一件装备。若这名玩家是由你击杀的，则你可以获得该玩家的全部装备。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "kanako",
+      "camp": "yajiuma",
+      "asset": "/cards/kanako.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "八坂神奈子",
+        "text": "HP 野次马八坂神奈子 12 【胜利条件】你杀死了HP上限为13及以上的玩家或游戏结 束时你在守矢神社。 【通常能力】 当你杀死了HP上限为12及以下的玩家时，你必须公开自己 的身份。 你的回合开始时，若你没有装备【扩展御柱】，则你不能公 开自己的身份。 【特殊能力】 筒粥「神之粥】 如果你不是因为通常能力公开自己的角色的话，并且持有 装备【扩展御柱】时，胜利条件追加【游戏结束时你身处守 矢神社所在领域】",
+        "raw": [
+          "員盜匡 /神為反一",
+          ",          7         \\     加計蟬      ‧  人",
+          "凡       ,   影蔡、     ˋ         人",
+          "人 尖            人",
+          "?    ,",
+          "和 下N 、                AA",
+          "和                    MY",
+          "【肚策宗創] 你冰死了還加有 呈ag上加和了家或游式結",
+          "說 時 死 藹上限訪員 列 國自的玩家的主導加公開自己",
+          "2          及         由",
+          "全旨你不是央旋馬當能凡人加的會加計, 生且持有",
+          "突神社所在領域】    fa加 和束時你身處和"
+        ]
+      },
+      "backend": {
+        "name": "八坂神奈子",
+        "hp": 12,
+        "camp": "yajiuma",
+        "win_condition": {
+          "id": "kanako_hp_kill",
+          "symbol": "WinKanakoHpKill",
+          "summary": "神奈子：以攻击击杀 HP 13 以上的角色"
+        },
+        "reveal_rule": {
+          "id": "kanako_limit",
+          "symbol": "RevealKanakoLimit",
+          "summary": "神奈子：击杀 HP 12 以下角色时必须公开，且平时无法公开"
+        },
+        "abilities": [
+          {
+            "id": "kanako_kami_no_kayu",
+            "symbol": "AbilityKanakoKamiNoKayu",
+            "summary": "筒粥「神の粥」：胜利条件追加守矢神社所在场所"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】你杀死了HP上限为13及以上的玩家或游戏结 束时你在守矢神社。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】 当你杀死了HP上限为12及以下的玩家时，你必须公开自己 的身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "你的回合开始时，若你没有装备【扩展御柱】，则你不能公 开自己的身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 筒粥「神之粥】 如果你不是因为通常能力公开自己的角色的话，并且持有 装备【扩展御柱】时，胜利条件追加【游戏结束时你身处守 矢神社所在领域】",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "八坂神奈子",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 12,
+      "name_runs": [
+        {
+          "text": "八坂神奈子",
+          "tone": "plain"
+        }
+      ],
+      "name": "八坂神奈子",
+      "hp": 12,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】你杀死了HP上限为13及以上的玩家或游戏结束时你在",
+            "tone": "plain"
+          },
+          {
+            "text": "守矢神社",
+            "tone": "custom",
+            "color": "#2f9b67"
+          },
+          {
+            "text": "。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【通常能力】 当你杀死了HP上限为12及以下的玩家时，你必须公开自己的身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "你的回合开始时，若你没有装备【扩展御柱】，则你不能公开自己的身份。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "筒粥「神之粥」",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "如果你不是因为通常能力公开自己的角色的话，并且持有装备【扩展御柱】时，胜利条件追加【游戏结束时你身处",
+            "tone": "plain"
+          },
+          {
+            "text": "守矢神社",
+            "tone": "custom",
+            "color": "#2f9b67"
+          },
+          {
+            "text": "所在领域】",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】你杀死了HP上限为13及以上的玩家或游戏结束时你在守矢神社。\n【通常能力】 当你杀死了HP上限为12及以下的玩家时，你必须公开自己的身份。\n你的回合开始时，若你没有装备【扩展御柱】，则你不能公开自己的身份。\n【特殊能力】筒粥「神之粥」\n如果你不是因为通常能力公开自己的角色的话，并且持有装备【扩展御柱】时，胜利条件追加【游戏结束时你身处守矢神社所在领域】",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "komachi",
+      "camp": "yajiuma",
+      "asset": "/cards/komachi.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "小野冢小町",
+        "text": "HP 野次马 小野冢小町 1.1 【胜利条件】在至少三分之一玩家（向下取整）死亡后， 你的攻击造成击杀。 【特殊能力】 死神「彼岸归航」： 在你进行攻击之后，对自己造成2点伤害，再攻击一次刚才 攻击过的玩家。",
+        "raw": [
+          "大      昌計                     讓",
+          "六為 小野家小員 人           g",
+          "/        人",
+          "一MV     加點",
+          "【騰利條件】在至少濾      家 上廳取整) 死:后,",
+          "你的攻擊造成瘋   說多2 曙",
+          "品灶主隊記對自己造成2點傷害, 再攻擊一次剛才",
+          "則 過 的玩家 o                  ~         語     二"
+        ]
+      },
+      "backend": {
+        "name": "小野塚小町",
+        "hp": 11,
+        "camp": "yajiuma",
+        "win_condition": {
+          "id": "komachi_kills",
+          "symbol": "WinKomachiKills",
+          "summary": "小町：以攻击击杀 3 人以上"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "komachi_higan_retour",
+            "symbol": "AbilityKomachiHiganRetour",
+            "summary": "死神「ヒガンルトゥール」：攻击后自伤 2 再攻同一目标"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】在至少三分之一玩家（向下取整）死亡后， 你的攻击造成击杀。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 死神「彼岸归航」： 在你进行攻击之后，对自己造成2点伤害，再攻击一次刚才 攻击过的玩家。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "小野冢小町",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 11,
+      "name_runs": [
+        {
+          "text": "小野冢小町",
+          "tone": "plain"
+        }
+      ],
+      "name": "小野冢小町",
+      "hp": 11,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】在至少三分之一玩家（向下取整）死亡后， 你的攻击造成击杀。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "死神「彼岸归航」",
+            "tone": "value"
+          },
+          {
+            "text": " ",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "在你进行攻击之后，对自己造成2点伤害，再攻击一次刚才攻击过的玩家。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】在至少三分之一玩家（向下取整）死亡后， 你的攻击造成击杀。\n【特殊能力】死神「彼岸归航」 \n在你进行攻击之后，对自己造成2点伤害，再攻击一次刚才攻击过的玩家。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    },
+    {
+      "id": "parsee",
+      "camp": "yajiuma",
+      "asset": "/cards/parsee.webp",
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
+      "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
+      "scan": {
+        "name": "水桥帕露西",
+        "text": "HP 野次马 水桥帕露西 1.1 【胜利条件】你是第一名死亡的玩家或你存活到场上只剩 两人。 【特殊能力】 花开爷爷「对华丽的仁者之嫉妒」 如果你的伤害值不是所有角色中最低的，在回合开始时可 以回复1点伤害值。",
+        "raw": [
+          "六為 水述帕束 身圖                          B",
+          "仿                  ‧     【汪",
+          "如打你的還族人值1二時角色中太語鄉, 在圓蟬說稅閱司",
+          "水  回復1 全二 說 自。                              !   人",
+          "和         一                            !"
+        ]
+      },
+      "backend": {
+        "name": "水桥帕露希",
+        "hp": 11,
+        "camp": "yajiuma",
+        "win_condition": {
+          "id": "parsee_first_or_two",
+          "symbol": "WinParseeFirstOrTwo",
+          "summary": "帕露希：最先死亡，或场上只剩 2 人"
+        },
+        "reveal_rule": null,
+        "abilities": [
+          {
+            "id": "parsee_jealousy",
+            "symbol": "AbilityParseeJealousy",
+            "summary": "花咲爷「華やかなる仁者への嫉妬」：回合开始回复 1 点"
+          }
+        ]
+      },
+      "seed": [
+        [
+          {
+            "text": "【胜利条件】你是第一名死亡的玩家或你存活到场上只剩 两人。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】 花开爷爷「对华丽的仁者之嫉妒」 如果你的伤害值不是所有角色中最低的，在回合开始时可 以回复1点伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "name_seed": [
+        {
+          "text": "水桥帕露西",
+          "tone": "plain"
+        }
+      ],
+      "hp_seed": 11,
+      "name_runs": [
+        {
+          "text": "水桥帕露西",
+          "tone": "plain"
+        }
+      ],
+      "name": "水桥帕露西",
+      "hp": 11,
+      "lines": [
+        [
+          {
+            "text": "【胜利条件】你是第一名死亡的玩家或你存活到场上只剩两人。",
+            "tone": "plain"
+          }
+        ],
+        [
+          {
+            "text": "【特殊能力】",
+            "tone": "plain"
+          },
+          {
+            "text": "花开爷爷「对华丽的仁者之嫉妒」 ",
+            "tone": "value"
+          }
+        ],
+        [
+          {
+            "text": "如果你的伤害值不是所有角色中最低的，在回合开始时可以回复1点伤害值。",
+            "tone": "plain"
+          }
+        ]
+      ],
+      "text": "【胜利条件】你是第一名死亡的玩家或你存活到场上只剩两人。\n【特殊能力】花开爷爷「对华丽的仁者之嫉妒」 \n如果你的伤害值不是所有角色中最低的，在回合开始时可以回复1点伤害值。",
+      "review": {
+        "status": "approved",
+        "notes": ""
+      }
+    }
+  ]
+}

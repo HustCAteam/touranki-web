@@ -10,7 +10,7 @@
           / custom（任意颜色，六位十六进制色值写入 color）
 
 初值来源：
-  - 白卡（命莲寺）：`资源卡/_extracted/white_dual_ocr.json` 的 rapidocr_3x **逐行**结果，
+  - 白卡（命莲寺）：`assets/sources/资源卡/_extracted/white_dual_ocr.json` 的 rapidocr_3x **逐行**结果，
     行结构可信；颜色按 `seed_runs` 的规则预标（【…】→红，阵营名→黄），由人工复核。
   - 红/绿卡：PSD 文字图层（逐字）已由 `cards.json` 转写，初值为单行，颜色同样预标。
 
@@ -33,8 +33,8 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parents[1]
 ROOT = WEB.parent
 CORE_CARDS = ROOT / "touranki-core" / "internal" / "content" / "cards.go"
-SOURCE_CARDS = ROOT / "资源卡" / "_extracted" / "cards.json"
-WHITE_OCR = ROOT / "资源卡" / "_extracted" / "white_dual_ocr.json"
+SOURCE_CARDS = WEB / "assets" / "sources" / "资源卡" / "_extracted" / "cards.json"
+WHITE_OCR = WEB / "assets" / "sources" / "资源卡" / "_extracted" / "white_dual_ocr.json"
 OUTPUT = WEB / "public" / "card-review.json"
 
 SCHEMA_VERSION = 3
@@ -319,7 +319,7 @@ def main(review_path: Path | None = None) -> None:
     for row in rows:
         source = source_for(row, source_rows)
         deck = str(row["deck"])
-        source_path = str(source.get("source", ""))
+        source_path = f'assets/sources/{source["source"]}' if source.get("source") else ""
         core_name = str(row["name"])
         core_text = str(row["text"])
 
@@ -371,9 +371,9 @@ def main(review_path: Path | None = None) -> None:
     payload = {
         "schema_version": SCHEMA_VERSION,
         "generated_from": [
-            "touranki-core/internal/content/cards.go",
-            "资源卡/_extracted/cards.json",
-            "资源卡/_extracted/white_dual_ocr.json",
+            "../touranki-core/internal/content/cards.go",
+            str(SOURCE_CARDS.relative_to(WEB)),
+            str(WHITE_OCR.relative_to(WEB)),
         ],
         "cards": cards,
     }

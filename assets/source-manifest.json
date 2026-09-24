@@ -1,0 +1,2163 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "source": "images/AI/eientei_official.jpg",
+      "path": "assets/sources/images/AI/eientei_official.jpg",
+      "bytes": 114654,
+      "sha256": "c45550786687fa17897b557206bcfe08cecacb41165118b7efa0d2a10dfc5754"
+    },
+    {
+      "source": "images/AI/eientei_scene.png",
+      "path": "assets/sources/images/AI/eientei_scene.png",
+      "bytes": 766611,
+      "sha256": "db3647f43d632ce3f623011d52f74dee126bdc276150490dde6b27e272556c95"
+    },
+    {
+      "source": "images/AI/forest_of_magic_official.jpg",
+      "path": "assets/sources/images/AI/forest_of_magic_official.jpg",
+      "bytes": 227628,
+      "sha256": "d650a1f1d8e28975c94153221b6426deb2ca2ed2d54ceb20608de5c953de3539"
+    },
+    {
+      "source": "images/AI/forest_of_magic_scene.png",
+      "path": "assets/sources/images/AI/forest_of_magic_scene.png",
+      "bytes": 847211,
+      "sha256": "f47af2c4402bd595ff60388688ecdf3da11ffaba0fcd9be406bbf1795c224f79"
+    },
+    {
+      "source": "images/AI/hakurei_shrine_official.jpg",
+      "path": "assets/sources/images/AI/hakurei_shrine_official.jpg",
+      "bytes": 55053,
+      "sha256": "d54b2aebe29d65d30c37bc042acf02e527789e8b121548a4dd7c9c0468f6a90a"
+    },
+    {
+      "source": "images/AI/hakurei_shrine_scene.png",
+      "path": "assets/sources/images/AI/hakurei_shrine_scene.png",
+      "bytes": 1278620,
+      "sha256": "43c1d5a3f8efac8be022e6c390ac86fa2ccb372540d6f54167093b9aeac8a1de"
+    },
+    {
+      "source": "images/AI/human_village_official.jpg",
+      "path": "assets/sources/images/AI/human_village_official.jpg",
+      "bytes": 70742,
+      "sha256": "bb991e983457de2bd54c2b7c83fa14f4672e0383ed984c6ae1828c5f823fc3d9"
+    },
+    {
+      "source": "images/AI/human_village_scene.png",
+      "path": "assets/sources/images/AI/human_village_scene.png",
+      "bytes": 855602,
+      "sha256": "2c62fa065f0c355cdddc9a7fb578827ec808c5cdc2f11887e57d827cb09bdafc"
+    },
+    {
+      "source": "images/AI/moriya_shrine_official.jpg",
+      "path": "assets/sources/images/AI/moriya_shrine_official.jpg",
+      "bytes": 18011,
+      "sha256": "1ff2c48e9043208f71a196852564d3ee4bd30234405c85c1ab39664003e9785b"
+    },
+    {
+      "source": "images/AI/moriya_shrine_scene.png",
+      "path": "assets/sources/images/AI/moriya_shrine_scene.png",
+      "bytes": 941307,
+      "sha256": "2a513712d30afa7887af03c8448fb863792b628ce9fee243b774f42c3ac908e4"
+    },
+    {
+      "source": "images/AI/myouren_temple_scene.png",
+      "path": "assets/sources/images/AI/myouren_temple_scene.png",
+      "bytes": 763742,
+      "sha256": "380f28ed74ef716bbfee33b6cd0303a1a9415bdbf53108a6da289ea82adda001"
+    },
+    {
+      "source": "images/AI/shrine_material_sample1.jpg",
+      "path": "assets/sources/images/AI/shrine_material_sample1.jpg",
+      "bytes": 56253,
+      "sha256": "be26938fbd76ad369dbf7492f7a8a9397430c7db2cc45d9c09572847b110089c"
+    },
+    {
+      "source": "images/AI/shrine_material_sample2.jpg",
+      "path": "assets/sources/images/AI/shrine_material_sample2.jpg",
+      "bytes": 65026,
+      "sha256": "a69bd137f49ab0fbeb1b4a418e1020ea9eea088c1f3f744ab08f21f818ef050f"
+    },
+    {
+      "source": "images/人类村落/__hakurei_reimu_touhou_drawn_by_a_shisuka__sample-7c6467b5d53113a71e7762aed470bed7.jpg",
+      "path": "assets/sources/images/人类村落/__hakurei_reimu_touhou_drawn_by_a_shisuka__sample-7c6467b5d53113a71e7762aed470bed7.jpg",
+      "bytes": 151222,
+      "sha256": "d9b69fb16bae6c5c70bb579dbc8c0e899959b5811797edc2fab9b94acbe65d79"
+    },
+    {
+      "source": "images/人类村落/__kamishirasawa_keine_touhou_drawn_by_namiki_remiter00__sample-b2fa94ba383862b2cd7b903166a6d837.jpg",
+      "path": "assets/sources/images/人类村落/__kamishirasawa_keine_touhou_drawn_by_namiki_remiter00__sample-b2fa94ba383862b2cd7b903166a6d837.jpg",
+      "bytes": 112708,
+      "sha256": "0400677bdb76a082b1c6b2f2e3223826e9f447862f28e441c09947ec550e4bfb"
+    },
+    {
+      "source": "images/人类村落/__kirisame_marisa_touhou_drawn_by_sasami_shiroi_fuwafuwa__sample-528357024202b98ccff8cad856f9e621.jpg",
+      "path": "assets/sources/images/人类村落/__kirisame_marisa_touhou_drawn_by_sasami_shiroi_fuwafuwa__sample-528357024202b98ccff8cad856f9e621.jpg",
+      "bytes": 155359,
+      "sha256": "cbc6d496153e723f1b1d019a4b8767336a6addc96c101a6a1717e072a0bbf79c"
+    },
+    {
+      "source": "images/人类村落/__konpaku_youmu_saigyouji_yuyuko_and_okunoda_miyoi_touhou_drawn_by_sugiyama_ichirou__sample-89fdd1f0d531055183e5ef86dffb7056.jpg",
+      "path": "assets/sources/images/人类村落/__konpaku_youmu_saigyouji_yuyuko_and_okunoda_miyoi_touhou_drawn_by_sugiyama_ichirou__sample-89fdd1f0d531055183e5ef86dffb7056.jpg",
+      "bytes": 179417,
+      "sha256": "9aa1977a8889ecf09fc173e2635f2de9d266fd0a4e678cadd8321255523adc45"
+    },
+    {
+      "source": "images/人类村落/__touhou_and_1_more__sample-0a9ab8a5e68b265af252bf967b9c804c.jpg",
+      "path": "assets/sources/images/人类村落/__touhou_and_1_more__sample-0a9ab8a5e68b265af252bf967b9c804c.jpg",
+      "bytes": 160108,
+      "sha256": "5f9f5af23891c11e7771d47e573835231fd8038b71b25ff73edef405bb5991c9"
+    },
+    {
+      "source": "images/人类村落/人类村落全貌（三月精V4话20）.jpg",
+      "path": "assets/sources/images/人类村落/人类村落全貌（三月精V4话20）.jpg",
+      "bytes": 370634,
+      "sha256": "1b57024cf5c1fbc4b57e7e5647a47761730c525f01b1d5e3715460c370e61480"
+    },
+    {
+      "source": "images/博丽神社/__hakurei_reimu_and_kirisame_marisa_touhou_drawn_by_rcs_4__sample-52e930c149d324aea177ea5c03eebd8a.jpg",
+      "path": "assets/sources/images/博丽神社/__hakurei_reimu_and_kirisame_marisa_touhou_drawn_by_rcs_4__sample-52e930c149d324aea177ea5c03eebd8a.jpg",
+      "bytes": 173504,
+      "sha256": "b550a68b95a93e79044bd28c656bafafa58dd738afca6ca0bd352c3f2ec915a4"
+    },
+    {
+      "source": "images/博丽神社/__hakurei_reimu_kirisame_marisa_and_komano_aunn_touhou_drawn_by_inuno_rakugaki__sample-5907b51839a6789e7b56e52dde24c218.jpg",
+      "path": "assets/sources/images/博丽神社/__hakurei_reimu_kirisame_marisa_and_komano_aunn_touhou_drawn_by_inuno_rakugaki__sample-5907b51839a6789e7b56e52dde24c218.jpg",
+      "bytes": 155838,
+      "sha256": "4835d789db77031122aec57ca41898e66f8b86994b6c741a8f89463892556692"
+    },
+    {
+      "source": "images/博丽神社/__hakurei_reimu_kirisame_marisa_remilia_scarlet_komeiji_koishi_ibuki_suika_and_5_more_touhou_drawn_by_nengo__sample-4744c779ace3e1cf8671c7f2326bd2d7.jpg",
+      "path": "assets/sources/images/博丽神社/__hakurei_reimu_kirisame_marisa_remilia_scarlet_komeiji_koishi_ibuki_suika_and_5_more_touhou_drawn_by_nengo__sample-4744c779ace3e1cf8671c7f2326bd2d7.jpg",
+      "bytes": 252669,
+      "sha256": "be86e5f2036900639a7f5513cec203e46f2cf9abcd5dce03afc04aedab9a3216"
+    },
+    {
+      "source": "images/博丽神社/__hakurei_reimu_touhou_drawn_by_harikane0__sample-de678cd6c5c657169302b151d48a4e0c.jpg",
+      "path": "assets/sources/images/博丽神社/__hakurei_reimu_touhou_drawn_by_harikane0__sample-de678cd6c5c657169302b151d48a4e0c.jpg",
+      "bytes": 223081,
+      "sha256": "cea26a583206c08d32f46f690d881c151fa98a9068bc197a2a2a4430f18401fc"
+    },
+    {
+      "source": "images/命莲寺/__cirno_kasodani_kyouko_star_sapphire_luna_child_sunny_milk_and_1_more_touhou_and_1_more_drawn_by_rotte_1109__sample-6c88933c55a6f08f6998b35c6de6dca4.jpg",
+      "path": "assets/sources/images/命莲寺/__cirno_kasodani_kyouko_star_sapphire_luna_child_sunny_milk_and_1_more_touhou_and_1_more_drawn_by_rotte_1109__sample-6c88933c55a6f08f6998b35c6de6dca4.jpg",
+      "bytes": 176539,
+      "sha256": "a1e925c868448e6c2f1c79e7c74e0a318acf5a0cc3dd69a32ad40b85660e8413"
+    },
+    {
+      "source": "images/命莲寺/__hakurei_reimu_konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_tatara_kogasa_and_5_more_touhou_and_1_more_drawn_by_siirakannu__sample-31e086c4f8a7420b323ace84d793bf22.jpg",
+      "path": "assets/sources/images/命莲寺/__hakurei_reimu_konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_tatara_kogasa_and_5_more_touhou_and_1_more_drawn_by_siirakannu__sample-31e086c4f8a7420b323ace84d793bf22.jpg",
+      "bytes": 335907,
+      "sha256": "0d0fe2832976b2679e7090b13233c17e9ad1d8cad5c34b90586920c6594f531a"
+    },
+    {
+      "source": "images/命莲寺/__hijiri_byakuren_touhou_and_1_more_drawn_by_shiba_0__3d82f401d782397d2113514a4789ac79.png",
+      "path": "assets/sources/images/命莲寺/__hijiri_byakuren_touhou_and_1_more_drawn_by_shiba_0__3d82f401d782397d2113514a4789ac79.png",
+      "bytes": 443715,
+      "sha256": "a5078e690731e39870e99f02ab95ab9315f34d34529f1263e102c141a7f2726e"
+    },
+    {
+      "source": "images/命莲寺/__konpaku_youmu_touhou_drawn_by_yasuharasora__sample-b7fbe6c35f681c742255f8087e921f4b.jpg",
+      "path": "assets/sources/images/命莲寺/__konpaku_youmu_touhou_drawn_by_yasuharasora__sample-b7fbe6c35f681c742255f8087e921f4b.jpg",
+      "bytes": 135212,
+      "sha256": "7a0316904d1fcfa83645a086b248f307cb790288839c27720971cc39a95ef10d"
+    },
+    {
+      "source": "images/命莲寺/__nazrin_and_kasodani_kyouko_touhou_drawn_by_azumi_madogiwa_bocchi_seki__31d22d5a18a4c13be3ac91245dd1f39e.jpg",
+      "path": "assets/sources/images/命莲寺/__nazrin_and_kasodani_kyouko_touhou_drawn_by_azumi_madogiwa_bocchi_seki__31d22d5a18a4c13be3ac91245dd1f39e.jpg",
+      "bytes": 664952,
+      "sha256": "da5cd33be61c9839244004e03903339ac6b18cb1f167ba97e900e89c50c881ae"
+    },
+    {
+      "source": "images/命莲寺/__nazrin_toramaru_shou_and_kasodani_kyouko_touhou_drawn_by_shiratama_hockey__sample-b9f33233c3017d80ba827b994379d4c9.jpg",
+      "path": "assets/sources/images/命莲寺/__nazrin_toramaru_shou_and_kasodani_kyouko_touhou_drawn_by_shiratama_hockey__sample-b9f33233c3017d80ba827b994379d4c9.jpg",
+      "bytes": 230153,
+      "sha256": "6aa270ad97b9e7ed27718bab5e4a8f0169598277dc9832fabafd3326c0bd104d"
+    },
+    {
+      "source": "images/命莲寺/__tatara_kogasa_nazrin_hijiri_byakuren_houjuu_nue_toramaru_shou_and_4_more_touhou_drawn_by_arkatopia__sample-1937a3566812c43cf163decda4cdee09.jpg",
+      "path": "assets/sources/images/命莲寺/__tatara_kogasa_nazrin_hijiri_byakuren_houjuu_nue_toramaru_shou_and_4_more_touhou_drawn_by_arkatopia__sample-1937a3566812c43cf163decda4cdee09.jpg",
+      "bytes": 352008,
+      "sha256": "950317b8a770b6e597ef3958227776c3aafb5ea75960481f1ab1976e5a9ea7ec"
+    },
+    {
+      "source": "images/守矢神社/__hakurei_reimu_and_kochiya_sanae_touhou_drawn_by_akashio_loli_ace__sample-88e4ea9c638c65bf11036af1bce0ac75.jpg",
+      "path": "assets/sources/images/守矢神社/__hakurei_reimu_and_kochiya_sanae_touhou_drawn_by_akashio_loli_ace__sample-88e4ea9c638c65bf11036af1bce0ac75.jpg",
+      "bytes": 319433,
+      "sha256": "f4a99327d5dcc24a955ae28c0a353a4bf3ac682b0f45d8e7d2bd5be514d5769f"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_and_moriya_suwako_touhou_drawn_by_kawahara_fantasia__a2f92a3f853a4442d01fb06c403fdd4d.jpg",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_and_moriya_suwako_touhou_drawn_by_kawahara_fantasia__a2f92a3f853a4442d01fb06c403fdd4d.jpg",
+      "bytes": 835776,
+      "sha256": "90008fc4abb7f3b7490f01099ac7d4162cdcfb0c22d530a71727b421ac01a637"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_moriya_suwako_and_yasaka_kanako_touhou_drawn_by_satellitedragon__sample-14129b46d41455a5d0b6a99bd8cd047a.jpg",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_moriya_suwako_and_yasaka_kanako_touhou_drawn_by_satellitedragon__sample-14129b46d41455a5d0b6a99bd8cd047a.jpg",
+      "bytes": 112046,
+      "sha256": "15d655842c4aaed7db78dabdaae5aee41af89409f7abf4edcb7f89e5ce0256b0"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_akasaka_sato__sample-1135d8622f7c29e7594fca64bc7abc8a.jpg",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_akasaka_sato__sample-1135d8622f7c29e7594fca64bc7abc8a.jpg",
+      "bytes": 137821,
+      "sha256": "f9fbbaee2394121e6b8fb72df8a9f48e11e579f26eb7090427d6b82fb5e31a9b"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_emerane__sample-8b885e955e01cc8534797b009df1476e.jpg",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_emerane__sample-8b885e955e01cc8534797b009df1476e.jpg",
+      "bytes": 308370,
+      "sha256": "3b6cefa58db5594357dd4aa49bc46cf2a75aa2f991e28919f0d2715f3f4df6d7"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_fuzichoco__f37832d006d7c5020b89b19061235cc3.png",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_fuzichoco__f37832d006d7c5020b89b19061235cc3.png",
+      "bytes": 557454,
+      "sha256": "7f9ce6c48a7194768e667162f4b7faf3e6cdc3203f3f3ea4d3273a192c177a8f"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_rotte_1109__sample-ad4bf36ccbe6b58c2fbfc77be34979ed.jpg",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_rotte_1109__sample-ad4bf36ccbe6b58c2fbfc77be34979ed.jpg",
+      "bytes": 187092,
+      "sha256": "8b04bdde4ebd82bea56584d2752c38fdf0daab9cbe54c684308479e92b69f98c"
+    },
+    {
+      "source": "images/守矢神社/__kochiya_sanae_touhou_drawn_by_ya_yuan__sample-8b5e81f73d2082f39a946400fb26387d.jpg",
+      "path": "assets/sources/images/守矢神社/__kochiya_sanae_touhou_drawn_by_ya_yuan__sample-8b5e81f73d2082f39a946400fb26387d.jpg",
+      "bytes": 213511,
+      "sha256": "209fd599142c0c3f88605477c0306a3eacfaeea04df91d45bfcf13905e4acf4a"
+    },
+    {
+      "source": "images/守矢神社/__komeiji_koishi_touhou_drawn_by_skyspace__sample-f2aa436994993b24f85b42f4fe845e4c.jpg",
+      "path": "assets/sources/images/守矢神社/__komeiji_koishi_touhou_drawn_by_skyspace__sample-f2aa436994993b24f85b42f4fe845e4c.jpg",
+      "bytes": 175849,
+      "sha256": "6e1cf3bef2797d0e85c3ad7b248391c50b31ac19a29fb680c34e16db1033fb15"
+    },
+    {
+      "source": "images/守矢神社/__moriya_suwako_touhou_and_1_more_drawn_by_ugume__53dfc524b161cef13fb2e07586a7b4b8.png",
+      "path": "assets/sources/images/守矢神社/__moriya_suwako_touhou_and_1_more_drawn_by_ugume__53dfc524b161cef13fb2e07586a7b4b8.png",
+      "bytes": 370750,
+      "sha256": "05f90ff44ed6ba02d8e71f4a146b082e0f20c68ee3ec1e54d415e31dcda8df49"
+    },
+    {
+      "source": "images/守矢神社/__moriya_suwako_touhou_and_3_more_drawn_by_fuzichoco__8a5166d658088a441bdf95727a4df91c.png",
+      "path": "assets/sources/images/守矢神社/__moriya_suwako_touhou_and_3_more_drawn_by_fuzichoco__8a5166d658088a441bdf95727a4df91c.png",
+      "bytes": 1315282,
+      "sha256": "6f5a4801e9ab1db95574bfd9c0e027f407290737b74b5c15ec7100bc1153435c"
+    },
+    {
+      "source": "images/永远亭/__fujiwara_no_mokou_and_inaba_tewi_touhou_drawn_by_amino_tn7135__sample-d12e6fb79bedb18c127bc4b35fb1eceb.jpg",
+      "path": "assets/sources/images/永远亭/__fujiwara_no_mokou_and_inaba_tewi_touhou_drawn_by_amino_tn7135__sample-d12e6fb79bedb18c127bc4b35fb1eceb.jpg",
+      "bytes": 429235,
+      "sha256": "029e87a73a6d771618c25c7a9c1b1a344090cb559d314480afce22c537bdbb25"
+    },
+    {
+      "source": "images/永远亭/__houraisan_kaguya_and_inaba_mob_touhou_drawn_by_fuepo__sample-566636a2918763e6fa58eb2c00017486.jpg",
+      "path": "assets/sources/images/永远亭/__houraisan_kaguya_and_inaba_mob_touhou_drawn_by_fuepo__sample-566636a2918763e6fa58eb2c00017486.jpg",
+      "bytes": 259483,
+      "sha256": "e32ff84d336ff2f45404f6f80be275c026de0172831b1246f079de974492ff2d"
+    },
+    {
+      "source": "images/永远亭/__houraisan_kaguya_and_yagokoro_eirin_touhou_drawn_by_otomeza_ryuseigun__sample-e6256523e4b5de983add063c33da0857.jpg",
+      "path": "assets/sources/images/永远亭/__houraisan_kaguya_and_yagokoro_eirin_touhou_drawn_by_otomeza_ryuseigun__sample-e6256523e4b5de983add063c33da0857.jpg",
+      "bytes": 189344,
+      "sha256": "aaa720823573a8b6015aff64d35d6a71696f6eba975d086729f043b4d7826e0e"
+    },
+    {
+      "source": "images/永远亭/__houraisan_kaguya_touhou_drawn_by_shimoda_masaya__sample-65d71d5c36afa0d131d7821b7fa40cdb.jpg",
+      "path": "assets/sources/images/永远亭/__houraisan_kaguya_touhou_drawn_by_shimoda_masaya__sample-65d71d5c36afa0d131d7821b7fa40cdb.jpg",
+      "bytes": 108880,
+      "sha256": "7a8f2fae833246e86d9a152f03501c5fbea02053bf504f0a875ca5e25873d46e"
+    },
+    {
+      "source": "images/永远亭/__inaba_tewi_touhou_drawn_by_hippppodraw__sample-dbded43fe27ad786d664dfa1d8333f89.jpg",
+      "path": "assets/sources/images/永远亭/__inaba_tewi_touhou_drawn_by_hippppodraw__sample-dbded43fe27ad786d664dfa1d8333f89.jpg",
+      "bytes": 79953,
+      "sha256": "e36149469ca2ae3213551fe538fa21e8a2a0b6036891274a4df982cfee8c4447"
+    },
+    {
+      "source": "images/永远亭/__konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_houraisan_kaguya_inaba_tewi_and_2_more_touhou_drawn_by_train_90__8e096b99678ac59749a6d226c6e9fedf.png",
+      "path": "assets/sources/images/永远亭/__konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_houraisan_kaguya_inaba_tewi_and_2_more_touhou_drawn_by_train_90__8e096b99678ac59749a6d226c6e9fedf.png",
+      "bytes": 697488,
+      "sha256": "fbd7fbcf57015142925cd7394d62c035e507fa62b2983e3d319f3b4b2d6adfdb"
+    },
+    {
+      "source": "images/永远亭/__reisen_udongein_inaba_touhou_drawn_by_utanokatati__sample-5a7916b3bb55f203a32d2d99b14217b9.jpg",
+      "path": "assets/sources/images/永远亭/__reisen_udongein_inaba_touhou_drawn_by_utanokatati__sample-5a7916b3bb55f203a32d2d99b14217b9.jpg",
+      "bytes": 155658,
+      "sha256": "a908a363375aca816647e30a7cb470bd8a96a5356d35e4cabd7cef524ac8c23d"
+    },
+    {
+      "source": "images/永远亭/__touhou_and_1_more_drawn_by_aoha_twintail__sample-249d088eb4231bb5d1a5f537320661b7.jpg",
+      "path": "assets/sources/images/永远亭/__touhou_and_1_more_drawn_by_aoha_twintail__sample-249d088eb4231bb5d1a5f537320661b7.jpg",
+      "bytes": 153330,
+      "sha256": "34790b1f844ca5e775b8028d2e6bb0e6d91799480e03e01c71507405f50624a7"
+    },
+    {
+      "source": "images/永远亭/__touhou_and_1_more_drawn_by_justinas_vitkus__sample-d5cdd070400a856b342eb7d1642c4179.jpg",
+      "path": "assets/sources/images/永远亭/__touhou_and_1_more_drawn_by_justinas_vitkus__sample-d5cdd070400a856b342eb7d1642c4179.jpg",
+      "bytes": 95678,
+      "sha256": "6581a77ee462b5286e8d8b47f18934afb4f2930fc43cc39096934d13690210bb"
+    },
+    {
+      "source": "images/永远亭/__touhou_and_1_more_drawn_by_kosian__sample-fd2968eaf471ac9a8303a2f59f13b581.jpg",
+      "path": "assets/sources/images/永远亭/__touhou_and_1_more_drawn_by_kosian__sample-fd2968eaf471ac9a8303a2f59f13b581.jpg",
+      "bytes": 59860,
+      "sha256": "90e4a57cf93036093621a3447dd97b337cf1952927f652e3375b9bd0994e0c06"
+    },
+    {
+      "source": "images/背景/命莲寺（深秘录）昼.png",
+      "path": "assets/sources/images/背景/命莲寺（深秘录）昼.png",
+      "bytes": 748578,
+      "sha256": "9cfb647cce54294faae33dee94ead19de5601070add41363ef3967d7c21d6bdd"
+    },
+    {
+      "source": "images/魔法之森/50 (1).webp",
+      "path": "assets/sources/images/魔法之森/50 (1).webp",
+      "bytes": 66694,
+      "sha256": "c5a883729c066c7a519736deb38f41e1e79ea4902e01953d6d79010b8e812ca0"
+    },
+    {
+      "source": "images/魔法之森/__alice_margatroid_and_shanghai_doll_touhou_drawn_by_miyakure__78a3280d34164de956466315ae364ac9.png",
+      "path": "assets/sources/images/魔法之森/__alice_margatroid_and_shanghai_doll_touhou_drawn_by_miyakure__78a3280d34164de956466315ae364ac9.png",
+      "bytes": 1335295,
+      "sha256": "f19735df792ba560727569c27a8b09fc3ef62bcfeda85adbc53257f9b64831e7"
+    },
+    {
+      "source": "images/魔法之森/__alice_margatroid_touhou_drawn_by_tonan_l0l0l0l0l0l__sample-1e17f88ecd46485ad1c412177a1f8db8.jpg",
+      "path": "assets/sources/images/魔法之森/__alice_margatroid_touhou_drawn_by_tonan_l0l0l0l0l0l__sample-1e17f88ecd46485ad1c412177a1f8db8.jpg",
+      "bytes": 262703,
+      "sha256": "ed08ee4e9bffb3cc4fd07e7e1265fee328a9f55520c8b8cd34dc6e316e904f6c"
+    },
+    {
+      "source": "images/魔法之森/__kirisame_marisa_and_alice_margatroid_touhou_drawn_by_an2a__sample-8aac1c7eb7e3f8d5029ad1ad0d6efec1.jpg",
+      "path": "assets/sources/images/魔法之森/__kirisame_marisa_and_alice_margatroid_touhou_drawn_by_an2a__sample-8aac1c7eb7e3f8d5029ad1ad0d6efec1.jpg",
+      "bytes": 248030,
+      "sha256": "4c27a9f58311f41089e49d28994c4c731c9ccc61869c383fff92ae0c1b7362c4"
+    },
+    {
+      "source": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_berabou__sample-33bad2c5c8859221c8e4bafd8ceed056.jpg",
+      "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_berabou__sample-33bad2c5c8859221c8e4bafd8ceed056.jpg",
+      "bytes": 492984,
+      "sha256": "d0974859c31366488f8eded70db15c94eb8ba9870d2763e81292561d86618971"
+    },
+    {
+      "source": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_dise_psychoro__94edbcfb5633de57e04806fea78fb791.jpg",
+      "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_dise_psychoro__94edbcfb5633de57e04806fea78fb791.jpg",
+      "bytes": 1416320,
+      "sha256": "93f35e7117363f47a84f4cfa348b6d01642f0d7439301e8cd2506bdd2505c8be"
+    },
+    {
+      "source": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_doggo_1d34__sample-8da8457ed80280b937d27b76bfffd344.jpg",
+      "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_doggo_1d34__sample-8da8457ed80280b937d27b76bfffd344.jpg",
+      "bytes": 121151,
+      "sha256": "9ceee378e0e9d9de4ec0c4cb452e39888d3bc96130a68694e19a35500240d28e"
+    },
+    {
+      "source": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_meishou_mitei_mimitei__c4db434ed58646e1a6baf1bc204aa261.jpg",
+      "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_meishou_mitei_mimitei__c4db434ed58646e1a6baf1bc204aa261.jpg",
+      "bytes": 129558,
+      "sha256": "3a2fce1bcb5cd9000d3dbaeb0fc91dcd1253f2aad92897e76933da0ee232552a"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_剑士埴轮.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_剑士埴轮.png",
+      "bytes": 570172,
+      "sha256": "0d1afd79d69c545d96f0d0f73602c43c7bb0deacc6786f949d712fa75d17673b"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_埴轮卫队.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_埴轮卫队.png",
+      "bytes": 721258,
+      "sha256": "0ded3cd8bff1652b9683f476e0bf1db7f9a7c117fe12e6e1055e76044ca05e15"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_弓兵埴轮.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_弓兵埴轮.png",
+      "bytes": 535262,
+      "sha256": "98f723e25a119eb60caaff2c9145b82bcb3fca9727f87cc3ad2a649b5f9f83c6"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_骑士埴轮.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_骑士埴轮.png",
+      "bytes": 688020,
+      "sha256": "f93b78bcac22024c43c14b2bd548fe3b84d2cf89a4acf29e09ad9fa0ae9e4688"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/特殊卡_上海人形.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/特殊卡_上海人形.png",
+      "bytes": 469473,
+      "sha256": "c5e791638639d3583c42023ad7be593ee465c7771be948eba1ad6108e41a9f97"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/白卡_法力经典.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/白卡_法力经典.png",
+      "bytes": 613935,
+      "sha256": "f62c539a78e48ced898cfdb95410b30c423a4ef393665fd2ab49d050894944df"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/红卡_后户之门.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/红卡_后户之门.png",
+      "bytes": 338243,
+      "sha256": "4e106d905fc8a4a815111015adddd44a8298c838d4d148344d3628f9a43aefce"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/绿卡_本回合全员强打.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/绿卡_本回合全员强打.png",
+      "bytes": 797668,
+      "sha256": "6a86b303621e14c388a7e39c48e3411b1137f1c3429c4503690f932173a78a79"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_不死鸟之尾.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_不死鸟之尾.png",
+      "bytes": 589493,
+      "sha256": "cecdc5df84ddfdfb8dd134335fe57a0f563e70317b8c9cf402c3e7ae26568f0c"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_圣德太子的威光.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_圣德太子的威光.png",
+      "bytes": 964270,
+      "sha256": "7af2718e22359b6eccd9c61ad705e8d8a72fe624d8aee8621eeef2d49f1eebfe"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_宴会.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_宴会.png",
+      "bytes": 887571,
+      "sha256": "dd2cdd52b2725f83ffc3fde0b4667fb5a8575a2d058da652edeb8691b2906a9c"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_希望之面.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_希望之面.png",
+      "bytes": 677960,
+      "sha256": "971ffdc2fcbc70965e16ff464d7886c44488cd58bc746438a620c37d71872fc4"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_心绮楼演舞.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_心绮楼演舞.png",
+      "bytes": 883893,
+      "sha256": "e8dd4d62426a15ff79892c28f214a4f948f8c589f12edcc0bc971cdfb5fa9dfa"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_被厌恶者的哲学.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_被厌恶者的哲学.png",
+      "bytes": 788567,
+      "sha256": "49327e90515263c5cf38ea71ad21b28db683f0e7ba9d889871b20501287ee320"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_辉针剑.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_辉针剑.png",
+      "bytes": 531014,
+      "sha256": "72ecee71a76daa60dd52fe4d0afe24cebf0f55da81fd6834c197fc10bbabe3c1"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_魔法的笠地藏.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_魔法的笠地藏.png",
+      "bytes": 517015,
+      "sha256": "4865dfffe059cc4a34a48dea7908852c31d7531d9d44cec66c4994355b64a034"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_制御棒.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_制御棒.png",
+      "bytes": 627531,
+      "sha256": "66c27d09f7c2fbbb53c458daf23b60541493059f1083ecf57653f6b60cf57918"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_地震.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_地震.png",
+      "bytes": 559423,
+      "sha256": "484cdb03c859f1d049b5497d9f0a521481ea50aaf3ee69bc3919082e6f7ed879"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_帽子先生.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_帽子先生.png",
+      "bytes": 404663,
+      "sha256": "864a998fc85f6cd797cc8e9f6d4dafc75be5a6d8eba9eaeff1b9c0e623ae3aa7"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_灵异珠.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_灵异珠.png",
+      "bytes": 717196,
+      "sha256": "bf49bff83bec0b2d5638629c717b73566839321cdbf16bdf1506bafa037c49da"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_纯粹的狂气.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_纯粹的狂气.png",
+      "bytes": 729525,
+      "sha256": "227d0a658d11ea4359da6216cd59711108e60959adbc137960bc04ce61da8e04"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_耳边响起的邪恶低语.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_耳边响起的邪恶低语.png",
+      "bytes": 785351,
+      "sha256": "9c6dd80b9f58caadb13802b15c61948e4e4f4fa9358297aa16e155daaa3ee630"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_被污染的弹幕游戏.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_被污染的弹幕游戏.png",
+      "bytes": 745359,
+      "sha256": "0e16685ea324392280d6cee14bb51c44fb09ce4ed1f8dc6a87455c81154624ea"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_要石.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_要石.png",
+      "bytes": 725128,
+      "sha256": "80f44d7be10feef42fadf70b5c58a96f247df5ebf586b1d374f247480e038879"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_克劳恩皮丝.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_克劳恩皮丝.png",
+      "bytes": 607628,
+      "sha256": "697d9700ec11c2bc721bc928762d6ed135fdf0fa3da04e6000d1afc61dbea4dd"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
+      "bytes": 872284,
+      "sha256": "aa87eaf7ce70fa82a7399cf457927ba487efe9e11dafc4317fc72399ceadb5ef"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_古明地觉.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_古明地觉.png",
+      "bytes": 826990,
+      "sha256": "bfb266f8e677dc186f530f23e82caf94903719aaf3f1b89c4da48b7ab4ddc8a0"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_四季映姬.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_四季映姬.png",
+      "bytes": 740847,
+      "sha256": "4d673c26698dc52a65dd2570c600d27de6971f890f180ea285eb35382a28330a"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_埴安神袿姬.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_埴安神袿姬.png",
+      "bytes": 1137340,
+      "sha256": "4f7177a86468eb62ff43ec2cc0bdb783fc454e06fadc4296d38d46589f911ba6"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_天子V2.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_天子V2.png",
+      "bytes": 885392,
+      "sha256": "b00861f1f1f3a51cb93935edb7b391e4898b07f0967ff2eb8334f0954d137b26"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
+      "bytes": 877664,
+      "sha256": "9cbdeea175a0329e608b8e17fdb4477e043a02deb09e7c9320830c9855f817f5"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_日白残无.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_日白残无.png",
+      "bytes": 690826,
+      "sha256": "542ef53264f6475bf699708ada6be17599b3740cbd30576e8ea071da591520d8"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_洩矢诹访子.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_洩矢诹访子.png",
+      "bytes": 777972,
+      "sha256": "bf56565c5596501d42340efc758c5da67c02533bc9bb1a4b0fdd08d9ca0ac373"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
+      "bytes": 813017,
+      "sha256": "cd05e5a00c4252c0a87ed532f3cd00b190c96bae20e5f21442dfc58bc2c4086d"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_秦心.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_秦心.png",
+      "bytes": 1014559,
+      "sha256": "8ce2bfca73506f320be33bc90b1531504dbcbadb4911d20268bd5181ef631189"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
+      "bytes": 660898,
+      "sha256": "6e92eca86dfde3932511e03ae780a1050efd6253d8f4d308420809cb49a2c53f"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
+      "bytes": 753032,
+      "sha256": "0a06062b4403969be58ba51d9f9b0212b8c8088f639c4c34561ba68b0648df53"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_鬼人正邪.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_鬼人正邪.png",
+      "bytes": 814317,
+      "sha256": "a6a469dd2b99540162977b785276a081c96ffe8c9b055b8f683587ef1066d8c4"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
+      "bytes": 836943,
+      "sha256": "98a24bde015f4c305f28520f40fa61d6da7dfa54f685df325c02f4e4aa417aa3"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_伊吹萃香.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_伊吹萃香.png",
+      "bytes": 942268,
+      "sha256": "28916629911a16520366a1ac55d774ba1b0840b1c89f482685f830a49d6b2343"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_八云蓝.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_八云蓝.png",
+      "bytes": 1172798,
+      "sha256": "993d91c08975c46ea92c4f4af7f344ebee10061b8c449af738c7ff08ef9db800"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_冴月麟.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_冴月麟.png",
+      "bytes": 1075681,
+      "sha256": "4e1d55bb4427abd1319d43c77c129a334de11d079d99ff39f7c5b803504efc0c"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
+      "bytes": 908762,
+      "sha256": "dd101590510d63a1c1c4090faac11f78168da51ab14489baaf10701e3abff4cb"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
+      "bytes": 846704,
+      "sha256": "2eeabc312e664bf02e00e16d61f0ecb4c79032a73cf7a080932d954c7c48d346"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_姬海棠果.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_姬海棠果.png",
+      "bytes": 1031266,
+      "sha256": "7d994e2263dbcbf70cc68c8d0d847f4811e80eabfc36b8fe0de9c63ccc8be650"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_射命丸文.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_射命丸文.png",
+      "bytes": 949577,
+      "sha256": "3b85bbd9608c791cd3bccc2edddc245de074586c2c1bfc4ccb1a394635673fcc"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_火焰猫燐.jpg",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_火焰猫燐.jpg",
+      "bytes": 138123,
+      "sha256": "2ded2697c9ea3c4786735c2d2b2b7104ef3366727015ec40cd82d20ba301ceec"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_爱丽丝.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_爱丽丝.png",
+      "bytes": 1020261,
+      "sha256": "f77b9d22eaa34997efe1e50bca98ad9e920a944ed7659dcd2353782180be8717"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_铃仙.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_铃仙.png",
+      "bytes": 1119027,
+      "sha256": "49dcb6d2540eb2f09d6f1afe1737052d107a8089d4e61dfb8f0414b4bd04a414"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
+      "bytes": 975175,
+      "sha256": "952df3d3fb8c3f0d423322f6d6ea9cd4e41bb3c3491045d81c2d9b03c3a0f65e"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_风见幽香.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_风见幽香.png",
+      "bytes": 868392,
+      "sha256": "02db2fcf28563c9bb3e7fbf9c98e2da442a11958433efb5b75cedac1b071f248"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
+      "bytes": 806884,
+      "sha256": "45fff86bdaf5d7589941f6d4901af0704028220ff1e5d7f82fac1bda14a7fc14"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
+      "bytes": 775667,
+      "sha256": "cfc55b88aeb6c6accdf8c82e1c9568ab6c49ef17792ae2c36469dadc37df651f"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
+      "bytes": 761330,
+      "sha256": "1daabdb2cd2982329ec00e45f9194b00c31afed57a9270231453b3cadc73dba9"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_古明地恋.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_古明地恋.png",
+      "bytes": 726673,
+      "sha256": "d0d86d0a5f9a448ccb3cea19277280433c6346fda0f7f9eac10fa6c1e232ffeb"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_圣白莲.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_圣白莲.png",
+      "bytes": 896849,
+      "sha256": "eef5ebcff79e427dda792024b9f4de7cdc769ea987c2a40009f1e3b3e93598ad"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_妹红.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_妹红.png",
+      "bytes": 859890,
+      "sha256": "b0baaa7a83d73b589b73a48b9c3f0da4d5e6697ea1935d5a1772ad90f3df2959"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_宇佐见堇子.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_宇佐见堇子.png",
+      "bytes": 903424,
+      "sha256": "0b20ad9ad8a1a5c084706dfc34663a229bf882252f4bc40fa9efbaef0adb8558"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
+      "bytes": 701652,
+      "sha256": "3b5715daa64c146fe6337d0a29a51b5c18c61cc82063c003441f108a6ada67e0"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_屑狐狸.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_屑狐狸.png",
+      "bytes": 432890,
+      "sha256": "f9bacbb0dd3f0b361713cb08890276f31e1581afcd192ed85d9778673e4c0f06"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
+      "bytes": 662148,
+      "sha256": "c04c2e9b72d0ef8f3beb0c0bdaca4857738ea7795b2ad32ff24af97e2a3dfcf1"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
+      "bytes": 742514,
+      "sha256": "0b54faaf0eb202f9ba03f185a4f5ce4979604258e02bc1aae4e5e750c4b3cccc"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
+      "bytes": 716701,
+      "sha256": "1978bfa9ea807dcf6ea937d6c88b829cf285d70c5c64fd561e01304a6d4a2eb4"
+    },
+    {
+      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_霉鬼.png",
+      "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_霉鬼.png",
+      "bytes": 1039886,
+      "sha256": "4a372db79c0ee27148c466cd7d21dae38ccdd5b1602eb25ff9b7fa88a67a1718"
+    },
+    {
+      "source": "资源卡/_extracted/cards.json",
+      "path": "assets/sources/资源卡/_extracted/cards.json",
+      "bytes": 17417,
+      "sha256": "d5fbcd1c53d18de76a05c7cdc74776af57716358f07b853c62bcae893e3f61de"
+    },
+    {
+      "source": "资源卡/_extracted/dlc_cards.json",
+      "path": "assets/sources/资源卡/_extracted/dlc_cards.json",
+      "bytes": 16177,
+      "sha256": "152105a1a2754ebe8119d3e5f956a128d35f3dbf4bb9702d20d6938145ecc40f"
+    },
+    {
+      "source": "资源卡/_extracted/roles.json",
+      "path": "assets/sources/资源卡/_extracted/roles.json",
+      "bytes": 46286,
+      "sha256": "0c7c20a46d213236ba797c523b7b9417442baeaad91e2e60af4df714ccb70a20"
+    },
+    {
+      "source": "资源卡/_extracted/white_dual_ocr.json",
+      "path": "assets/sources/资源卡/_extracted/white_dual_ocr.json",
+      "bytes": 9497,
+      "sha256": "45796571e681c24c0c9847f17f0a66ac35b60ccad48b82bb19425e95fedfc100"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/QQ图片20220622225740.png",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/QQ图片20220622225740.png",
+      "bytes": 7775232,
+      "sha256": "2abaa5fd1f58920201a84fa2a2da878fdf019db5d373d36058bf8920b0edfa73"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/pad.png",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/pad.png",
+      "bytes": 5794885,
+      "sha256": "ed7d529b1c3fa5036f940243cefb40941d6f76b6490ddde0b499c5ac10214198"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/三月精.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/三月精.jpg",
+      "bytes": 613331,
+      "sha256": "963173e6035341eabfdd0893332a93ea0a76912fed5a281ab42cb867d4d05eef"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/刨冰.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/刨冰.jpg",
+      "bytes": 246830,
+      "sha256": "621410cf033d321dfe51693d18919cb9820e8c0421423ca09822260b23d3eac0"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/博丽的赛钱箱.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/博丽的赛钱箱.jpg",
+      "bytes": 316086,
+      "sha256": "aa55b0b4032d635a3abcf155e0b094a36935787f8e6ca794e7169bb5c982d1b4"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/博丽的赛钱箱2.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/博丽的赛钱箱2.jpg",
+      "bytes": 223372,
+      "sha256": "b62bea19a0ce4e32cbbb5d34b137ebdba1f5b9827032ccb269e9859afb443236"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/咲夜的怀表.png",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/咲夜的怀表.png",
+      "bytes": 9544385,
+      "sha256": "f7529b39e755127eabce00956c93359d583cf6569f96f43da4f4d5fe6fd9f81f"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/审判.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/审判.jpg",
+      "bytes": 111671,
+      "sha256": "3209d54e38d8946153503be970cec0f187c43ed2512aadc6e0085add50db26b3"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/宴会解决.png",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/宴会解决.png",
+      "bytes": 4679035,
+      "sha256": "a36a85c4d8ef12627d561fded3ef1898a4825c7668ae49b10d118d105f1d16e2"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/异变解决2.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/异变解决2.jpg",
+      "bytes": 1419432,
+      "sha256": "6fd91ee24f135f0f00ea64fa62da3ed49bf75b5779858ebf57097f20d712ce4f"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/探知棒.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/探知棒.jpg",
+      "bytes": 751072,
+      "sha256": "0a143ef3add7ce0e08eec9f953165851acb85dc21f41346a2ca0133c974bffe0"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/永远亭的治疗（奶1d6）.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/永远亭的治疗（奶1d6）.jpg",
+      "bytes": 1193644,
+      "sha256": "ee32113a4064bfe1fef8133a640449ea2aef171d300ffca4efbd28fc8fce196f"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/白楼剑.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/白楼剑.jpg",
+      "bytes": 2685476,
+      "sha256": "b0a5229892083260365ddf22603498e244c26cf6ac685271729b00e861b36383"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/神枪.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/神枪.jpg",
+      "bytes": 1298611,
+      "sha256": "c73da90f95b0087698d7f95d94f45c56d3fdc3dfcc7d9a54d6c891a3624990a8"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/觉的第三只眼.png",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/觉的第三只眼.png",
+      "bytes": 423714,
+      "sha256": "ebd6217e817268b31241820bc2563ccaff876eaacd59c28eac706baab611b5a0"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/调7.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/调7.jpg",
+      "bytes": 250012,
+      "sha256": "b5c10d46dbb390fe3d0d3d2c53474539b9a0bb31cae7785b60018589f7455817"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/酒（奶2）.png",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/酒（奶2）.png",
+      "bytes": 696865,
+      "sha256": "26a2bc7f4a4c107d9fbd4fca6ce17414a54a72c9558ed56ea605e7077057af0f"
+    },
+    {
+      "source": "资源卡/揍人卡图/红卡/青蛙与蛇的发饰.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/红卡/青蛙与蛇的发饰.jpg",
+      "bytes": 893675,
+      "sha256": "59c3190daaf40dd1a6cfc7683cb1cbcdf1ab8c02163c91b52e26347440168fac"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/地底蔷薇.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/地底蔷薇.png",
+      "bytes": 1358873,
+      "sha256": "c8788e64d969e9b1109d20dc373ad66af552ab8dce181c54d9b2636d932d7c99"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/小恶魔交装备.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/小恶魔交装备.png",
+      "bytes": 1300281,
+      "sha256": "3438f6b6964659b7fb2a0d8f2ac35584efa093b123a6a7a57bb563136466a61d"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/小恶魔交装备2.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/小恶魔交装备2.png",
+      "bytes": 910036,
+      "sha256": "a3a61b303d7a08e6ffdd1826a7741f65589392953b8d2d6b582caed4719e4465"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/帕秋莉的大魔法.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/帕秋莉的大魔法.png",
+      "bytes": 1082777,
+      "sha256": "4d75a11c785a32d48a4deaf832b80e7e480ba92ebf4ef97ca1f7bb70e01b608a"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/异变发生.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/异变发生.png",
+      "bytes": 5360327,
+      "sha256": "11b191e0181f63cbcbf0a5d3548c4950a59a39ef6cff9167f245884ffce8bcdf"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/强打1d4.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/强打1d4.jpg",
+      "bytes": 2746244,
+      "sha256": "e4dfc104e5214e5b071d774946074b6813d98816b7acaf4aba4accc26767b3e4"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/御柱.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/御柱.jpg",
+      "bytes": 3008687,
+      "sha256": "c933978eea06bccd33382ec885572fc08fbeeef9c2ff9ff28d9490d8453dce3a"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/打2奶1.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/打2奶1.png",
+      "bytes": 8740113,
+      "sha256": "ae6a579ce1a62050374c4195477a9c7c5a93c925124da40fd2bef842ef197c3d"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/死神之镰.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/死神之镰.jpg",
+      "bytes": 3469147,
+      "sha256": "15fcccbcb54a6c6ff0ac0422d22173ee71f38d0e561b2c5583903dcbd6b8d6d0"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/绯想之剑.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/绯想之剑.jpg",
+      "bytes": 1116951,
+      "sha256": "b48a0bb1a0c76b86dd0b9250499c85fa7098d3b4f261b44f8811f6ca6380809a"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/诅咒的毒人偶.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/诅咒的毒人偶.jpg",
+      "bytes": 1017201,
+      "sha256": "1f5b5a8738c2b6c6c753229f3d76eb5f0cc6bc2520721b349ca5bfd639f15041"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/辉夜的宝物收集.jpg",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/辉夜的宝物收集.jpg",
+      "bytes": 776320,
+      "sha256": "6c81cc28a502209cbb828c6180c10f13fd200a4a731a73eec6c21b865549bda2"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/远隔炮.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/远隔炮.png",
+      "bytes": 3007848,
+      "sha256": "f066b08c9f2a8c15ef785175d6a141a6fff8f3372d15ab455268336d6457dfff"
+    },
+    {
+      "source": "资源卡/揍人卡图/绿卡/魔炮.png",
+      "path": "assets/sources/资源卡/揍人卡图/绿卡/魔炮.png",
+      "bytes": 1717518,
+      "sha256": "05c525ac7102244070f5ac3c1b476c439098771f99f9b57d9a3cd7ce93dfb7bd"
+    },
+    {
+      "source": "资源卡/白卡/A1（2张）.png",
+      "path": "assets/sources/资源卡/白卡/A1（2张）.png",
+      "bytes": 614065,
+      "sha256": "f30b81972c14f8a554ef1eaf3cd0b232e1e23290fda5ea7d08d82a18a361aba5"
+    },
+    {
+      "source": "资源卡/白卡/A2（2张）.png",
+      "path": "assets/sources/资源卡/白卡/A2（2张）.png",
+      "bytes": 613725,
+      "sha256": "50e438ce36b1a4fe537779edb5f565fde202a44dd38a79537df8e643e4607a51"
+    },
+    {
+      "source": "资源卡/白卡/A3（2张）.png",
+      "path": "assets/sources/资源卡/白卡/A3（2张）.png",
+      "bytes": 614998,
+      "sha256": "8bd8f25a1d783059390f0048100c52d1b3585b27a64dd4b8b6a660d6fd02a7b5"
+    },
+    {
+      "source": "资源卡/白卡/B1.png",
+      "path": "assets/sources/资源卡/白卡/B1.png",
+      "bytes": 613065,
+      "sha256": "66441805e086164b6c109b5f6356fe695377ab396a5e2714bcc3e21ff78cc6c5"
+    },
+    {
+      "source": "资源卡/白卡/B2.png",
+      "path": "assets/sources/资源卡/白卡/B2.png",
+      "bytes": 684201,
+      "sha256": "9e6fd4633a5a4fc3e36aee63b628c29a20cd2772cfa6ab6cb0bc9b9687027db9"
+    },
+    {
+      "source": "资源卡/白卡/C1.png",
+      "path": "assets/sources/资源卡/白卡/C1.png",
+      "bytes": 624096,
+      "sha256": "e4af0e5c401ff043cc2de8111039f7cdd27bbcf77cde066ea7c9eb980ccbb32e"
+    },
+    {
+      "source": "资源卡/白卡/C2.png",
+      "path": "assets/sources/资源卡/白卡/C2.png",
+      "bytes": 625302,
+      "sha256": "1a571ba4816c59465260dd137b5022f110420db15fcbd84b700c85a023884b07"
+    },
+    {
+      "source": "资源卡/白卡/C3.png",
+      "path": "assets/sources/资源卡/白卡/C3.png",
+      "bytes": 625023,
+      "sha256": "042190c48bb8e6a8042bec0cb0a34ec19f10f83e8453e700179304b80f1ba0de"
+    },
+    {
+      "source": "资源卡/白卡/D1.png",
+      "path": "assets/sources/资源卡/白卡/D1.png",
+      "bytes": 637018,
+      "sha256": "31ec5f47bee1d75e59ead828e0533cf2e59a5dd2906eda449431142e7c5bc72b"
+    },
+    {
+      "source": "资源卡/白卡/D2.png",
+      "path": "assets/sources/资源卡/白卡/D2.png",
+      "bytes": 639093,
+      "sha256": "f685632ae783562e386cfa7b959a100d0fa05403e445207eae47073563787812"
+    },
+    {
+      "source": "资源卡/白卡/D3.png",
+      "path": "assets/sources/资源卡/白卡/D3.png",
+      "bytes": 640162,
+      "sha256": "35179d2c6862cce7a9009ce383df582e8052e4ba7bd8823d9dce450c2c709d4a"
+    },
+    {
+      "source": "资源卡/白卡/D4.png",
+      "path": "assets/sources/资源卡/白卡/D4.png",
+      "bytes": 639523,
+      "sha256": "8955ffa442174d746aa742902a7b4268edcbc6b49a2168702d629ed65aea8119"
+    },
+    {
+      "source": "资源卡/白卡/E1.png",
+      "path": "assets/sources/资源卡/白卡/E1.png",
+      "bytes": 630676,
+      "sha256": "26f727403e6c4901d39b5ba408d7c932c13246b8fd788d07a0b5581d91fddccb"
+    },
+    {
+      "source": "资源卡/白卡/E2.png",
+      "path": "assets/sources/资源卡/白卡/E2.png",
+      "bytes": 631949,
+      "sha256": "88ec15934034012ca73c374a3140fe97f6b38eb332b8453d94f197c48a2155de"
+    },
+    {
+      "source": "资源卡/白卡/E3.png",
+      "path": "assets/sources/资源卡/白卡/E3.png",
+      "bytes": 631664,
+      "sha256": "b73c316407860dafa6b35e68ca54aa928e6b70a72ab1ea5db618de33e2e98e10"
+    },
+    {
+      "source": "资源卡/白卡/南无三.png",
+      "path": "assets/sources/资源卡/白卡/南无三.png",
+      "bytes": 631349,
+      "sha256": "2f7e5a41cea98a1c2b8b4d97a20ea48d61d59997e378f21d714e6e695195defe"
+    },
+    {
+      "source": "资源卡/白卡/法力经典.png",
+      "path": "assets/sources/资源卡/白卡/法力经典.png",
+      "bytes": 674711,
+      "sha256": "615ad5b2ca52b7263d58babea53a69dcdbbb9443a0b43d0d1b4430c3e8bf02ac"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_pad.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_pad.psd",
+      "bytes": 9378106,
+      "sha256": "9ab2f49aa5a1b199d1b2bd34165dace730cd79cd418f0ce9663342ba55c14875"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_三月精的隐蔽处.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_三月精的隐蔽处.psd",
+      "bytes": 3684104,
+      "sha256": "f9518c719399785b2f5db50c2269db3ac81ddb6ecf5e8f22f7ae2d3f0260fb0c"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_刨冰.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_刨冰.psd",
+      "bytes": 3586990,
+      "sha256": "474a7f0ce57a740bbd8b56f715b4fdbc5573c4875757f95faa25024e982ab356"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_博丽神社的赛钱箱.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_博丽神社的赛钱箱.psd",
+      "bytes": 3904278,
+      "sha256": "5f25a9effabd8835b07ad6fcc2063919d0923048d3b6502400020528f34ffe67"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_咲夜的怀表.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_咲夜的怀表.psd",
+      "bytes": 13078866,
+      "sha256": "3422c12207e70bba43c0634d9e045cf4e5fa389743635396bf0d0b8f364d828b"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_审判.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_审判.psd",
+      "bytes": 3962226,
+      "sha256": "863830673fa2238c2e7bf2ba1693c91debb4a7fed08be88998a649bf9bb85c73"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_异变解决.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_异变解决.psd",
+      "bytes": 5430832,
+      "sha256": "3c5a35d2d93b325eba501f925bc7c6c9a6b292b3a3f2405402d2eab6e1bc0746"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_永远亭的医疗事故.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_永远亭的医疗事故.psd",
+      "bytes": 10569122,
+      "sha256": "3f0ba0163256bb713c7124d1c70033aed7fa8b09f4c3626dae3d70fc7aad5355"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_永远亭的治疗.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_永远亭的治疗.psd",
+      "bytes": 3760054,
+      "sha256": "e8788ecc212caf5825ddf7ee8ecca16b3ef23cfd47b8aa3eb0a559bbdc38b21c"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_灵摆.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_灵摆.psd",
+      "bytes": 4594252,
+      "sha256": "e897b4a6ba2881116e972a4f3ba29cfd998784488d85fcd0fe7064c90fc85454"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_白楼剑.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_白楼剑.psd",
+      "bytes": 6608539,
+      "sha256": "51a416a0e4b2ca05d18ad2417b76d280812e68c25470d3dcbf5d6c4faf9651f8"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_神枪.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_神枪.psd",
+      "bytes": 5001676,
+      "sha256": "3774f35a7a3d5bab248e395b868839af055e92c787211e4444d11eef29036454"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_蛙与蛇的发饰.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_蛙与蛇的发饰.psd",
+      "bytes": 4482806,
+      "sha256": "a49b555dae606789990813ad67b0b8be1896d4dd11a83f83f7232cea776d2c8f"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_觉的第三只眼睛.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_觉的第三只眼睛.psd",
+      "bytes": 5136362,
+      "sha256": "496840da43458ae26b1f820afe4ee41d2ff76cb9c881a287e13deae2c501e2c1"
+    },
+    {
+      "source": "资源卡/红卡/psd/红卡_酒.psd",
+      "path": "assets/sources/资源卡/红卡/psd/红卡_酒.psd",
+      "bytes": 4425572,
+      "sha256": "73f6c5e9de219af69b4b943087138d8990673d323fd430e9885cc72f0e8d556f"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_pad.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_pad.png",
+      "bytes": 668225,
+      "sha256": "b5cce8c29bbc26559e26680e48f9aa21c5fb542d3e39cdcf7abc1dc4b11c46bd"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_三月精的隐蔽处.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_三月精的隐蔽处.png",
+      "bytes": 652001,
+      "sha256": "107e52e5567161f5049d2aec884fdaebf33affded8941571ac2b0535610cfe57"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_刨冰.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_刨冰.png",
+      "bytes": 816928,
+      "sha256": "64b7e56fb7440da66862bdab422f1e1083ea47349d411f1b412f2335eb399df7"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_博丽神社的赛钱箱.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_博丽神社的赛钱箱.png",
+      "bytes": 806572,
+      "sha256": "7c0834345eb84af97e0153930db9bd893089ce88e3295930d6e711f5edc86c45"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_咲夜的怀表.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_咲夜的怀表.png",
+      "bytes": 679278,
+      "sha256": "a92eb9289ad27229a608444722c0cc669fb250af6de4137656fb2453f981aab8"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_审判.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_审判.png",
+      "bytes": 746466,
+      "sha256": "2348bdad119ad90fdaf678164b6df8498f53e9f9434ad87565c3505caf8acf49"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_异变解决.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_异变解决.png",
+      "bytes": 702280,
+      "sha256": "d5ae0591d119fa381d896db26d9f113979a263c2c29fe379b5dfbf950f30bcf6"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_永远亭的医疗事故.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_永远亭的医疗事故.png",
+      "bytes": 771481,
+      "sha256": "cdb2d075317139c54e29ba3a34d025847d17f78bf55ac75bd63c281b1185248a"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_永远亭的治疗.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_永远亭的治疗.png",
+      "bytes": 556671,
+      "sha256": "1dd22a23c97f276b7ebc5947f7296b807c6f96246f13c32ec1d4ffcf07598634"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_灵摆.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_灵摆.png",
+      "bytes": 721499,
+      "sha256": "0e70944a227b7218aca74ba7245c1a09539d1868f28765e227ab7b22a9eb7777"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_白楼剑.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_白楼剑.png",
+      "bytes": 915952,
+      "sha256": "569688d7b24754f5052e02446c941b7eb426fa999139b7e780e9688ff13da4d0"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_神枪.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_神枪.png",
+      "bytes": 834781,
+      "sha256": "4c72c46612fb9c3c650004f96144c941e21ba9d5b12c9fe11c3728a123398fcf"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_蛙与蛇的发饰.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_蛙与蛇的发饰.png",
+      "bytes": 938557,
+      "sha256": "9a6ce8ab9d33f59ff531542d484b98bb86338a90fb0a0d4e04f13abe0b453350"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_觉的第三只眼睛.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_觉的第三只眼睛.png",
+      "bytes": 703801,
+      "sha256": "b638791919ff79b83af89cd817c13188e0c1ebc6d8d78e7d520ba24ae396b488"
+    },
+    {
+      "source": "资源卡/红卡/卡/红卡_酒（2张）.png",
+      "path": "assets/sources/资源卡/红卡/卡/红卡_酒（2张）.png",
+      "bytes": 714101,
+      "sha256": "94536f68ab75c20e2cea0c8f70c67cb0e6dc25c835df019a2b270de4fb0598c1"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_Servant Flier.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_Servant Flier.psd",
+      "bytes": 12560328,
+      "sha256": "26c22b6eb606a3d709a47cc6568b2140c933fcdc9b7a8be08b791d9534815949"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_凤翼天翔.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_凤翼天翔.psd",
+      "bytes": 6368937,
+      "sha256": "eef764ea4b527614e0aefa446f45f29ac850440c9d3b3b4e7548e0df99b428f6"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_地底蔷薇.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_地底蔷薇.psd",
+      "bytes": 5354514,
+      "sha256": "650e490386c1955f74a1366dc5269685fbe7f6ff53df610062aeded57d3784a4"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_小恶魔.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_小恶魔.psd",
+      "bytes": 5182489,
+      "sha256": "bc01a3870aee7d53e681a2ee6c3d2555fcec98fe30fbd1c77de74739f002d96f"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_帕秋莉的大魔法.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_帕秋莉的大魔法.psd",
+      "bytes": 4004672,
+      "sha256": "e3f8ba2ff44cd9489b854882ee37278af6f1f92b3573759ccbb7a44fa093fb76"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_异变发生.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_异变发生.psd",
+      "bytes": 10953663,
+      "sha256": "b6759def80c41645c3a53fb5adfed761851fce5b0f9bde0d387e015796236399"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_扩展御柱.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_扩展御柱.psd",
+      "bytes": 6613358,
+      "sha256": "b4dca63b2b8f05c9b79460496475b980232defa93c1ea1695259f57e7cc684fa"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_歌仙和动物.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_歌仙和动物.psd",
+      "bytes": 7105216,
+      "sha256": "3248ad430c7ce2032c7a6e2f344acac85198fa7926c164b19fd3da9c80d87817"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_死神镰刀.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_死神镰刀.psd",
+      "bytes": 7806416,
+      "sha256": "7a54cec9a591e5cc646312d8d91fea859ed4cac26dde97d995b8d77db8f14665"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_绯想之剑.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_绯想之剑.psd",
+      "bytes": 7354600,
+      "sha256": "ac9c0d444cebe73b9a9562aae5db22b2a1cd12ffa5e0ac2e56c4ae21c83c61bb"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_诅咒的毒人偶.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_诅咒的毒人偶.psd",
+      "bytes": 5686997,
+      "sha256": "7a08b6a3434ff7726a4b37ecb1ca2ee4ed227ef6ad77aa4b4f2825c15cf0a977"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_辉夜的宝物收集.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_辉夜的宝物收集.psd",
+      "bytes": 4122099,
+      "sha256": "0838d14171fddd32522334f7e30d3beb349002ddeb50b5eaeab4298e9b4408cf"
+    },
+    {
+      "source": "资源卡/绿卡/psd/绿卡_魔炮.psd",
+      "path": "assets/sources/资源卡/绿卡/psd/绿卡_魔炮.psd",
+      "bytes": 5634416,
+      "sha256": "ca0eb8b3058942ecfa3ab296738eb04e53f0bd69fb6c182098696dab7f4eb67d"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_Servant Flier（3张）.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_Servant Flier（3张）.png",
+      "bytes": 602670,
+      "sha256": "9faae2b3566305a44ef6c683ef4975422b85a8effe7b31c50f5aab48961cb9a7"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_凤翼天翔.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_凤翼天翔.png",
+      "bytes": 1070858,
+      "sha256": "5523b297c0d1a421733b99588f96a7823b454b849b582ada33a0065545d9e6a4"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_地底蔷薇.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_地底蔷薇.png",
+      "bytes": 745425,
+      "sha256": "d1cc364546d293489b938cea356cceb0b5c42fcf49b7b8bd8facf567ab9be9a0"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_小恶魔.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_小恶魔.png",
+      "bytes": 753671,
+      "sha256": "1368d8d5114bb09d897871fbf75f354cd569574d6879b01191f6b9d9908e9eb7"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_帕秋莉的大魔法.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_帕秋莉的大魔法.png",
+      "bytes": 585788,
+      "sha256": "645402711c389f4ce103723e175627af5da0cd7de0e68dc4dd59b0fffbea1341"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_异变发生.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_异变发生.png",
+      "bytes": 822850,
+      "sha256": "8267a45c550f1b55dce884e9badf5ceb6ef78ce00c2a58d041cad893cdc29745"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_扩展御柱.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_扩展御柱.png",
+      "bytes": 894785,
+      "sha256": "f270ec525e15cc1c74f8e59b05dab7e930b2a14a053e67c9fccb9b2a91ea4b32"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_歌仙和动物.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_歌仙和动物.png",
+      "bytes": 871775,
+      "sha256": "80e3655690ed806ac91bbfb05b5064fb1fe28d0f2f5827ab8971ccce59e41c76"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_死神镰刀.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_死神镰刀.png",
+      "bytes": 792364,
+      "sha256": "216c4e7d6b7ba9eaa1b26d52612b64b1c7d4a1e159c9278cd8746a14b9504158"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_绯想之剑.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_绯想之剑.png",
+      "bytes": 915494,
+      "sha256": "9f768fd655432890b9d0b40917d1327182fb9e011c1d60176cb90898d5c69139"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_诅咒的毒人偶.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_诅咒的毒人偶.png",
+      "bytes": 1142079,
+      "sha256": "1b380374676923ff1f26871b1ec1ac4ce78a3d5d758199d1b7ddaaa5f2d2bea3"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_辉夜的宝物收集（2张）.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_辉夜的宝物收集（2张）.png",
+      "bytes": 637456,
+      "sha256": "8f5b9e5e0955c6a8b2282a2755f237ff7349345ed30636dcec8fb30598f9d162"
+    },
+    {
+      "source": "资源卡/绿卡/卡/绿卡_魔炮.png",
+      "path": "assets/sources/资源卡/绿卡/卡/绿卡_魔炮.png",
+      "bytes": 832190,
+      "sha256": "7b972b95fffeb806efacc47e418bface31b3dfa54717fedd36e4e0c4fc7e9813"
+    }
+  ],
+  "archives": [
+    {
+      "source": "images.7z",
+      "bytes": 21942982,
+      "sha256": "8b97668f9b2ed06c895084f36990881ede37a3e28c16746dfe3a5eb2f7980553",
+      "members": [
+        {
+          "member": "images/AI/eientei_official.jpg",
+          "path": "assets/sources/images/AI/eientei_official.jpg",
+          "bytes": 114654,
+          "sha256": "c45550786687fa17897b557206bcfe08cecacb41165118b7efa0d2a10dfc5754"
+        },
+        {
+          "member": "images/AI/eientei_scene.png",
+          "path": "assets/sources/images/AI/eientei_scene.png",
+          "bytes": 766611,
+          "sha256": "db3647f43d632ce3f623011d52f74dee126bdc276150490dde6b27e272556c95"
+        },
+        {
+          "member": "images/AI/forest_of_magic_official.jpg",
+          "path": "assets/sources/images/AI/forest_of_magic_official.jpg",
+          "bytes": 227628,
+          "sha256": "d650a1f1d8e28975c94153221b6426deb2ca2ed2d54ceb20608de5c953de3539"
+        },
+        {
+          "member": "images/AI/forest_of_magic_scene.png",
+          "path": "assets/sources/images/AI/forest_of_magic_scene.png",
+          "bytes": 847211,
+          "sha256": "f47af2c4402bd595ff60388688ecdf3da11ffaba0fcd9be406bbf1795c224f79"
+        },
+        {
+          "member": "images/AI/hakurei_shrine_official.jpg",
+          "path": "assets/sources/images/AI/hakurei_shrine_official.jpg",
+          "bytes": 55053,
+          "sha256": "d54b2aebe29d65d30c37bc042acf02e527789e8b121548a4dd7c9c0468f6a90a"
+        },
+        {
+          "member": "images/AI/hakurei_shrine_scene.png",
+          "path": "assets/sources/images/AI/hakurei_shrine_scene.png",
+          "bytes": 1278620,
+          "sha256": "43c1d5a3f8efac8be022e6c390ac86fa2ccb372540d6f54167093b9aeac8a1de"
+        },
+        {
+          "member": "images/AI/human_village_official.jpg",
+          "path": "assets/sources/images/AI/human_village_official.jpg",
+          "bytes": 70742,
+          "sha256": "bb991e983457de2bd54c2b7c83fa14f4672e0383ed984c6ae1828c5f823fc3d9"
+        },
+        {
+          "member": "images/AI/human_village_scene.png",
+          "path": "assets/sources/images/AI/human_village_scene.png",
+          "bytes": 855602,
+          "sha256": "2c62fa065f0c355cdddc9a7fb578827ec808c5cdc2f11887e57d827cb09bdafc"
+        },
+        {
+          "member": "images/AI/moriya_shrine_official.jpg",
+          "path": "assets/sources/images/AI/moriya_shrine_official.jpg",
+          "bytes": 18011,
+          "sha256": "1ff2c48e9043208f71a196852564d3ee4bd30234405c85c1ab39664003e9785b"
+        },
+        {
+          "member": "images/AI/moriya_shrine_scene.png",
+          "path": "assets/sources/images/AI/moriya_shrine_scene.png",
+          "bytes": 941307,
+          "sha256": "2a513712d30afa7887af03c8448fb863792b628ce9fee243b774f42c3ac908e4"
+        },
+        {
+          "member": "images/AI/myouren_temple_scene.png",
+          "path": "assets/sources/images/AI/myouren_temple_scene.png",
+          "bytes": 763742,
+          "sha256": "380f28ed74ef716bbfee33b6cd0303a1a9415bdbf53108a6da289ea82adda001"
+        },
+        {
+          "member": "images/AI/shrine_material_sample1.jpg",
+          "path": "assets/sources/images/AI/shrine_material_sample1.jpg",
+          "bytes": 56253,
+          "sha256": "be26938fbd76ad369dbf7492f7a8a9397430c7db2cc45d9c09572847b110089c"
+        },
+        {
+          "member": "images/AI/shrine_material_sample2.jpg",
+          "path": "assets/sources/images/AI/shrine_material_sample2.jpg",
+          "bytes": 65026,
+          "sha256": "a69bd137f49ab0fbeb1b4a418e1020ea9eea088c1f3f744ab08f21f818ef050f"
+        },
+        {
+          "member": "images/人类村落/__hakurei_reimu_touhou_drawn_by_a_shisuka__sample-7c6467b5d53113a71e7762aed470bed7.jpg",
+          "path": "assets/sources/images/人类村落/__hakurei_reimu_touhou_drawn_by_a_shisuka__sample-7c6467b5d53113a71e7762aed470bed7.jpg",
+          "bytes": 151222,
+          "sha256": "d9b69fb16bae6c5c70bb579dbc8c0e899959b5811797edc2fab9b94acbe65d79"
+        },
+        {
+          "member": "images/人类村落/__kamishirasawa_keine_touhou_drawn_by_namiki_remiter00__sample-b2fa94ba383862b2cd7b903166a6d837.jpg",
+          "path": "assets/sources/images/人类村落/__kamishirasawa_keine_touhou_drawn_by_namiki_remiter00__sample-b2fa94ba383862b2cd7b903166a6d837.jpg",
+          "bytes": 112708,
+          "sha256": "0400677bdb76a082b1c6b2f2e3223826e9f447862f28e441c09947ec550e4bfb"
+        },
+        {
+          "member": "images/人类村落/__kirisame_marisa_touhou_drawn_by_sasami_shiroi_fuwafuwa__sample-528357024202b98ccff8cad856f9e621.jpg",
+          "path": "assets/sources/images/人类村落/__kirisame_marisa_touhou_drawn_by_sasami_shiroi_fuwafuwa__sample-528357024202b98ccff8cad856f9e621.jpg",
+          "bytes": 155359,
+          "sha256": "cbc6d496153e723f1b1d019a4b8767336a6addc96c101a6a1717e072a0bbf79c"
+        },
+        {
+          "member": "images/人类村落/__konpaku_youmu_saigyouji_yuyuko_and_okunoda_miyoi_touhou_drawn_by_sugiyama_ichirou__sample-89fdd1f0d531055183e5ef86dffb7056.jpg",
+          "path": "assets/sources/images/人类村落/__konpaku_youmu_saigyouji_yuyuko_and_okunoda_miyoi_touhou_drawn_by_sugiyama_ichirou__sample-89fdd1f0d531055183e5ef86dffb7056.jpg",
+          "bytes": 179417,
+          "sha256": "9aa1977a8889ecf09fc173e2635f2de9d266fd0a4e678cadd8321255523adc45"
+        },
+        {
+          "member": "images/人类村落/__touhou_and_1_more__sample-0a9ab8a5e68b265af252bf967b9c804c.jpg",
+          "path": "assets/sources/images/人类村落/__touhou_and_1_more__sample-0a9ab8a5e68b265af252bf967b9c804c.jpg",
+          "bytes": 160108,
+          "sha256": "5f9f5af23891c11e7771d47e573835231fd8038b71b25ff73edef405bb5991c9"
+        },
+        {
+          "member": "images/人类村落/人类村落全貌（三月精V4话20）.jpg",
+          "path": "assets/sources/images/人类村落/人类村落全貌（三月精V4话20）.jpg",
+          "bytes": 370634,
+          "sha256": "1b57024cf5c1fbc4b57e7e5647a47761730c525f01b1d5e3715460c370e61480"
+        },
+        {
+          "member": "images/博丽神社/__hakurei_reimu_and_kirisame_marisa_touhou_drawn_by_rcs_4__sample-52e930c149d324aea177ea5c03eebd8a.jpg",
+          "path": "assets/sources/images/博丽神社/__hakurei_reimu_and_kirisame_marisa_touhou_drawn_by_rcs_4__sample-52e930c149d324aea177ea5c03eebd8a.jpg",
+          "bytes": 173504,
+          "sha256": "b550a68b95a93e79044bd28c656bafafa58dd738afca6ca0bd352c3f2ec915a4"
+        },
+        {
+          "member": "images/博丽神社/__hakurei_reimu_kirisame_marisa_and_komano_aunn_touhou_drawn_by_inuno_rakugaki__sample-5907b51839a6789e7b56e52dde24c218.jpg",
+          "path": "assets/sources/images/博丽神社/__hakurei_reimu_kirisame_marisa_and_komano_aunn_touhou_drawn_by_inuno_rakugaki__sample-5907b51839a6789e7b56e52dde24c218.jpg",
+          "bytes": 155838,
+          "sha256": "4835d789db77031122aec57ca41898e66f8b86994b6c741a8f89463892556692"
+        },
+        {
+          "member": "images/博丽神社/__hakurei_reimu_kirisame_marisa_remilia_scarlet_komeiji_koishi_ibuki_suika_and_5_more_touhou_drawn_by_nengo__sample-4744c779ace3e1cf8671c7f2326bd2d7.jpg",
+          "path": "assets/sources/images/博丽神社/__hakurei_reimu_kirisame_marisa_remilia_scarlet_komeiji_koishi_ibuki_suika_and_5_more_touhou_drawn_by_nengo__sample-4744c779ace3e1cf8671c7f2326bd2d7.jpg",
+          "bytes": 252669,
+          "sha256": "be86e5f2036900639a7f5513cec203e46f2cf9abcd5dce03afc04aedab9a3216"
+        },
+        {
+          "member": "images/博丽神社/__hakurei_reimu_touhou_drawn_by_harikane0__sample-de678cd6c5c657169302b151d48a4e0c.jpg",
+          "path": "assets/sources/images/博丽神社/__hakurei_reimu_touhou_drawn_by_harikane0__sample-de678cd6c5c657169302b151d48a4e0c.jpg",
+          "bytes": 223081,
+          "sha256": "cea26a583206c08d32f46f690d881c151fa98a9068bc197a2a2a4430f18401fc"
+        },
+        {
+          "member": "images/命莲寺/__cirno_kasodani_kyouko_star_sapphire_luna_child_sunny_milk_and_1_more_touhou_and_1_more_drawn_by_rotte_1109__sample-6c88933c55a6f08f6998b35c6de6dca4.jpg",
+          "path": "assets/sources/images/命莲寺/__cirno_kasodani_kyouko_star_sapphire_luna_child_sunny_milk_and_1_more_touhou_and_1_more_drawn_by_rotte_1109__sample-6c88933c55a6f08f6998b35c6de6dca4.jpg",
+          "bytes": 176539,
+          "sha256": "a1e925c868448e6c2f1c79e7c74e0a318acf5a0cc3dd69a32ad40b85660e8413"
+        },
+        {
+          "member": "images/命莲寺/__hakurei_reimu_konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_tatara_kogasa_and_5_more_touhou_and_1_more_drawn_by_siirakannu__sample-31e086c4f8a7420b323ace84d793bf22.jpg",
+          "path": "assets/sources/images/命莲寺/__hakurei_reimu_konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_tatara_kogasa_and_5_more_touhou_and_1_more_drawn_by_siirakannu__sample-31e086c4f8a7420b323ace84d793bf22.jpg",
+          "bytes": 335907,
+          "sha256": "0d0fe2832976b2679e7090b13233c17e9ad1d8cad5c34b90586920c6594f531a"
+        },
+        {
+          "member": "images/命莲寺/__hijiri_byakuren_touhou_and_1_more_drawn_by_shiba_0__3d82f401d782397d2113514a4789ac79.png",
+          "path": "assets/sources/images/命莲寺/__hijiri_byakuren_touhou_and_1_more_drawn_by_shiba_0__3d82f401d782397d2113514a4789ac79.png",
+          "bytes": 443715,
+          "sha256": "a5078e690731e39870e99f02ab95ab9315f34d34529f1263e102c141a7f2726e"
+        },
+        {
+          "member": "images/命莲寺/__konpaku_youmu_touhou_drawn_by_yasuharasora__sample-b7fbe6c35f681c742255f8087e921f4b.jpg",
+          "path": "assets/sources/images/命莲寺/__konpaku_youmu_touhou_drawn_by_yasuharasora__sample-b7fbe6c35f681c742255f8087e921f4b.jpg",
+          "bytes": 135212,
+          "sha256": "7a0316904d1fcfa83645a086b248f307cb790288839c27720971cc39a95ef10d"
+        },
+        {
+          "member": "images/命莲寺/__nazrin_and_kasodani_kyouko_touhou_drawn_by_azumi_madogiwa_bocchi_seki__31d22d5a18a4c13be3ac91245dd1f39e.jpg",
+          "path": "assets/sources/images/命莲寺/__nazrin_and_kasodani_kyouko_touhou_drawn_by_azumi_madogiwa_bocchi_seki__31d22d5a18a4c13be3ac91245dd1f39e.jpg",
+          "bytes": 664952,
+          "sha256": "da5cd33be61c9839244004e03903339ac6b18cb1f167ba97e900e89c50c881ae"
+        },
+        {
+          "member": "images/命莲寺/__nazrin_toramaru_shou_and_kasodani_kyouko_touhou_drawn_by_shiratama_hockey__sample-b9f33233c3017d80ba827b994379d4c9.jpg",
+          "path": "assets/sources/images/命莲寺/__nazrin_toramaru_shou_and_kasodani_kyouko_touhou_drawn_by_shiratama_hockey__sample-b9f33233c3017d80ba827b994379d4c9.jpg",
+          "bytes": 230153,
+          "sha256": "6aa270ad97b9e7ed27718bab5e4a8f0169598277dc9832fabafd3326c0bd104d"
+        },
+        {
+          "member": "images/命莲寺/__tatara_kogasa_nazrin_hijiri_byakuren_houjuu_nue_toramaru_shou_and_4_more_touhou_drawn_by_arkatopia__sample-1937a3566812c43cf163decda4cdee09.jpg",
+          "path": "assets/sources/images/命莲寺/__tatara_kogasa_nazrin_hijiri_byakuren_houjuu_nue_toramaru_shou_and_4_more_touhou_drawn_by_arkatopia__sample-1937a3566812c43cf163decda4cdee09.jpg",
+          "bytes": 352008,
+          "sha256": "950317b8a770b6e597ef3958227776c3aafb5ea75960481f1ab1976e5a9ea7ec"
+        },
+        {
+          "member": "images/守矢神社/__hakurei_reimu_and_kochiya_sanae_touhou_drawn_by_akashio_loli_ace__sample-88e4ea9c638c65bf11036af1bce0ac75.jpg",
+          "path": "assets/sources/images/守矢神社/__hakurei_reimu_and_kochiya_sanae_touhou_drawn_by_akashio_loli_ace__sample-88e4ea9c638c65bf11036af1bce0ac75.jpg",
+          "bytes": 319433,
+          "sha256": "f4a99327d5dcc24a955ae28c0a353a4bf3ac682b0f45d8e7d2bd5be514d5769f"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_and_moriya_suwako_touhou_drawn_by_kawahara_fantasia__a2f92a3f853a4442d01fb06c403fdd4d.jpg",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_and_moriya_suwako_touhou_drawn_by_kawahara_fantasia__a2f92a3f853a4442d01fb06c403fdd4d.jpg",
+          "bytes": 835776,
+          "sha256": "90008fc4abb7f3b7490f01099ac7d4162cdcfb0c22d530a71727b421ac01a637"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_moriya_suwako_and_yasaka_kanako_touhou_drawn_by_satellitedragon__sample-14129b46d41455a5d0b6a99bd8cd047a.jpg",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_moriya_suwako_and_yasaka_kanako_touhou_drawn_by_satellitedragon__sample-14129b46d41455a5d0b6a99bd8cd047a.jpg",
+          "bytes": 112046,
+          "sha256": "15d655842c4aaed7db78dabdaae5aee41af89409f7abf4edcb7f89e5ce0256b0"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_akasaka_sato__sample-1135d8622f7c29e7594fca64bc7abc8a.jpg",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_akasaka_sato__sample-1135d8622f7c29e7594fca64bc7abc8a.jpg",
+          "bytes": 137821,
+          "sha256": "f9fbbaee2394121e6b8fb72df8a9f48e11e579f26eb7090427d6b82fb5e31a9b"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_emerane__sample-8b885e955e01cc8534797b009df1476e.jpg",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_moriya_suwako_yasaka_kanako_and_mishaguji_touhou_drawn_by_emerane__sample-8b885e955e01cc8534797b009df1476e.jpg",
+          "bytes": 308370,
+          "sha256": "3b6cefa58db5594357dd4aa49bc46cf2a75aa2f991e28919f0d2715f3f4df6d7"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_fuzichoco__f37832d006d7c5020b89b19061235cc3.png",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_fuzichoco__f37832d006d7c5020b89b19061235cc3.png",
+          "bytes": 557454,
+          "sha256": "7f9ce6c48a7194768e667162f4b7faf3e6cdc3203f3f3ea4d3273a192c177a8f"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_rotte_1109__sample-ad4bf36ccbe6b58c2fbfc77be34979ed.jpg",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_rotte_1109__sample-ad4bf36ccbe6b58c2fbfc77be34979ed.jpg",
+          "bytes": 187092,
+          "sha256": "8b04bdde4ebd82bea56584d2752c38fdf0daab9cbe54c684308479e92b69f98c"
+        },
+        {
+          "member": "images/守矢神社/__kochiya_sanae_touhou_drawn_by_ya_yuan__sample-8b5e81f73d2082f39a946400fb26387d.jpg",
+          "path": "assets/sources/images/守矢神社/__kochiya_sanae_touhou_drawn_by_ya_yuan__sample-8b5e81f73d2082f39a946400fb26387d.jpg",
+          "bytes": 213511,
+          "sha256": "209fd599142c0c3f88605477c0306a3eacfaeea04df91d45bfcf13905e4acf4a"
+        },
+        {
+          "member": "images/守矢神社/__komeiji_koishi_touhou_drawn_by_skyspace__sample-f2aa436994993b24f85b42f4fe845e4c.jpg",
+          "path": "assets/sources/images/守矢神社/__komeiji_koishi_touhou_drawn_by_skyspace__sample-f2aa436994993b24f85b42f4fe845e4c.jpg",
+          "bytes": 175849,
+          "sha256": "6e1cf3bef2797d0e85c3ad7b248391c50b31ac19a29fb680c34e16db1033fb15"
+        },
+        {
+          "member": "images/守矢神社/__moriya_suwako_touhou_and_1_more_drawn_by_ugume__53dfc524b161cef13fb2e07586a7b4b8.png",
+          "path": "assets/sources/images/守矢神社/__moriya_suwako_touhou_and_1_more_drawn_by_ugume__53dfc524b161cef13fb2e07586a7b4b8.png",
+          "bytes": 370750,
+          "sha256": "05f90ff44ed6ba02d8e71f4a146b082e0f20c68ee3ec1e54d415e31dcda8df49"
+        },
+        {
+          "member": "images/守矢神社/__moriya_suwako_touhou_and_3_more_drawn_by_fuzichoco__8a5166d658088a441bdf95727a4df91c.png",
+          "path": "assets/sources/images/守矢神社/__moriya_suwako_touhou_and_3_more_drawn_by_fuzichoco__8a5166d658088a441bdf95727a4df91c.png",
+          "bytes": 1315282,
+          "sha256": "6f5a4801e9ab1db95574bfd9c0e027f407290737b74b5c15ec7100bc1153435c"
+        },
+        {
+          "member": "images/永远亭/__fujiwara_no_mokou_and_inaba_tewi_touhou_drawn_by_amino_tn7135__sample-d12e6fb79bedb18c127bc4b35fb1eceb.jpg",
+          "path": "assets/sources/images/永远亭/__fujiwara_no_mokou_and_inaba_tewi_touhou_drawn_by_amino_tn7135__sample-d12e6fb79bedb18c127bc4b35fb1eceb.jpg",
+          "bytes": 429235,
+          "sha256": "029e87a73a6d771618c25c7a9c1b1a344090cb559d314480afce22c537bdbb25"
+        },
+        {
+          "member": "images/永远亭/__houraisan_kaguya_and_inaba_mob_touhou_drawn_by_fuepo__sample-566636a2918763e6fa58eb2c00017486.jpg",
+          "path": "assets/sources/images/永远亭/__houraisan_kaguya_and_inaba_mob_touhou_drawn_by_fuepo__sample-566636a2918763e6fa58eb2c00017486.jpg",
+          "bytes": 259483,
+          "sha256": "e32ff84d336ff2f45404f6f80be275c026de0172831b1246f079de974492ff2d"
+        },
+        {
+          "member": "images/永远亭/__houraisan_kaguya_and_yagokoro_eirin_touhou_drawn_by_otomeza_ryuseigun__sample-e6256523e4b5de983add063c33da0857.jpg",
+          "path": "assets/sources/images/永远亭/__houraisan_kaguya_and_yagokoro_eirin_touhou_drawn_by_otomeza_ryuseigun__sample-e6256523e4b5de983add063c33da0857.jpg",
+          "bytes": 189344,
+          "sha256": "aaa720823573a8b6015aff64d35d6a71696f6eba975d086729f043b4d7826e0e"
+        },
+        {
+          "member": "images/永远亭/__houraisan_kaguya_touhou_drawn_by_shimoda_masaya__sample-65d71d5c36afa0d131d7821b7fa40cdb.jpg",
+          "path": "assets/sources/images/永远亭/__houraisan_kaguya_touhou_drawn_by_shimoda_masaya__sample-65d71d5c36afa0d131d7821b7fa40cdb.jpg",
+          "bytes": 108880,
+          "sha256": "7a8f2fae833246e86d9a152f03501c5fbea02053bf504f0a875ca5e25873d46e"
+        },
+        {
+          "member": "images/永远亭/__inaba_tewi_touhou_drawn_by_hippppodraw__sample-dbded43fe27ad786d664dfa1d8333f89.jpg",
+          "path": "assets/sources/images/永远亭/__inaba_tewi_touhou_drawn_by_hippppodraw__sample-dbded43fe27ad786d664dfa1d8333f89.jpg",
+          "bytes": 79953,
+          "sha256": "e36149469ca2ae3213551fe538fa21e8a2a0b6036891274a4df982cfee8c4447"
+        },
+        {
+          "member": "images/永远亭/__konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_houraisan_kaguya_inaba_tewi_and_2_more_touhou_drawn_by_train_90__8e096b99678ac59749a6d226c6e9fedf.png",
+          "path": "assets/sources/images/永远亭/__konpaku_youmu_reisen_udongein_inaba_saigyouji_yuyuko_houraisan_kaguya_inaba_tewi_and_2_more_touhou_drawn_by_train_90__8e096b99678ac59749a6d226c6e9fedf.png",
+          "bytes": 697488,
+          "sha256": "fbd7fbcf57015142925cd7394d62c035e507fa62b2983e3d319f3b4b2d6adfdb"
+        },
+        {
+          "member": "images/永远亭/__reisen_udongein_inaba_touhou_drawn_by_utanokatati__sample-5a7916b3bb55f203a32d2d99b14217b9.jpg",
+          "path": "assets/sources/images/永远亭/__reisen_udongein_inaba_touhou_drawn_by_utanokatati__sample-5a7916b3bb55f203a32d2d99b14217b9.jpg",
+          "bytes": 155658,
+          "sha256": "a908a363375aca816647e30a7cb470bd8a96a5356d35e4cabd7cef524ac8c23d"
+        },
+        {
+          "member": "images/永远亭/__touhou_and_1_more_drawn_by_aoha_twintail__sample-249d088eb4231bb5d1a5f537320661b7.jpg",
+          "path": "assets/sources/images/永远亭/__touhou_and_1_more_drawn_by_aoha_twintail__sample-249d088eb4231bb5d1a5f537320661b7.jpg",
+          "bytes": 153330,
+          "sha256": "34790b1f844ca5e775b8028d2e6bb0e6d91799480e03e01c71507405f50624a7"
+        },
+        {
+          "member": "images/永远亭/__touhou_and_1_more_drawn_by_justinas_vitkus__sample-d5cdd070400a856b342eb7d1642c4179.jpg",
+          "path": "assets/sources/images/永远亭/__touhou_and_1_more_drawn_by_justinas_vitkus__sample-d5cdd070400a856b342eb7d1642c4179.jpg",
+          "bytes": 95678,
+          "sha256": "6581a77ee462b5286e8d8b47f18934afb4f2930fc43cc39096934d13690210bb"
+        },
+        {
+          "member": "images/永远亭/__touhou_and_1_more_drawn_by_kosian__sample-fd2968eaf471ac9a8303a2f59f13b581.jpg",
+          "path": "assets/sources/images/永远亭/__touhou_and_1_more_drawn_by_kosian__sample-fd2968eaf471ac9a8303a2f59f13b581.jpg",
+          "bytes": 59860,
+          "sha256": "90e4a57cf93036093621a3447dd97b337cf1952927f652e3375b9bd0994e0c06"
+        },
+        {
+          "member": "images/背景/命莲寺（深秘录）昼.png",
+          "path": "assets/sources/images/背景/命莲寺（深秘录）昼.png",
+          "bytes": 748578,
+          "sha256": "9cfb647cce54294faae33dee94ead19de5601070add41363ef3967d7c21d6bdd"
+        },
+        {
+          "member": "images/魔法之森/50 (1).webp",
+          "path": "assets/sources/images/魔法之森/50 (1).webp",
+          "bytes": 66694,
+          "sha256": "c5a883729c066c7a519736deb38f41e1e79ea4902e01953d6d79010b8e812ca0"
+        },
+        {
+          "member": "images/魔法之森/__alice_margatroid_and_shanghai_doll_touhou_drawn_by_miyakure__78a3280d34164de956466315ae364ac9.png",
+          "path": "assets/sources/images/魔法之森/__alice_margatroid_and_shanghai_doll_touhou_drawn_by_miyakure__78a3280d34164de956466315ae364ac9.png",
+          "bytes": 1335295,
+          "sha256": "f19735df792ba560727569c27a8b09fc3ef62bcfeda85adbc53257f9b64831e7"
+        },
+        {
+          "member": "images/魔法之森/__alice_margatroid_touhou_drawn_by_tonan_l0l0l0l0l0l__sample-1e17f88ecd46485ad1c412177a1f8db8.jpg",
+          "path": "assets/sources/images/魔法之森/__alice_margatroid_touhou_drawn_by_tonan_l0l0l0l0l0l__sample-1e17f88ecd46485ad1c412177a1f8db8.jpg",
+          "bytes": 262703,
+          "sha256": "ed08ee4e9bffb3cc4fd07e7e1265fee328a9f55520c8b8cd34dc6e316e904f6c"
+        },
+        {
+          "member": "images/魔法之森/__kirisame_marisa_and_alice_margatroid_touhou_drawn_by_an2a__sample-8aac1c7eb7e3f8d5029ad1ad0d6efec1.jpg",
+          "path": "assets/sources/images/魔法之森/__kirisame_marisa_and_alice_margatroid_touhou_drawn_by_an2a__sample-8aac1c7eb7e3f8d5029ad1ad0d6efec1.jpg",
+          "bytes": 248030,
+          "sha256": "4c27a9f58311f41089e49d28994c4c731c9ccc61869c383fff92ae0c1b7362c4"
+        },
+        {
+          "member": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_berabou__sample-33bad2c5c8859221c8e4bafd8ceed056.jpg",
+          "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_berabou__sample-33bad2c5c8859221c8e4bafd8ceed056.jpg",
+          "bytes": 492984,
+          "sha256": "d0974859c31366488f8eded70db15c94eb8ba9870d2763e81292561d86618971"
+        },
+        {
+          "member": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_dise_psychoro__94edbcfb5633de57e04806fea78fb791.jpg",
+          "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_dise_psychoro__94edbcfb5633de57e04806fea78fb791.jpg",
+          "bytes": 1416320,
+          "sha256": "93f35e7117363f47a84f4cfa348b6d01642f0d7439301e8cd2506bdd2505c8be"
+        },
+        {
+          "member": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_doggo_1d34__sample-8da8457ed80280b937d27b76bfffd344.jpg",
+          "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_doggo_1d34__sample-8da8457ed80280b937d27b76bfffd344.jpg",
+          "bytes": 121151,
+          "sha256": "9ceee378e0e9d9de4ec0c4cb452e39888d3bc96130a68694e19a35500240d28e"
+        },
+        {
+          "member": "images/魔法之森/__kirisame_marisa_touhou_drawn_by_meishou_mitei_mimitei__c4db434ed58646e1a6baf1bc204aa261.jpg",
+          "path": "assets/sources/images/魔法之森/__kirisame_marisa_touhou_drawn_by_meishou_mitei_mimitei__c4db434ed58646e1a6baf1bc204aa261.jpg",
+          "bytes": 129558,
+          "sha256": "3a2fce1bcb5cd9000d3dbaeb0fc91dcd1253f2aad92897e76933da0ee232552a"
+        }
+      ]
+    },
+    {
+      "source": "卡面和卡背.zip",
+      "bytes": 49130844,
+      "sha256": "c9386fad62116e972481c49b08c0651f651046bb70344c98bdedd4d35a6f6327",
+      "members": [
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/红卡_后户之门.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/红卡_后户之门.png",
+          "bytes": 338243,
+          "sha256": "4e106d905fc8a4a815111015adddd44a8298c838d4d148344d3628f9a43aefce"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/绿卡_本回合全员强打.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/绿卡_本回合全员强打.png",
+          "bytes": 797668,
+          "sha256": "6a86b303621e14c388a7e39c48e3411b1137f1c3429c4503690f932173a78a79"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/埴轮_埴轮卫队.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_埴轮卫队.png",
+          "bytes": 721258,
+          "sha256": "0ded3cd8bff1652b9683f476e0bf1db7f9a7c117fe12e6e1055e76044ca05e15"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/特殊卡_上海人形.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/特殊卡_上海人形.png",
+          "bytes": 469473,
+          "sha256": "c5e791638639d3583c42023ad7be593ee465c7771be948eba1ad6108e41a9f97"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/埴轮_弓兵埴轮.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_弓兵埴轮.png",
+          "bytes": 535262,
+          "sha256": "98f723e25a119eb60caaff2c9145b82bcb3fca9727f87cc3ad2a649b5f9f83c6"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/埴轮_骑士埴轮.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_骑士埴轮.png",
+          "bytes": 688020,
+          "sha256": "f93b78bcac22024c43c14b2bd548fe3b84d2cf89a4acf29e09ad9fa0ae9e4688"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/埴轮_剑士埴轮.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/埴轮_剑士埴轮.png",
+          "bytes": 570172,
+          "sha256": "0d1afd79d69c545d96f0d0f73602c43c7bb0deacc6786f949d712fa75d17673b"
+        },
+        {
+          "member": "卡面和卡背/卡背橙色纯色，一共8张/白卡_法力经典.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背橙色纯色，一共8张/白卡_法力经典.png",
+          "bytes": 613935,
+          "sha256": "f62c539a78e48ced898cfdb95410b30c423a4ef393665fd2ab49d050894944df"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_辉针剑.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_辉针剑.png",
+          "bytes": 531014,
+          "sha256": "72ecee71a76daa60dd52fe4d0afe24cebf0f55da81fd6834c197fc10bbabe3c1"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_宴会.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_宴会.png",
+          "bytes": 887571,
+          "sha256": "dd2cdd52b2725f83ffc3fde0b4667fb5a8575a2d058da652edeb8691b2906a9c"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_被厌恶者的哲学.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_被厌恶者的哲学.png",
+          "bytes": 788567,
+          "sha256": "49327e90515263c5cf38ea71ad21b28db683f0e7ba9d889871b20501287ee320"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_心绮楼演舞.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_心绮楼演舞.png",
+          "bytes": 883893,
+          "sha256": "e8dd4d62426a15ff79892c28f214a4f948f8c589f12edcc0bc971cdfb5fa9dfa"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_圣德太子的威光.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_圣德太子的威光.png",
+          "bytes": 964270,
+          "sha256": "7af2718e22359b6eccd9c61ad705e8d8a72fe624d8aee8621eeef2d49f1eebfe"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_希望之面.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_希望之面.png",
+          "bytes": 677960,
+          "sha256": "971ffdc2fcbc70965e16ff464d7886c44488cd58bc746438a620c37d71872fc4"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_魔法的笠地藏.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_魔法的笠地藏.png",
+          "bytes": 517015,
+          "sha256": "4865dfffe059cc4a34a48dea7908852c31d7531d9d44cec66c4994355b64a034"
+        },
+        {
+          "member": "卡面和卡背/卡背红色纯色，一共8张/红卡_不死鸟之尾.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背红色纯色，一共8张/红卡_不死鸟之尾.png",
+          "bytes": 589493,
+          "sha256": "cecdc5df84ddfdfb8dd134335fe57a0f563e70317b8c9cf402c3e7ae26568f0c"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
+          "bytes": 975175,
+          "sha256": "952df3d3fb8c3f0d423322f6d6ea9cd4e41bb3c3491045d81c2d9b03c3a0f65e"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_古明地觉.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_古明地觉.png",
+          "bytes": 826990,
+          "sha256": "bfb266f8e677dc186f530f23e82caf94903719aaf3f1b89c4da48b7ab4ddc8a0"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_霉鬼.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_霉鬼.png",
+          "bytes": 1039886,
+          "sha256": "4a372db79c0ee27148c466cd7d21dae38ccdd5b1602eb25ff9b7fa88a67a1718"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_射命丸文.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_射命丸文.png",
+          "bytes": 949577,
+          "sha256": "3b85bbd9608c791cd3bccc2edddc245de074586c2c1bfc4ccb1a394635673fcc"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_秦心.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_秦心.png",
+          "bytes": 1014559,
+          "sha256": "8ce2bfca73506f320be33bc90b1531504dbcbadb4911d20268bd5181ef631189"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_铃仙.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_铃仙.png",
+          "bytes": 1119027,
+          "sha256": "49dcb6d2540eb2f09d6f1afe1737052d107a8089d4e61dfb8f0414b4bd04a414"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_爱丽丝.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_爱丽丝.png",
+          "bytes": 1020261,
+          "sha256": "f77b9d22eaa34997efe1e50bca98ad9e920a944ed7659dcd2353782180be8717"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_伊吹萃香.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_伊吹萃香.png",
+          "bytes": 942268,
+          "sha256": "28916629911a16520366a1ac55d774ba1b0840b1c89f482685f830a49d6b2343"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
+          "bytes": 872284,
+          "sha256": "aa87eaf7ce70fa82a7399cf457927ba487efe9e11dafc4317fc72399ceadb5ef"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_天子V2.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_天子V2.png",
+          "bytes": 885392,
+          "sha256": "b00861f1f1f3a51cb93935edb7b391e4898b07f0967ff2eb8334f0954d137b26"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
+          "bytes": 806884,
+          "sha256": "45fff86bdaf5d7589941f6d4901af0704028220ff1e5d7f82fac1bda14a7fc14"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
+          "bytes": 716701,
+          "sha256": "1978bfa9ea807dcf6ea937d6c88b829cf285d70c5c64fd561e01304a6d4a2eb4"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
+          "bytes": 753032,
+          "sha256": "0a06062b4403969be58ba51d9f9b0212b8c8088f639c4c34561ba68b0648df53"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_圣白莲.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_圣白莲.png",
+          "bytes": 896849,
+          "sha256": "eef5ebcff79e427dda792024b9f4de7cdc769ea987c2a40009f1e3b3e93598ad"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_火焰猫燐.jpg",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_火焰猫燐.jpg",
+          "bytes": 138123,
+          "sha256": "2ded2697c9ea3c4786735c2d2b2b7104ef3366727015ec40cd82d20ba301ceec"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_洩矢诹访子.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_洩矢诹访子.png",
+          "bytes": 777972,
+          "sha256": "bf56565c5596501d42340efc758c5da67c02533bc9bb1a4b0fdd08d9ca0ac373"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_宇佐见堇子.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_宇佐见堇子.png",
+          "bytes": 903424,
+          "sha256": "0b20ad9ad8a1a5c084706dfc34663a229bf882252f4bc40fa9efbaef0adb8558"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_克劳恩皮丝.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_克劳恩皮丝.png",
+          "bytes": 607628,
+          "sha256": "697d9700ec11c2bc721bc928762d6ed135fdf0fa3da04e6000d1afc61dbea4dd"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_埴安神袿姬.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_埴安神袿姬.png",
+          "bytes": 1137340,
+          "sha256": "4f7177a86468eb62ff43ec2cc0bdb783fc454e06fadc4296d38d46589f911ba6"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
+          "bytes": 908762,
+          "sha256": "dd101590510d63a1c1c4090faac11f78168da51ab14489baaf10701e3abff4cb"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
+          "bytes": 761330,
+          "sha256": "1daabdb2cd2982329ec00e45f9194b00c31afed57a9270231453b3cadc73dba9"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
+          "bytes": 813017,
+          "sha256": "cd05e5a00c4252c0a87ed532f3cd00b190c96bae20e5f21442dfc58bc2c4086d"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_日白残无.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_日白残无.png",
+          "bytes": 690826,
+          "sha256": "542ef53264f6475bf699708ada6be17599b3740cbd30576e8ea071da591520d8"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_风见幽香.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_风见幽香.png",
+          "bytes": 868392,
+          "sha256": "02db2fcf28563c9bb3e7fbf9c98e2da442a11958433efb5b75cedac1b071f248"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_屑狐狸.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_屑狐狸.png",
+          "bytes": 432890,
+          "sha256": "f9bacbb0dd3f0b361713cb08890276f31e1581afcd192ed85d9778673e4c0f06"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_冴月麟.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_冴月麟.png",
+          "bytes": 1075681,
+          "sha256": "4e1d55bb4427abd1319d43c77c129a334de11d079d99ff39f7c5b803504efc0c"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_古明地恋.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_古明地恋.png",
+          "bytes": 726673,
+          "sha256": "d0d86d0a5f9a448ccb3cea19277280433c6346fda0f7f9eac10fa6c1e232ffeb"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
+          "bytes": 662148,
+          "sha256": "c04c2e9b72d0ef8f3beb0c0bdaca4857738ea7795b2ad32ff24af97e2a3dfcf1"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
+          "bytes": 877664,
+          "sha256": "9cbdeea175a0329e608b8e17fdb4477e043a02deb09e7c9320830c9855f817f5"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_八云蓝.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_八云蓝.png",
+          "bytes": 1172798,
+          "sha256": "993d91c08975c46ea92c4f4af7f344ebee10061b8c449af738c7ff08ef9db800"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
+          "bytes": 660898,
+          "sha256": "6e92eca86dfde3932511e03ae780a1050efd6253d8f4d308420809cb49a2c53f"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_妹红.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_妹红.png",
+          "bytes": 859890,
+          "sha256": "b0baaa7a83d73b589b73a48b9c3f0da4d5e6697ea1935d5a1772ad90f3df2959"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_鬼人正邪.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_鬼人正邪.png",
+          "bytes": 814317,
+          "sha256": "a6a469dd2b99540162977b785276a081c96ffe8c9b055b8f683587ef1066d8c4"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_姬海棠果.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_姬海棠果.png",
+          "bytes": 1031266,
+          "sha256": "7d994e2263dbcbf70cc68c8d0d847f4811e80eabfc36b8fe0de9c63ccc8be650"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
+          "bytes": 701652,
+          "sha256": "3b5715daa64c146fe6337d0a29a51b5c18c61cc82063c003441f108a6ada67e0"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/BOSS_四季映姬.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_四季映姬.png",
+          "bytes": 740847,
+          "sha256": "4d673c26698dc52a65dd2570c600d27de6971f890f180ea285eb35382a28330a"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
+          "bytes": 836943,
+          "sha256": "98a24bde015f4c305f28520f40fa61d6da7dfa54f685df325c02f4e4aa417aa3"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
+          "bytes": 846704,
+          "sha256": "2eeabc312e664bf02e00e16d61f0ecb4c79032a73cf7a080932d954c7c48d346"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
+          "bytes": 775667,
+          "sha256": "cfc55b88aeb6c6accdf8c82e1c9568ab6c49ef17792ae2c36469dadc37df651f"
+        },
+        {
+          "member": "卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
+          "bytes": 742514,
+          "sha256": "0b54faaf0eb202f9ba03f185a4f5ce4979604258e02bc1aae4e5e750c4b3cccc"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_要石.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_要石.png",
+          "bytes": 725128,
+          "sha256": "80f44d7be10feef42fadf70b5c58a96f247df5ebf586b1d374f247480e038879"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_灵异珠.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_灵异珠.png",
+          "bytes": 717196,
+          "sha256": "bf49bff83bec0b2d5638629c717b73566839321cdbf16bdf1506bafa037c49da"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_纯粹的狂气.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_纯粹的狂气.png",
+          "bytes": 729525,
+          "sha256": "227d0a658d11ea4359da6216cd59711108e60959adbc137960bc04ce61da8e04"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_制御棒.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_制御棒.png",
+          "bytes": 627531,
+          "sha256": "66c27d09f7c2fbbb53c458daf23b60541493059f1083ecf57653f6b60cf57918"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_被污染的弹幕游戏.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_被污染的弹幕游戏.png",
+          "bytes": 745359,
+          "sha256": "0e16685ea324392280d6cee14bb51c44fb09ce4ed1f8dc6a87455c81154624ea"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_帽子先生.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_帽子先生.png",
+          "bytes": 404663,
+          "sha256": "864a998fc85f6cd797cc8e9f6d4dafc75be5a6d8eba9eaeff1b9c0e623ae3aa7"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_耳边响起的邪恶低语.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_耳边响起的邪恶低语.png",
+          "bytes": 785351,
+          "sha256": "9c6dd80b9f58caadb13802b15c61948e4e4f4fa9358297aa16e155daaa3ee630"
+        },
+        {
+          "member": "卡面和卡背/卡背绿色纯色，一共8张/绿卡_地震.png",
+          "path": "assets/sources/卡面和卡背/卡面和卡背/卡背绿色纯色，一共8张/绿卡_地震.png",
+          "bytes": 559423,
+          "sha256": "484cdb03c859f1d049b5497d9f0a521481ea50aaf3ee69bc3919082e6f7ed879"
+        }
+      ]
+    }
+  ]
+}

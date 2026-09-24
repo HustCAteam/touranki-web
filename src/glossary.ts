@@ -7,7 +7,7 @@ import {
 
 // 悬停解释：名词与机制的一句话说明。
 //
-// 注意事项：文案只讲规则事实（与 core 的 README 一致），不写实现细节，也不提示隐藏信息。
+// 注意事项：文案只讲规则事实（与 Core 的 docs/engine.md 及权威内容定义一致），不写实现细节，也不提示隐藏信息。
 
 export const GLOSSARY = {
   damage: "伤害值：累积到角色卡的体力（HP）即退场；回复会从伤害值里扣。",
@@ -208,7 +208,7 @@ export const MODE_LABEL: Record<string, string> = {
   lunatic: "極難",
 };
 
-/** PLACE_EFFECT 是六处场所的场所行动效果（core README 4.6，写在场地卡上）。 */
+/** PLACE_EFFECT 是六处场所的场所行动效果（见 touranki-core/internal/content/places.go，写在场地卡上）。 */
 export const PLACE_EFFECT: Record<string, string> = {
   hakurei: "抽一张博丽神社卡并遵从",
   moriya: "抽一张守矢神社卡并遵从",

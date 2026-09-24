@@ -1,6 +1,6 @@
 // 与 touranki-server 的通信层：HTTP 接口 + WebSocket 实时通道。
 //
-// 注意事项：信封与消息格式以 touranki-server/README.md 4～6 节为准；这里不做任何规则判断，
+// 注意事项：信封与消息格式以 touranki-server/docs/server.md 的 REST API / WebSocket 章节为准；这里不做任何规则判断，
 // 只负责搬运（前端不需要懂规则）。
 
 import type {
@@ -136,7 +136,7 @@ export interface SocketHandlers {
   onUnauthorized: () => void;
 }
 
-/** WS 的默认心跳间隔与重连退避（Server README 6.6）。 */
+/** WS 的默认心跳间隔与重连退避（见 touranki-server/docs/server.md 的 WebSocket 章节）。 */
 const PING_INTERVAL_MS = 30_000;
 const RETRY_MIN_MS = 1_000;
 const RETRY_MAX_MS = 8_000;

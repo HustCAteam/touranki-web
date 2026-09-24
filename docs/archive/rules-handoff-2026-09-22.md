@@ -1,13 +1,15 @@
 # 规则审核改动 Web 交接（2026-09-22）
 
+> 历史交接记录；保留当时的字段说明和迁移要求，不代表当前协议。现行约定见[开发与接口](../development.md)、[Core 协议](https://github.com/HustCAteam/touranki-core/blob/go_dev_core/docs/engine.md)和[Server 接口](https://github.com/HustCAteam/touranki-server/blob/go_dev_server/docs/server.md)。
+
 ## 权威数据
 
 本轮前端显示与交互必须以人工审核结果为准，不再使用旧规则说明推断行为：
 
-- 卡牌审核源：`../review_result/touranki-card-review-2026-09-21.json`
-- 角色审核源：`../review_result/touranki-role-review-2026-09-22.json`
-- Web 已导入卡牌数据：`public/card-review.json`（45 张）
-- Web 已导入角色数据：`public/role-review.json`（16 名）
+- 卡牌审核源：[2026-09-21 导出](reviews/touranki-card-review-2026-09-21.json)
+- 角色审核源：[2026-09-22 导出](reviews/touranki-role-review-2026-09-22.json)
+- Web 当前卡牌数据：[card-review.json](../../public/card-review.json)（45 张）
+- Web 当前角色数据：[role-review.json](../../public/role-review.json)（16 名）
 
 卡名、角色名、HP、规则文字、图片路径直接取上述 Web 产物。游戏中的可操作性、目标、时机和选项只取 Server 下发的 `legal_actions` 与 `pending`，不要在 Web 再实现一套规则。
 

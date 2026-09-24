@@ -4,10 +4,11 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-009"
+  task_id: "WEB-010"
   status: done
-  summary: "小字恢复原字号，保留75%宽资料区；八人对手座次改为上方五席等距、两侧各一席同高，沿画面中轴对称。本人桌面角色卡未公开前显示卡背。修复反应能力的肯定入口和可操作状态，不再把主动使用usable标记误用于反应询问；技能规则不变。"
-  next_action: "继续用特殊牌局实测灵摆、三月精与永琳额外回合队列；新增角色时同步审核清单与终局角色投影。"
+  summary: "将全部229份图片／设计原件和4份提取JSON纳入Web的assets/sources，生成器改读仓库内素材；三个仓库README精简为入门说明，设计、接口、审核、测试和历史资料迁入docs，修正跨仓库链接。运行时图片与已批准文案不变。"
+  next_action: "后续资料按docs目录分类维护；新增素材同步来源清单，发布前核实版权授权。DLC原件已归档，规则仍不启用。"
+# 累积验证记录；未标记WEB-010的浏览器记录来自此前任务，本轮未重跑对局端到端套件。
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -29,7 +30,7 @@ verified:
   - check: cross_repo_regression
     command: "go test ./...（touranki-core 与 touranki-server）"
     result: pass
-    note: "本轮仅修改Web，Core与Server全套Go回归通过。真实Core生成琪露诺伤害13的反应投影，两项能力usable均为false；将投影接入生产HUD，浏览器点击使用后原样合法respond回放至Core，结果存活、公开、伤害0；点击不使用后退场、公开、伤害仍13。一次性驱动已删除。"
+    note: "WEB-010：Core与Server全套Go回归通过，修改限于文档与旧文档引用。WEB-009历史验证：真实Core生成琪露诺伤害13的反应投影，两项能力usable均为false；生产HUD接受后存活、公开、伤害0，拒绝后退场、公开、伤害仍13。"
   - check: manual_multi_player
     result: pass
     note: "真实3至8人牌局检查座次；八人局在1920×1080／900／800、1600×900、1440×900／768、1366×768、1280×800、1024×768、960×720检查，上方五席等距，两侧同高，镜像与等距误差均不超过0.016px。含姓名／书签的座席与场所、牌堆、本人HUD零碰撞；六场所单排、水平中心误差0px，无横向溢出。姓名恢复10px，资料区仍303px、角色卡212px；390px浏览器保留七席滚动座席，无页面横溢，未做真实触屏验收。"
@@ -58,9 +59,18 @@ verified:
   - check: reactive_ability_controls
     result: pass
     note: "三项真实浏览器组件回归通过：Cirno在usable=false但有合法respond时显示可操作确认并支持接受／拒绝；永琳关联卡牌反应支持Enter／Space且只有一个肯定入口；能力条目缺失时保留通用肯定选择。既有普通卡牌确认与其他对局交互继续由真Server端到端回归覆盖。"
+  - check: source_archive_integrity
+    result: pass
+    note: "WEB-010：233份归档文件共354806469字节，与原目录逐文件比对大小和SHA-256，零差异；独立枚举229份图片／设计原件，零遗漏。压缩包独有图片为零，原目录及压缩包未删除。"
+  - check: repository_local_generators
+    result: pass
+    note: "WEB-010：隔离目录仅接入仓库内assets和相邻Core，六个生成器运行成功；98张重建WebP与当前public逐字节一致。审核生成仅刷新scan／seed／backend，人工结果保留，reviewed-copy检查通过。生产dist无原始图片、PSD或sources目录。"
+  - check: documentation_entrypoints
+    result: pass
+    note: "WEB-010：Web／Core／Server README分别38／33／33行；24份Markdown中136处仓库内或跨仓库链接及锚点通过本地目标校验。Core文档示例实际执行8条请求、8条成功响应；Server启动后healthz正常，pnpm dev真实浏览器入席并经API代理进入大厅。临时服务已停止。"
 known_limits:
   - "灵摆骰目、三月精攻击免疫与永琳额外回合队列已完成协议级浏览器渲染；仍需在对应特殊牌局中各做一次完整触发回归。"
   - "协议投影仍只传 ability id；当前 16 名角色由批准审核映射为名称与说明，未来新增角色仍需同步审核清单或扩展协议显示字段。"
-  - "扩展包 24 张卡面已就位但规则未实现，暂不入库。"
+  - "扩展包卡面与未启用素材已完整归档到assets/sources；DLC规则尚未实现，不加入游戏牌组。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
   - "手机竖屏已有单栏响应式布局，但尚未在真实触屏设备完成手势验收。"

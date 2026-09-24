@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageCms, ImageOps
 
 WEB = Path(__file__).resolve().parents[1]
-SOURCE = WEB.parent / "images"
+SOURCE = WEB / "assets" / "sources" / "images"
 OUTPUT = WEB / "public"
 MAX_DIMENSION = 2048
 QUALITY = 95

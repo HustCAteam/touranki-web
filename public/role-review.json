@@ -2,16 +2,16 @@
   "schema_version": 3,
   "document_type": "roles",
   "generated_from": [
-    "touranki-core/internal/content/roles.go",
-    "touranki-core/internal/model/role.go",
-    "资源卡/_extracted/roles.json"
+    "../touranki-core/internal/content/roles.go",
+    "../touranki-core/internal/model/role.go",
+    "assets/sources/资源卡/_extracted/roles.json"
   ],
   "roles": [
     {
       "id": "marisa",
       "camp": "jiki",
       "asset": "/cards/marisa.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_雾雨魔理沙.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "雾雨魔理沙",
@@ -132,7 +132,7 @@
       "id": "reimu",
       "camp": "jiki",
       "asset": "/cards/reimu.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_博丽灵梦.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "博丽灵梦",
@@ -280,7 +280,7 @@
       "id": "sakuya",
       "camp": "jiki",
       "asset": "/cards/sakuya.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_十六夜咲夜.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "十六夜咲夜",
@@ -407,7 +407,7 @@
       "id": "sanae",
       "camp": "jiki",
       "asset": "/cards/sanae.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_东风谷早苗.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "东风谷早苗",
@@ -543,7 +543,7 @@
       "id": "youmu",
       "camp": "jiki",
       "asset": "/cards/youmu.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/自机_魂魄妖梦.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "魂魄妖梦",
@@ -671,7 +671,7 @@
       "id": "nue",
       "camp": "boss",
       "asset": "/cards/nue.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_封兽鵺.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "封兽鵺",
@@ -817,7 +817,7 @@
       "id": "remilia",
       "camp": "boss",
       "asset": "/cards/remilia.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_蕾米莉亚.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "蕾米莉亚",
@@ -959,7 +959,7 @@
       "id": "utsuho",
       "camp": "boss",
       "asset": "/cards/utsuho.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_灵乌路空.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "灵乌路空",
@@ -1124,7 +1124,7 @@
       "id": "yukari",
       "camp": "boss",
       "asset": "/cards/yukari.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_八云紫.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "八云紫",
@@ -1246,7 +1246,7 @@
       "id": "yuyuko",
       "camp": "boss",
       "asset": "/cards/yuyuko.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/BOSS_西行寺幽幽子.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "西行寺幽幽子",
@@ -1365,7 +1365,7 @@
       "id": "cirno",
       "camp": "yajiuma",
       "asset": "/cards/cirno.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_琪露诺.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "琪露诺",
@@ -1500,7 +1500,7 @@
       "id": "eirin",
       "camp": "yajiuma",
       "asset": "/cards/eirin.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八意永琳.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "八意永琳",
@@ -1716,7 +1716,7 @@
       "id": "kaguya",
       "camp": "yajiuma",
       "asset": "/cards/kaguya.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_蓬莱山辉夜.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "蓬莱山辉夜",
@@ -1816,7 +1816,7 @@
       "id": "kanako",
       "camp": "yajiuma",
       "asset": "/cards/kanako.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_八坂神奈子.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "八坂神奈子",
@@ -1963,7 +1963,7 @@
       "id": "komachi",
       "camp": "yajiuma",
       "asset": "/cards/komachi.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_小野冢小町.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "小野冢小町",
@@ -2064,7 +2064,7 @@
       "id": "parsee",
       "camp": "yajiuma",
       "asset": "/cards/parsee.webp",
-      "source": "卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
+      "source": "assets/sources/卡面和卡背/卡面和卡背/卡背黑色纯色，一共40张/野次马_水桥帕露西.png",
       "evidence": "完整实体角色卡卡面 + roles.json OCR；卡面为最终依据",
       "scan": {
         "name": "水桥帕露西",
