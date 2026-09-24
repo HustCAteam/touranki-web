@@ -3,22 +3,13 @@
 // 注意事项：这里**不做任何合法性判断**——能做什么完全由服务端的 legal_actions 决定，
 // 前端只负责把每条 action 附着到对应的骰子、卡牌、棋子或座席，并原样回发。空列表＝只能等待。
 
-import { CardFace, roleImage, tip } from "./assets.tsx";
-import { PROMPT_LABEL, abilityName, cardEffect, cardName } from "./glossary.ts";
+import { roleImage } from "./assets.tsx";
+import { abilityName, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
-import { cardAccent } from "./themes.ts";
 import type { LegalAction, Pending, State } from "./types.ts";
 
 export type ActionVisual = "dice" | "area" | "attack" | "ability" | "pass" | "reveal" | "action";
-const ACTION_GLYPH: Record<Exclude<ActionVisual, "dice">, string> = {
-  area: "場",
-  attack: "⚔",
-  ability: "符",
-  pass: "○",
-  reveal: "翻",
-  action: "行",
-};
 
 export function DieShape({
   kind,
@@ -47,18 +38,6 @@ export function DieShape({
   );
 }
 
-export function ActionGlyph({ visual }: { visual: ActionVisual }) {
-  if (visual === "dice") {
-    return (
-      <span className="action-glyph glyph-dice" aria-hidden="true">
-        <DieShape kind="d4" value="D4" />
-        <DieShape kind="d6" value="D6" />
-      </span>
-    );
-  }
-  return <span className={`action-glyph glyph-${visual}`} aria-hidden="true">{ACTION_GLYPH[visual]}</span>;
-}
-
 
 export interface ObjectAction {
   label: string;
@@ -75,6 +54,8 @@ export interface DragSources {
   places: Map<number, ObjectAction[]>;
   abilities: Map<string, ObjectAction[]>;
   role: ObjectAction | null;
+  /** 需要目标的能力从符卡拖到玩家身上。 */
+  abilityDrags: Map<string, DropPayload>;
   /** 拖动自己的棋子＝相邻移动（每个合法相邻场所一个落点）。 */
   ownSeal: DropPayload | null;
   /** 拖动装备＝夺取 / 交付；点击只有一个合法结果时直接执行。 */
@@ -86,11 +67,6 @@ export interface DragSources {
 }
 
 const DECK_LABEL: Record<string, string> = { hakurei: "博麗", moriya: "守矢", kleinji: "命蓮寺" };
-function kanjiChoice(index: number): string {
-  return ["一", "二", "三", "四", "五", "六", "七", "八"][index] ?? String(index + 1);
-}
-
-
 const PLACE_LABEL: Record<string, string> = {
   hakurei: "博丽神社",
   moriya: "守矢神社",
@@ -100,7 +76,7 @@ const PLACE_LABEL: Record<string, string> = {
   magic_forest: "魔法之森",
 };
 
-function areaLabel(action: LegalAction): string {
+export function areaLabel(action: LegalAction): string {
   const place = PLACE_LABEL[action.place ?? ""] ?? "场所";
   switch (action.place) {
     case "hakurei":
@@ -165,6 +141,7 @@ export function buildDragSources(
   const players = new Map<string, ObjectAction[]>();
   const places = new Map<number, ObjectAction[]>();
   const abilities = new Map<string, ObjectAction[]>();
+  const abilityDrags = new Map<string, DropPayload>();
   const equipment = new Map<string, DropPayload>();
   const decks = new Map<string, DropPayload>();
   const adjacent = new Map<string, Record<string, unknown>>();
@@ -181,7 +158,16 @@ export function buildDragSources(
         break;
       case "area": {
         const base = areaLabel(action);
-        if (action.target) {
+        if (action.place === "eientei" && action.target) {
+          if (!players.get(action.target)?.some((object) => object.action.type === "area" && object.action.place === "eientei")) {
+            addObjectAction(players, action.target, {
+              label: `永远亭：选择 ${nameOf(action.target)}`,
+              action,
+              kind: "normal",
+              visual: "area",
+            });
+          }
+        } else if (action.target) {
           addObjectAction(players, action.target, {
             label: `${base} → ${nameOf(action.target)}`,
             action,
@@ -204,7 +190,8 @@ export function buildDragSources(
           if (deck) {
             decks.set(deck, {
               label: base,
-              image: roleImage(action.card ?? null),
+              image: null,
+              back: deck,
               actions: new Map([[playerDropId(me), action]]),
             });
           } else {
@@ -232,34 +219,56 @@ export function buildDragSources(
             visual: "attack",
           });
         } else if (targets.length > 1) {
-          table.push({
+          const mapped: ObjectAction = {
             label: action.attack_all ? "Master Spark：全体攻击" : `攻击 ${targets.map(nameOf).join("、")}`,
             action,
             kind: "danger",
             visual: "attack",
-          });
+          };
+          if (action.attack_all) addObjectAction(abilities, "marisa_master_spark", mapped);
+          else table.push(mapped);
         }
         break;
       }
       case "ability": {
         const target = action.params?.["target"];
-        const name = abilityName(action.ability ?? "");
+        const ability = action.ability ?? "";
+        const name = abilityName(ability);
         const mapped: ObjectAction = {
           label: name,
           action,
           kind: "normal",
           visual: "ability",
         };
-        if (target) addObjectAction(players, target, mapped);
-        else if (action.ability) addObjectAction(abilities, action.ability, mapped);
-        else table.push(mapped);
+        if (target && ability) {
+          const payload = abilityDrags.get(ability) ?? {
+            label: name,
+            image: null,
+            visual: "spell",
+            actions: new Map<string, Record<string, unknown>>(),
+          };
+          payload.actions.set(playerDropId(target), action);
+          abilityDrags.set(ability, payload);
+        } else if (target) {
+          addObjectAction(players, target, mapped);
+        } else if (ability) {
+          addObjectAction(abilities, ability, mapped);
+        } else {
+          table.push(mapped);
+        }
         break;
       }
+      case "respond":
+        if (pending?.player === me && pending.kind === "roll_dice" && action.prompt_id === pending.prompt_id) {
+          table.push({ label: pending.options[0]?.label ?? "掷 D4 + D6", action, kind: "primary", visual: "dice" });
+        }
+        break;
       case "pass":
+        if (pending?.player === me && action.prompt_id === pending.prompt_id) break;
         table.push({
           label:
             state.turn.step === "attack"
-              ? "结束回合"
+              ? "不攻击 · 结束回合"
               : state.turn.step === "area"
                 ? "跳过场所行动"
                 : "不用此能力",
@@ -306,6 +315,17 @@ export function buildDragSources(
           };
         })()
       : null;
+  if (pending?.player === me && pending.kind === "yes_no" && pending.context?.ability) {
+    const use = pending.options.find((option) => option.value === true);
+    if (use) {
+      addObjectAction(abilities, pending.context.ability, {
+        label: use.label,
+        action: promptLegalAction(legal, pending, use.value),
+        kind: "normal",
+        visual: "ability",
+      });
+    }
+  }
 
   return {
     table,
@@ -313,6 +333,7 @@ export function buildDragSources(
     places,
     abilities,
     role,
+    abilityDrags,
     ownSeal:
       adjacent.size > 0
         ? { label: "相邻移动", image: null, actions: adjacent }
@@ -338,89 +359,3 @@ export function waitingText(
   return `等待 ${turnName} 行动…`;
 }
 
-function promptContextText(pending: Pending): string | null {
-  const { d4, d6 } = pending.context ?? {};
-  const rolls = [
-    typeof d4 === "number" ? `D4 ${d4}` : "",
-    typeof d6 === "number" ? `D6 ${d6}` : "",
-  ].filter(Boolean);
-  return rolls.length > 0 ? `本次骰目：${rolls.join(" + ")}` : null;
-}
-
-function promptOptionText(
-  pending: Pending,
-  option: Pending["options"][number],
-): string {
-  const roll = pending.context?.move_rolls?.find(
-    (entry) => typeof option.value === "number" && entry.slot === option.value,
-  );
-  return roll ? `${option.label}（D4 ${roll.d4} + D6 ${roll.d6}）` : option.label;
-}
-
-export function PromptPanel({
-  pending,
-  onRespond,
-  onDragCard,
-  source,
-  presentation = false,
-  hideOptions = false,
-}: {
-  pending: Pending;
-  onRespond: (value: unknown) => void;
-  onDragCard?: ((event: React.PointerEvent) => void) | undefined;
-  source?: DropPayload | null | undefined;
-  presentation?: boolean | undefined;
-  hideOptions?: boolean | undefined;
-}) {
-  const card = pending.private_info?.card ?? pending.context?.card;
-  const contextText = promptContextText(pending);
-  return (
-    <div className={`prompt-panel${presentation ? " is-presentation" : ""}${hideOptions ? " is-board-choice" : ""}`}>
-      <header className="prompt-head">
-        <span className="prompt-kind">{PROMPT_LABEL[pending.kind] ?? "待处理选择"}</span>
-        <p className="prompt-text">{pending.text}</p>
-        {contextText && <p className="prompt-context">{contextText}</p>}
-      </header>
-      {card && (
-        <figure
-          className={`prompt-card${onDragCard ? " is-draggable" : ""}`}
-          onPointerDown={onDragCard}
-          {...tip({
-            title: cardName(card.id),
-            kicker: source?.label ?? "当前卡牌",
-            summary: cardEffect(card.id, card.text),
-            image: roleImage(card.id) ?? undefined,
-            color: cardAccent(card.id),
-          })}
-        >
-          <CardFace id={card.id} alt={cardName(card.id)} />
-          <figcaption>{cardEffect(card.id, card.text)}</figcaption>
-        </figure>
-      )}
-      {!hideOptions && (
-        <div className="prompt-options">
-          {pending.options.map((option, index) => (
-            <button
-              type="button"
-              className="prompt-choice"
-              key={`${pending.prompt_id}-${index}`}
-              onClick={() => onRespond(option.value)}
-            >
-              <span className="choice-mark" aria-hidden="true">
-                {kanjiChoice(index)}
-              </span>
-              <span>{promptOptionText(pending, option)}</span>
-            </button>
-          ))}
-          {pending.allow_pass && (
-            <button type="button" className="prompt-choice is-pass" onClick={() => onRespond(undefined)}>
-              <span className="choice-mark" aria-hidden="true">×</span>
-              <span>放弃</span>
-            </button>
-          )}
-        </div>
-      )}
-      {onDragCard && <p className="hint">提示：也可以把这张卡直接拖到目标身上。</p>}
-    </div>
-  );
-}

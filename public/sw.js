@@ -1,9 +1,10 @@
-const CACHE_NAME = "touranki-shell-v2";
+const CACHE_NAME = "touranki-shell-v4";
 const APP_SHELL = [
   "/",
   "/app.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/fonts/caveat-variable.ttf",
 ];
 
 self.addEventListener("install", (event) => {

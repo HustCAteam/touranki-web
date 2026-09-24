@@ -174,7 +174,7 @@ function WaitingRoom({ room, me }: { room: Room; me: Session }) {
   const isHost = room.host_player_id === me.player_id;
   const readyEnough = room.players.length >= 3 && room.players.every((player) => player.ready);
   const botCount = room.players.filter((player) => player.bot).length;
-  const botsNeededToStart = Math.max(0, 3 - room.players.length);
+  const openSeats = Math.max(0, room.max_players - room.players.length);
   const updateBots = async (count: number): Promise<void> => {
     setBotBusy(true);
     try {
@@ -238,17 +238,15 @@ function WaitingRoom({ room, me }: { room: Room; me: Session }) {
             >
               添加 Bot
             </button>
-            {botsNeededToStart > 0 && (
-              <button
-                type="button"
-                className="is-primary"
-                disabled={botBusy}
-                {...tip("一次补入足够的测试 Bot，使房间达到三人开局条件")}
-                onClick={() => void updateBots(botCount + botsNeededToStart)}
-              >
-                补足至 3 人
-              </button>
-            )}
+            <button
+              type="button"
+              className="is-primary"
+              disabled={botBusy || openSeats === 0}
+              {...tip(`一次补入测试 Bot，直到房间满员（${room.max_players} 人）`)}
+              onClick={() => void updateBots(botCount + openSeats)}
+            >
+              补满房间
+            </button>
           </div>
         )}
         <div className="room-actions">

@@ -1,0 +1,18 @@
+/* Caveat by The Caveat Project Authors, SIL OFL 1.1; see /fonts/OFL-Caveat.txt. */
+@font-face {
+  font-family: "Touranki Handwritten Numbers";
+  src: url("/fonts/caveat-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0025, U+002B-003A, U+00D7, U+00F7, U+2212;
+}
+
+:root {
+  --number-font: "Touranki Handwritten Numbers", "Segoe Print", "Bradley Hand", cursive;
+}
+
+.handwritten-number {
+  font-family: var(--number-font);
+  font-variant-numeric: tabular-nums;
+}

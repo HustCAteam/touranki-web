@@ -1,0 +1,49 @@
+.sequence-layer.sequence-dice.continuous-dice {
+  z-index: 190;
+  animation: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.sequence-dice.continuous-dice .dice-tray {
+  min-height: 164px;
+  max-width: min(440px, calc(100vw - 32px));
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  opacity: 1;
+  transition: border-color 180ms ease;
+  pointer-events: none;
+}
+
+.sequence-dice.continuous-dice.is-ready .dice-tray {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sequence-dice.continuous-dice.is-ready .dice-tray:hover {
+  border-color: #c9a965;
+}
+
+.sequence-dice.continuous-dice .dice-tray > strong {
+  white-space: pre-line;
+  line-height: 1.45;
+}
+
+.sequence-dice.continuous-dice.is-ready .effect-die {
+  animation: none;
+}
+
+.sequence-dice.continuous-dice.is-rolling .effect-die {
+  animation-iteration-count: infinite;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .sequence-dice.continuous-dice:is(.is-ready, .is-rolling, .is-result) .effect-die {
+    animation: none;
+  }
+  .sequence-dice.continuous-dice .dice-tray {
+    transition: none;
+  }
+}

@@ -1,7 +1,9 @@
 // 牌桌实体：场地卡、完整角色卡、装备卡与带玩家主题色的棋子。
-import { CardFace, cardFallback, cardImage, sceneImage, tip } from "./assets.tsx";
-import { GLOSSARY, PLACE_EFFECT, cardTip, roleAbilityTip, roleCopy } from "./glossary.ts";
-import { playerDropId } from "./drag.tsx";
+import { useState } from "react";
+import { AnimatedNumber } from "./animated-number.tsx";
+import { CardBack, CardFace, ReviewedText, cardFallback, cardImage, sceneImage, tip } from "./assets.tsx";
+import { GLOSSARY, PLACE_EFFECT, cardCopy, roleAbilityTip, roleCopy } from "./glossary.ts";
+import { dropTap, playerDropId, useDrag } from "./drag.tsx";
 import { campAccent, cardAccent, placeAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import { PLACE_STYLE, campLabel } from "./types.ts";
 import type { PlaceState, PlayerState, RoleCard } from "./types.ts";
@@ -44,6 +46,7 @@ export function PlaceCard({
   onPlayerPick?: ((playerId: string) => void) | undefined;
   movingPlayer?: string | undefined;
 }) {
+  const drag = useDrag();
   const style = PLACE_STYLE[place.place] ?? { kana: "" };
   const effect = PLACE_EFFECT[place.place] ?? "場所行動なし";
   const image = sceneImage(place.place) ?? "";
@@ -75,6 +78,7 @@ export function PlaceCard({
       role={pickable || droppable || actions.length > 0 ? "button" : undefined}
     >
       <div className="place-scene" aria-hidden="true">
+        <img className="place-scene-padding" src={image} alt="" draggable={false} />
         <img src={image} alt="" draggable={false} />
       </div>
       <header className="place-head">
@@ -130,23 +134,30 @@ export function PlaceCard({
           const theme = playerTheme(index);
           const reviewedRole = player.role ? roleCopy(player.role.id) : undefined;
           const direct = playerActions.get(player.id) ?? [];
+          const dropId = playerDropId(player.id);
+          const playerDroppable = drag?.payload.actions.has(dropId) ?? false;
           return (
             <button
               type="button"
               key={player.id}
+              data-player-id={player.id}
+              data-drop={playerDroppable ? dropId : undefined}
               style={playerThemeStyle(index)}
               className={[
                 "player-piece",
                 player.alive ? "" : "is-fallen",
                 player.id === movingPlayer ? "is-moving" : "",
                 player.attack_immune_until_move ? "is-immune" : "",
-                direct.length > 0 ? "is-targetable" : "",
+                direct.length > 0 || playerDroppable ? "is-targetable" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
               onClick={(event) => {
                 event.stopPropagation();
-                if (direct.length > 0) onPlayerAction(direct[0]!);
+                if (playerDroppable) dropTap(dropId);
+                else if (droppable && onDropTap) onDropTap();
+                else if (pickable && onPick) onPick();
+                else if (direct.length > 0) onPlayerAction(direct[0]!);
                 else onPlayerPick?.(player.id);
               }}
               {...tip({
@@ -171,7 +182,7 @@ export function PlaceCard({
             >
               <span className="piece-glyph" aria-hidden="true">{theme.piece}</span>
               <span className="piece-name">{player.name}</span>
-              <span className="piece-damage">{player.damage}</span>
+              <span className="piece-damage"><AnimatedNumber value={player.damage} increaseIsGood={false} /></span>
               {player.attack_immune_until_move && (
                 <span className="piece-immunity" aria-label="攻击免疫至下次移动">免</span>
               )}
@@ -207,10 +218,7 @@ export function RoleCardView({
           color: "#c9a65a",
         })}
       >
-        <span className="role-seal">封</span>
-        <span className="role-card-back-pattern" aria-hidden="true" />
-        <p className="role-hidden">身份未明</p>
-        <p className="role-hint">{owner} 尚未公开角色卡</p>
+        <CardBack className="role-inspector-back" />
       </div>
     );
   }
@@ -224,8 +232,10 @@ export function RoleCardView({
       {...tip({
         title: name,
         kicker: `${campLabel(role.camp)} · 体力 ${hp}`,
-        summary: winCondition,
-        detail: roleAbilityTip(role.id),
+        summary: reviewed ? undefined : winCondition,
+        detail: reviewed ? undefined : roleAbilityTip(role.id),
+        titleRuns: reviewed?.nameRuns,
+        reviewLines: reviewed?.lines,
         image: `/cards/${role.id}.webp`,
         color: campAccent(role.camp),
       })}
@@ -233,9 +243,12 @@ export function RoleCardView({
       <CardFace id={role.id} alt={`${name} 的完整角色卡`} />
       <figcaption>
         <span className="camp-tag">{campLabel(role.camp)}</span>
-        <span className="role-name">{name}</span>
+        <span className="role-name">
+          {reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : name}
+        </span>
         <span className="role-hp">体力 {hp}</span>
       </figcaption>
+      {reviewed && <ReviewedText lines={reviewed.lines} className="role-reviewed-intro" />}
     </figure>
   );
 }
@@ -249,6 +262,7 @@ export function PlayerSeal({
   droppable,
   onDropTap,
   onDragStart,
+  onReveal,
 }: {
   player: PlayerState;
   themeIndex: number;
@@ -258,14 +272,17 @@ export function PlayerSeal({
   droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined;
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
+  onReveal?: (() => void) | undefined;
 }) {
   const theme = playerTheme(themeIndex);
   const revealedRole = player.revealed ? player.role : null;
   const tooltipRole = revealedRole ?? (isMe ? privateRole : null);
   const reviewedRole = tooltipRole ? roleCopy(tooltipRole.id) : undefined;
   const accent = tooltipRole ? campAccent(tooltipRole.camp) : theme.color;
-  const remainingHp = player.hp === undefined ? null : Math.max(0, player.hp - player.damage);
+  const maxHp = player.hp ?? (isMe ? privateRole?.hp : undefined);
+  const remainingHp = maxHp === undefined ? null : Math.max(0, maxHp - player.damage);
   const roleIsPrivate = Boolean(tooltipRole && revealedRole === null);
+  const canReveal = Boolean(isMe && !player.revealed && onReveal);
   const roleDetail = tooltipRole
     ? roleAbilityTip(tooltipRole.id)
     : `${GLOSSARY.hidden}\n身份公开前不会泄露角色卡与技能。`;
@@ -275,6 +292,7 @@ export function PlayerSeal({
   return (
     <button
       type="button"
+      aria-label={`${player.name}的角色卡，${remainingHp === null ? "" : `剩余体力 ${remainingHp}，`}累计伤害 ${player.damage}`}
       style={{ ...playerThemeStyle(themeIndex), "--card-accent": accent } as React.CSSProperties}
       onPointerDown={onDragStart}
       className={[
@@ -297,14 +315,39 @@ export function PlayerSeal({
             }
           : undefined
       }
+      onDoubleClick={
+        canReveal
+          ? (event) => {
+              event.stopPropagation();
+              onReveal?.();
+            }
+          : undefined
+      }
+      onKeyDown={
+        canReveal
+          ? (event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (!event.repeat) onReveal?.();
+            }
+          : undefined
+      }
+      aria-description={canReveal ? "双击角色卡或按回车公开身份" : undefined}
       {...tip({
         title: reviewedRole?.name ?? tooltipRole?.name ?? `${player.name}的隐藏角色卡`,
         kicker: tooltipRole
           ? `${campLabel(tooltipRole.camp)} · ${player.name}${roleIsPrivate ? " · 仅自己可见" : ""}`
           : `${theme.name}${isMe ? " · 自分" : ""}`,
         summary: `${roleIsPrivate ? "身份尚未公开 · " : ""}${remainingHp === null ? `累计伤害 ${player.damage}` : `剩余体力 ${remainingHp} / ${player.hp}`}${player.equipment.length > 0 ? ` · 装备 ${player.equipment.length}` : ""}${player.attack_immune_until_move ? " · 攻击免疫" : ""}`,
-        detail,
-        meta: reviewedRole?.winCondition ?? (roleIsPrivate ? privateRole?.win_condition : undefined),
+        detail: reviewedRole
+          ? player.attack_immune_until_move
+            ? "三月精防护：不受攻击伤害，直到本人下次开始移动。"
+            : undefined
+          : detail,
+        meta: reviewedRole ? undefined : roleIsPrivate ? privateRole?.win_condition : undefined,
+        titleRuns: reviewedRole?.nameRuns,
+        reviewLines: reviewedRole?.lines,
         image: tooltipRole ? `/cards/${tooltipRole.id}.webp` : undefined,
         color: accent,
         layout: "card",
@@ -313,15 +356,10 @@ export function PlayerSeal({
       })}
     >
       <span className="player-card-media" aria-hidden="true">
-        {revealedRole ? (
-          <CardFace id={revealedRole.id} alt="" />
-        ) : (
-          <span className="player-card-back">
-            <span className="player-card-back-frame" />
-            <strong>闘</strong>
-            <small>TOURANKI</small>
-          </span>
-        )}
+        <span className="player-card-back"><CardBack /></span>
+        <span className="player-card-front">
+          {tooltipRole && <CardFace id={tooltipRole.id} alt="" />}
+        </span>
       </span>
       <span className="player-card-name">
         <strong>{player.name}</strong>
@@ -337,18 +375,18 @@ export function PlayerSeal({
       >
         {remainingHp !== null && (
           <span className="player-health">
-            <strong>{remainingHp}</strong>
+            <strong><AnimatedNumber value={remainingHp} /></strong>
             <small>残</small>
           </span>
         )}
         <span className="player-damage">
-          <strong>{player.damage}</strong>
+          <strong><AnimatedNumber value={player.damage} increaseIsGood={false} /></strong>
           <small>傷</small>
         </span>
       </span>
       {player.equipment.length > 0 && (
         <span className="player-equipment-count" aria-label={`${player.equipment.length} 件装备`}>
-          装 {player.equipment.length}
+          装 <AnimatedNumber value={player.equipment.length} />
         </span>
       )}
       {player.attack_immune_until_move && (
@@ -362,7 +400,8 @@ export function PlayerSeal({
 export function EquipmentCard({
   id,
   label,
-  tilt = 0,
+  tilt,
+  owner,
   droppable,
   onDropTap,
   onDragStart,
@@ -370,22 +409,26 @@ export function EquipmentCard({
   id: string;
   label: string;
   tilt?: number | undefined;
+  owner?: string | undefined;
   droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined;
   onDragStart?: ((event: React.PointerEvent) => void) | undefined;
 }) {
+  const [restingTilt] = useState(() => Math.random() * 12 - 6);
   const image = cardImage(id);
-  const explanation = cardTip(id);
-  const divider = explanation.indexOf("｜");
-  const summary = divider >= 0 ? explanation.slice(divider + 1) : explanation;
+  const reviewed = cardCopy(id);
   return (
     <figure
-      style={{ ["--tilt" as string]: `${tilt}deg` }}
+      style={{ ["--tilt" as string]: `${tilt ?? restingTilt}deg` }}
+      data-equipment-card={id}
+      data-card-owner={owner}
       {...tip({
         title: label,
         kicker: "完整实体卡面",
-        summary,
+        summary: reviewed ? undefined : "效果尚未公开。",
         detail: "当前存在合法目标时，直接把卡拖到高亮的玩家或区域即可执行。",
+        titleRuns: reviewed?.nameRuns,
+        reviewLines: reviewed?.lines,
         image: image ?? undefined,
         color: cardAccent(id),
       })}

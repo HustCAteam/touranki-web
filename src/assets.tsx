@@ -3,6 +3,8 @@
 // 注意事项：卡面由 资源卡/_extracted/tools/build_card_assets.py 从实体卡扫描件转成
 // public/cards/<id>.webp（id 与 core 的 content 表一致）；查不到时返回 null，
 // 调用方必须回退成文字渲染，不能让缺图破坏界面。
+import type { ReviewedLine } from "./reviewed-copy.ts";
+
 
 export function cardImage(id: string | null | undefined): string | null {
   if (!id) return null;
@@ -15,7 +17,7 @@ export function roleImage(id: string | null | undefined): string | null {
   return cardImage(id);
 }
 
-/** sceneImage 取场地背景原图；场地卡负责等比裁切与渐隐遮罩。 */
+/** sceneImage 取场地插画；场地卡以完整主体及同图模糊补边铺满卡面。 */
 export function sceneImage(place: string | null | undefined): string | null {
   if (!place) return null;
   if (!/^[a-z_]+$/.test(place)) return null;
@@ -33,6 +35,8 @@ export interface TipContent {
   layout?: "card" | undefined;
   detailLabel?: string | undefined;
   metaLabel?: string | undefined;
+  titleRuns?: ReviewedLine | undefined;
+  reviewLines?: readonly ReviewedLine[] | undefined;
 }
 
 type TipAttributes = Record<`data-tip-${string}`, string>;
@@ -64,7 +68,36 @@ export function tip(value: string | TipContent | undefined): TipAttributes {
     ...(value.layout ? { "data-tip-layout": value.layout } : {}),
     ...(value.detailLabel ? { "data-tip-detail-label": value.detailLabel } : {}),
     ...(value.metaLabel ? { "data-tip-meta-label": value.metaLabel } : {}),
+    ...(value.titleRuns ? { "data-tip-title-runs": JSON.stringify(value.titleRuns) } : {}),
+    ...(value.reviewLines ? { "data-tip-review-lines": JSON.stringify(value.reviewLines) } : {}),
   };
+}
+
+/** ReviewedText 保留审核页逐段标注的条件色、数值色与自定义色。 */
+export function ReviewedText({
+  lines,
+  className,
+}: {
+  lines: readonly ReviewedLine[];
+  className?: string | undefined;
+}) {
+  return (
+    <span className={["reviewed-text", className].filter(Boolean).join(" ")}>
+      {lines.map((line, lineIndex) => (
+        <span className="reviewed-line" key={lineIndex}>
+          {line.map((run, runIndex) => (
+            <span
+              className={`reviewed-run tone-${run.tone}`}
+              key={runIndex}
+              style={run.tone === "custom" ? { color: run.color } : undefined}
+            >
+              {run.text}
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** 缺失卡面时隐藏损坏的图像节点；内容仍由相邻文字与无障碍标签表达。 */
@@ -96,5 +129,25 @@ export function CardFace({
       loading="lazy"
       decoding="async"
     />
+  );
+}
+
+
+/** CardBack 是牌堆、抽牌与拖放共用的实体卡背，不泄露牌面。 */
+export function CardBack({
+  deck,
+  className,
+}: {
+  deck?: string | undefined;
+  className?: string | undefined;
+}) {
+  const safeDeck = deck === "hakurei" || deck === "moriya" || deck === "kleinji" ? deck : "neutral";
+  return (
+    <span
+      className={["card-back-art", `deck-back-${safeDeck}`, className].filter(Boolean).join(" ")}
+      aria-hidden="true"
+    >
+      <img className="card-back-image" src={`/materials/card-back-${safeDeck}.webp`} alt="" draggable={false} width={1120} height={1612} />
+    </span>
   );
 }

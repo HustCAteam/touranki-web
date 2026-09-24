@@ -77,6 +77,12 @@ export function eventText(event: GameEvent, ctx: TextContext): string {
       return `第 ${intOf(data, "round")} 回合 —— ${who} 的回合`;
     case "turn_ended":
       return `${who} 结束回合`;
+    case "dice_rolled": {
+      const dice = [intOf(data, "d4"), intOf(data, "d6")].filter((value) => value > 0);
+      const cause = textOf(data, "cause");
+      const label = cause === "move" ? "移动" : CAUSE_LABEL[cause] ?? "判定";
+      return `${who} ${label}掷骰：${dice.join("+")}=${intOf(data, "sum")}`;
+    }
     case "move": {
       const d4 = intOf(data, "d4");
       const d6 = intOf(data, "d6");

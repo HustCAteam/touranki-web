@@ -161,7 +161,7 @@ export class TableSocket {
 
   connect(token: string, lastSeq: number): void {
     this.token = token;
-    this.lastSeq = Math.max(this.lastSeq, lastSeq);
+    this.lastSeq = lastSeq;
     this.closed = false;
     this.open();
   }

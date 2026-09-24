@@ -1,6 +1,7 @@
 import {
   REVIEWED_CARD_COPY,
   REVIEWED_ROLE_COPY,
+  type ReviewedCardCopy,
   type ReviewedRoleCopy,
 } from "./reviewed-copy.ts";
 
@@ -144,12 +145,16 @@ export const ROLE_ABILITIES: Record<string, string[]> = {
 };
 
 /** CARD_COPY 来自全部通过人工审核的实体卡面文字。 */
-export const CARD_COPY: Record<string, CopyEntry> = REVIEWED_CARD_COPY;
+export const CARD_COPY: Readonly<Record<string, ReviewedCardCopy>> = REVIEWED_CARD_COPY;
 
 const ROLE_COPY: Readonly<Record<string, ReviewedRoleCopy>> = REVIEWED_ROLE_COPY;
 
 export function roleCopy(id: string): ReviewedRoleCopy | undefined {
   return ROLE_COPY[id];
+}
+
+export function cardCopy(id: string): ReviewedCardCopy | undefined {
+  return CARD_COPY[id];
 }
 
 export function abilityName(id: string): string {

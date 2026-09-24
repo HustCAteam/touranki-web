@@ -1,0 +1,29 @@
+.action-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.action-guide.is-active {
+  opacity: 1;
+}
+
+@starting-style {
+  .action-guide.is-active {
+    opacity: 0;
+  }
+}
+
+.action-guide-mask {
+  display: block;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-guide {
+    transition: none;
+  }
+}

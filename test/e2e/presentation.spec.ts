@@ -1,0 +1,256 @@
+import { expect, test } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
+import type { Room, Session, StateMessage } from "../../src/types.ts";
+import type { RoomStateData } from "../../src/api.ts";
+
+type ObservedWindow = Window & { latest?: StateMessage; fastForward?: boolean };
+
+function apiFor(request: APIRequestContext) {
+  return async function api<T>(path: string, token?: string, data?: unknown): Promise<T> {
+    const response = await request.fetch(`/api/v1${path}`, {
+      method: data === undefined ? "GET" : "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      ...(data === undefined ? {} : { data }),
+    });
+    const envelope = await response.json();
+    expect(envelope.ok).toBe(true);
+    return envelope.data as T;
+  };
+}
+
+test("快速连续动作按所属回合串行展示，下一位骰具等待前段结束", async ({ browser, request }) => {
+  const api = apiFor(request);
+  const players = await Promise.all(["串行甲", "串行乙", "串行丙"].map((name) => api<Session>("/sessions", undefined, { name })));
+  const host = players[0]!;
+  const room = await api<Room>("/rooms", host.token, {
+    name: "快速回合演出", max_players: 3, is_public: false, seed: 55,
+    ruleset: { mode: "basic", abilities: false, reveal_condition: false, short_time: false, no_deck_refill: false, hime_kome_adjust: false },
+  });
+  await Promise.all(players.slice(1).map((player) => api(`/rooms/${room.room_id}/join`, player.token, {})));
+  await Promise.all(players.map((player) => api(`/rooms/${room.room_id}/ready`, player.token, { ready: true })));
+  await api(`/rooms/${room.room_id}/start`, host.token, {});
+  const initial = await api<RoomStateData>(`/rooms/${room.room_id}/state`, host.token);
+  const seats = initial.state!.players;
+  const actorIndex = seats.findIndex((player) => player.id === initial.state!.turn.player);
+  const actor = players.find((player) => player.player_id === seats[actorIndex]!.id)!;
+  const next = players.find((player) => player.player_id === seats[(actorIndex + 1) % seats.length]!.id)!;
+  const contexts = await Promise.all([0, 1].map(() => browser.newContext()));
+  const pages = await Promise.all(contexts.map((context) => context.newPage()));
+  const actorPage = pages[0]!;
+  const observer = pages[1]!;
+  for (const [index, page] of pages.entries()) {
+    await page.addInitScript(({ session, roomId }) => {
+      sessionStorage.setItem("touranki.session", JSON.stringify(session));
+      sessionStorage.setItem("touranki.room", JSON.stringify(roomId));
+      const NativeSocket = WebSocket;
+      // Simulate a remote fast actor using real server-legal actions, not forged states/events.
+      window.WebSocket = class extends NativeSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(url, protocols);
+          this.addEventListener("message", ({ data }) => {
+            const message = JSON.parse(data);
+            if (message.type !== "state") return;
+            const observed = window as ObservedWindow;
+            observed.latest = message;
+            if (!observed.fastForward) return;
+            const action = (message as StateMessage).legal_actions.find((action) => action.type === "pass" || action.type === "end_turn");
+            if (action) this.send(JSON.stringify({ type: "action", request_id: `fast-${message.seq}`, action }));
+          });
+        }
+      };
+    }, { session: index === 0 ? actor : next, roomId: room.room_id });
+    await page.goto("/");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+  }
+  await expect(observer.locator(".sequence-dice.is-ready")).toHaveCount(0);
+  await actorPage.evaluate(() => { (window as ObservedWindow).fastForward = true; });
+  await actorPage.getByRole("button", { name: "掷 D4 + D6 移动" }).click();
+  await observer.waitForFunction((id) => (window as ObservedWindow).latest?.state.turn.player === id, next.player_id);
+  // Authority has already handed over the turn, but the roll still belongs to the actor.
+  await expect(observer.locator(".table-layout")).toHaveAttribute("data-turn-player", actor.player_id);
+  await expect(observer.locator(".table-layout")).toHaveAttribute("aria-busy", "true");
+  await expect(observer.locator(".sequence-dice .effect-player")).toHaveText(actor.name);
+  await expect(observer.locator(".sequence-layer")).toHaveCount(1);
+  await expect(observer.locator(".sequence-dice.is-ready")).toHaveCount(0);
+  await expect(observer.getByRole("button", { name: "掷 D4 + D6 移动" })).toBeVisible();
+  await expect(observer.locator(".table-layout")).toHaveAttribute("data-turn-player", next.player_id);
+  await expect(observer.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+  await expect(observer.locator(".sequence-dice.is-result")).toHaveCount(0);
+  await expect(observer.locator(".effect-die").first()).toHaveCSS("animation-name", "none");
+  for (const context of contexts) await context.close();
+});
+
+test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在结算后弃牌", async ({ browser, request }) => {
+  const api = apiFor(request);
+  const players = await Promise.all(["蔷薇甲", "蔷薇乙", "蔷薇丙"].map((name) => api<Session>("/sessions", undefined, { name })));
+  const host = players[0]!;
+  const room = await api<Room>("/rooms", host.token, {
+    name: "七点与蔷薇", max_players: 3, is_public: false, seed: 119,
+    ruleset: { mode: "basic", abilities: false, reveal_condition: false, short_time: false, no_deck_refill: false, hime_kome_adjust: false },
+  });
+  for (const player of players.slice(1)) await api(`/rooms/${room.room_id}/join`, player.token, {});
+  for (const player of players) await api(`/rooms/${room.room_id}/ready`, player.token, { ready: true });
+  await api(`/rooms/${room.room_id}/start`, host.token, {});
+  const initial = await api<RoomStateData>(`/rooms/${room.room_id}/state`, host.token);
+  const actor = players.find((player) => player.player_id === initial.state!.turn.player)!;
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(({ session, roomId }) => {
+      sessionStorage.setItem("touranki.session", JSON.stringify(session));
+      sessionStorage.setItem("touranki.room", JSON.stringify(roomId));
+    }, { session: actor, roomId: room.room_id });
+    await page.goto("/");
+    await page.getByRole("button", { name: "掷 D4 + D6 移动" }).click();
+    await expect(page.locator(".sequence-dice strong")).toHaveText("合计 7");
+    await expect(page.locator(".dice-pair")).toHaveAttribute("aria-label", "四面骰 1，六面骰 6");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator(".table-arena")).toHaveAttribute("inert", "");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+    await page.locator(".place-moriya").click();
+    await expect(page.locator('[data-deck="moriya"]')).toHaveClass(/is-draggable/);
+    await page.locator('[data-deck="moriya"]').click();
+    await expect(page.locator('[data-card-flight="moriya_underground_rose"]')).toBeVisible();
+    await expect(page.getByRole("button", { name: "掷骰", exact: true })).toBeVisible();
+    await expect(page.locator(".hand-card")).toHaveAttribute("data-hand-card", "moriya_underground_rose");
+    await expect(page.locator(".effect-die").first()).toHaveCSS("animation-name", "none");
+    const waiting = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    expect(waiting.state!.decks["moriya"]!.discard).toBe(0);
+    expect(waiting.pending?.kind).toBe("roll_dice");
+    await page.waitForTimeout(1200);
+    const stillWaiting = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    expect(stillWaiting.seq).toBe(waiting.seq);
+    await page.getByRole("button", { name: "掷骰", exact: true }).click();
+    await expect(page.locator(".sequence-dice.is-result .effect-player")).toContainText("地底蔷薇");
+    await expect(page.locator(".dice-pair")).toHaveAttribute("aria-label", "四面骰 4，六面骰 3");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false", { timeout: 10_000 });
+    await expect(page.locator(".hand-card")).toHaveCount(0);
+    const resolved = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    expect(resolved.pending).toBeNull();
+    expect(resolved.state!.decks["moriya"]!.discard).toBe(1);
+    expect(resolved.state!.players.every((player) => player.damage === 0)).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test("全量快照抢先到达不吞实时骰子，重复消息不重播", async ({ browser, request }) => {
+  const api = apiFor(request);
+  const players = await Promise.all(["快照甲", "快照乙", "快照丙"].map((name) => api<Session>("/sessions", undefined, { name })));
+  const host = players[0]!;
+  const room = await api<Room>("/rooms", host.token, {
+    name: "快照与实时事件", max_players: 3, is_public: false, seed: 55,
+    ruleset: { mode: "basic", abilities: false, reveal_condition: false, short_time: false, no_deck_refill: false, hime_kome_adjust: false },
+  });
+  for (const player of players.slice(1)) await api(`/rooms/${room.room_id}/join`, player.token, {});
+  for (const player of players) await api(`/rooms/${room.room_id}/ready`, player.token, { ready: true });
+  await api(`/rooms/${room.room_id}/start`, host.token, {});
+  const initial = await api<RoomStateData>(`/rooms/${room.room_id}/state`, host.token);
+  const actor = players.find((player) => player.player_id === initial.state!.turn.player)!;
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let releaseSnapshot!: () => void;
+  const snapshotGate = new Promise<void>((resolve) => { releaseSnapshot = resolve; });
+  let receivedLive!: () => void;
+  const liveReady = new Promise<void>((resolve) => { receivedLive = resolve; });
+  let releaseLive!: () => void;
+  await page.route(`**/rooms/${room.room_id}/state?since_seq=0`, async (route) => {
+    await snapshotGate;
+    // Fetch the real newer state, rather than inventing a state/event fixture.
+    await route.fulfill({ response: await route.fetch() });
+  });
+  await page.routeWebSocket("**/api/v1/ws", (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((message) => {
+      const state = JSON.parse(message.toString()) as StateMessage;
+      if (state.type === "state" && state.events?.some((event) => event.type === "dice_rolled")) {
+        releaseLive = () => { socket.send(message); socket.send(message); };
+        receivedLive();
+      } else socket.send(message);
+    });
+  });
+  try {
+    await page.addInitScript(({ session, roomId }) => {
+      sessionStorage.setItem("touranki.session", JSON.stringify(session));
+      sessionStorage.setItem("touranki.room", JSON.stringify(roomId));
+    }, { session: actor, roomId: room.room_id });
+    await page.goto("/");
+    const originalDiceWindow = await page.locator(".sequence-dice").elementHandle();
+    await page.getByRole("button", { name: "掷 D4 + D6 移动" }).click();
+    await liveReady;
+    await expect(page.locator(".effect-die").first()).not.toHaveCSS("animation-name", "none");
+    releaseSnapshot();
+    await expect(page.locator(".status-phase")).toContainText("场所");
+    await expect(page.locator(".sequence-dice.is-result")).toHaveCount(0);
+    expect(await originalDiceWindow!.evaluate((node) => node.isConnected && node === document.querySelector(".sequence-dice"))).toBe(true);
+    releaseLive();
+    await expect(page.locator(".sequence-dice.is-result .effect-player")).toHaveText(actor.name);
+    expect(await originalDiceWindow!.evaluate((node) => node.isConnected && node === document.querySelector(".sequence-dice"))).toBe(true);
+    await expect(page.locator(".sequence-dice")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+    await expect(page.locator(".sequence-dice.is-result")).toHaveCount(0);
+  } finally {
+    releaseSnapshot();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await context.close();
+  }
+});
+
+test("永远亭先选玩家再选效果，攻击骰窗显示结算伤害而不是点数之和", async ({ browser, request }) => {
+  const api = apiFor(request);
+  const players = await Promise.all(["目标甲", "目标乙", "目标丙"].map((name) => api<Session>("/sessions", undefined, { name })));
+  const host = players[0]!;
+  const room = await api<Room>("/rooms", host.token, {
+    name: "目标与实际伤害", max_players: 3, is_public: false, seed: 119,
+    ruleset: { mode: "basic", abilities: false, reveal_condition: false, short_time: false, no_deck_refill: false, hime_kome_adjust: false },
+  });
+  for (const player of players.slice(1)) await api(`/rooms/${room.room_id}/join`, player.token, {});
+  for (const player of players) await api(`/rooms/${room.room_id}/ready`, player.token, { ready: true });
+  await api(`/rooms/${room.room_id}/start`, host.token, {});
+  const initial = await api<RoomStateData>(`/rooms/${room.room_id}/state`, host.token);
+  const actor = players.find((player) => player.player_id === initial.state!.turn.player)!;
+  const eientei = initial.state!.board.places.find((place) => place.place === "eientei")!;
+  const target = initial.state!.players.find((player) => player.slot === eientei.slot && player.id !== actor.player_id)!;
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(({ session, roomId }) => {
+      sessionStorage.setItem("touranki.session", JSON.stringify(session));
+      sessionStorage.setItem("touranki.room", JSON.stringify(roomId));
+    }, { session: actor, roomId: room.room_id });
+    await page.goto("/");
+    await page.getByRole("button", { name: "掷 D4 + D6 移动" }).click();
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+    // The destination is occupied: clicking its piece must still choose the place here.
+    await page.locator(".place-eientei").click();
+    await expect(page.locator(".status-phase")).toContainText("场所");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+    const before = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    const piece = page.locator(`.player-piece[data-player-id="${target.id}"]`);
+    await piece.click();
+    const dialog = page.getByRole("dialog", { name: "永远亭" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(target.name);
+    const selected = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    expect(selected.seq).toBe(before.seq);
+    expect(selected.state!.players.map((player) => player.damage)).toEqual(before.state!.players.map((player) => player.damage));
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.locator(`.player-panel[data-player-id="${target.id}"] .player-seal`).click();
+    await dialog.getByRole("button", { name: "永远亭：伤害 2" }).click();
+    await expect(page.locator(".status-phase")).toContainText("攻击");
+    await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+    const area = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    expect(area.state!.players.find((player) => player.id === target.id)!.damage).toBe(target.damage + 2);
+    await piece.click();
+    const result = page.locator(".sequence-dice.is-attack-roll strong");
+    await expect(result).toBeVisible();
+    const attacked = await api<RoomStateData>(`/rooms/${room.room_id}/state?since_seq=${area.seq}`, actor.token);
+    const damage = attacked.events?.find((event) => event.seq > area.seq && event.type === "damage" && event.data?.["cause"] === "attack" && event.data["player"] === target.id);
+    expect(damage?.data?.["amount"]).toBe(1);
+    await expect(result).toHaveText(`${target.name} · 伤害 ${damage!.data!["amount"]}`);
+  } finally {
+    await context.close();
+  }
+});

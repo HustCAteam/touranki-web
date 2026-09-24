@@ -1,0 +1,483 @@
+:root {
+  --hud-width: min(600px, calc(50vw - 88px));
+  --hud-portrait-width: 212px;
+  --hud-mini-card: 46px;
+}
+
+.player-hud {
+  position: fixed;
+  z-index: 60;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: var(--hud-width);
+  overflow: visible;
+  color: #e4ddcf;
+  pointer-events: none;
+}
+
+.player-hud .hud-state-window,
+.player-hud .hud-pending-choices {
+  padding: 11px;
+  border: 1px solid #8f79544f;
+  border-radius: 10px 3px 10px 3px;
+  background: linear-gradient(135deg, #22232aed, #111720f5 62%);
+  box-shadow: 0 8px 28px #0009, inset 0 0 0 3px #171c24;
+}
+
+
+.player-hud .hud-overview {
+  display: grid;
+  grid-template-columns: calc(var(--hud-portrait-width) - 16px) minmax(0, 1fr);
+  align-items: end;
+  gap: 0;
+}
+
+.player-hud .hud-character {
+  position: relative;
+  z-index: 1;
+  width: calc(100% + 16px);
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.player-hud .hud-character > .player-panel[data-seat-position] {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 560 / 806;
+  margin: 0;
+  padding: 0;
+  transform: none;
+}
+
+.player-hud .hud-character .player-seal.is-me:has(.player-card-front .card-face) .player-card-media {
+  transform: perspective(800px) rotateY(180deg);
+}
+
+.player-hud .hud-character .player-card-name,
+.player-hud .hud-character .player-vitals,
+.player-hud .hud-character .player-equipment-count {
+  display: none;
+}
+
+.player-hud .hud-character .player-object-choices {
+  right: 3px;
+  bottom: 5px;
+  left: 3px;
+  flex-wrap: wrap;
+}
+
+.player-hud .hud-state-window {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 8px 10px 12px 23px;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 0 5px 0 0;
+  box-shadow: 4px 6px 20px #0008;
+  pointer-events: auto;
+}
+
+.player-hud .hud-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.player-hud .hud-identity strong {
+  font: 600 16px/1.2 var(--serif);
+  color: #f1e5ce;
+  overflow-wrap: anywhere;
+}
+
+.player-hud .hud-identity > span {
+  color: #bdb3a2;
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.player-hud .hud-identity .hud-owner {
+  overflow: hidden;
+  color: #a29d95;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-hud .hud-vitals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+
+.player-hud .hud-vitals > div {
+  padding: 3px 0;
+}
+
+.player-hud .hud-vitals dt {
+  color: #abb5a8;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.player-hud .hud-vitals dd {
+  margin: 3px 0 0;
+  color: #acdeb2;
+  font: 600 22px/1 var(--number-font, cursive);
+}
+
+.player-hud .hud-vitals dd small {
+  color: #a7b8a5;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+
+.player-hud .hud-damage dd {
+  color: #e89988;
+}
+
+
+.player-hud .hud-location {
+  color: #afa89b;
+  font-size: 10px;
+}
+
+
+.player-hud .hud-spell-tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.player-hud .hud-spell-tray:empty {
+  display: none;
+}
+
+.player-hud .hud-spell-tray .spell-card {
+  grid-template-columns: 22px minmax(0, 1fr);
+  width: auto;
+  min-width: 0;
+  height: auto;
+  align-content: center;
+  column-gap: 5px;
+  row-gap: 2px;
+  padding: 4px;
+  background: linear-gradient(135deg, #332d3b, #211e29);
+  pointer-events: auto;
+}
+
+.player-hud .hud-spell-tray .spell-sigil {
+  grid-row: 1 / 3;
+  width: 22px;
+  height: 22px;
+}
+
+.player-hud .hud-spell-tray .spell-cast {
+  grid-column: 2;
+  min-width: 0;
+  text-align: left;
+}
+
+.player-hud .hud-spell-tray .spell-cast button {
+  margin: 2px 0;
+  padding: 3px;
+  font-size: 9px;
+}
+
+.player-hud .hud-spell-state {
+  grid-column: 2;
+  color: #aca0b5;
+  font-size: 8px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.player-hud .hud-phase-controls {
+  display: grid;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.player-hud .hud-phase-controls:empty {
+  display: none;
+}
+
+.player-hud .hud-phase-button {
+  min-height: 30px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 5px;
+  border: 1px solid #bca477a6;
+  border-radius: 4px;
+  background: #353128;
+  color: #f6e9cf;
+  font: 600 11px/1.3 var(--serif);
+  cursor: pointer;
+}
+
+.player-hud .hud-phase-button:hover {
+  background: #494031;
+}
+
+.player-hud .hud-phase-button.is-primary {
+  border-color: #d5b97a;
+  background: #52452c;
+}
+
+.player-hud .hud-phase-button.is-danger {
+  border-color: #b8806f;
+  background: #53352f;
+}
+
+.player-hud .hud-phase-button:focus-visible,
+ .player-hud .hud-record-card:focus-visible {
+  outline: 2px solid #e6c985;
+  outline-offset: 2px;
+}
+
+.player-hud .hud-status-tray {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.player-hud .hud-status {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  min-height: 14px;
+  gap: 3px;
+  margin: 0;
+  padding: 1px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #aaa18b;
+  font: 9px/1.3 var(--serif);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.player-hud .hud-status.is-on {
+  border-color: #ac895962;
+  color: #e0c587;
+}
+
+.player-hud .hud-card-tray {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 5px;
+  padding-top: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.player-hud .hud-record-card {
+  flex: 0 0 var(--hud-mini-card);
+  width: var(--hud-mini-card);
+  min-width: 0;
+  margin: 0;
+}
+
+.player-hud .hud-record-card .card-face {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 560 / 806;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.player-hud .hud-record-card figcaption {
+  margin-top: 2px;
+  color: #b5ad9f;
+  font-size: 8px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.player-hud .hud-equipment-cards {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 2px;
+  gap: 5px;
+  padding: 0;
+  overflow: visible;
+}
+
+.player-hud .hud-equipment-cards .equip-card {
+  position: relative;
+  flex: 0 0 var(--hud-mini-card);
+  justify-self: center;
+  width: var(--hud-mini-card);
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 560 / 806;
+  margin: 0;
+  border-radius: 3px;
+  background: #11151b;
+  box-shadow: 1px 3px 5px #0008;
+  pointer-events: auto;
+  transition: transform 150ms ease;
+}
+
+.player-hud .hud-equipment-cards .equip-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.player-hud .hud-equipment-cards .equip-card figcaption {
+  display: none;
+}
+
+.player-hud .hud-equipment-cards .equip-card:hover {
+  z-index: 5;
+  transform: translateY(-2px);
+}
+
+.player-hud .hud-equipment-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+  pointer-events: auto;
+}
+
+.player-hud .hud-equipment-choices .equipment-choice {
+  width: 44px;
+}
+
+.player-hud .hud-pending-choices {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  max-width: 100%;
+  padding: 9px;
+  pointer-events: auto;
+}
+
+.player-hud .hud-pending-choices p {
+  margin: 0 0 5px;
+  color: #dac9a5;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.player-hud .hud-pending-choices .choice-rack {
+  max-height: 120px;
+  margin: 0;
+}
+
+.player-hud .hud-pending-choices .choice-token {
+  width: auto;
+  min-width: 48px;
+  flex: 1 1 48px;
+  padding: 5px;
+}
+
+.player-hud .hud-pending-choices .choice-token small {
+  font-size: 9px;
+}
+
+.player-hand-fan.hand-arc {
+  position: fixed;
+  /* Keep the actual hand above the focus mask, including its rotation and hover motion. */
+  z-index: 85;
+  right: auto;
+  bottom: 0;
+  left: 50%;
+  width: min(260px, calc(100vw - 2 * (var(--hud-width) + 24px)));
+  height: 180px;
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.player-hand-fan > .hand-card {
+  bottom: -24px;
+  width: clamp(116px, 10vw, 142px);
+  aspect-ratio: 560 / 806;
+  pointer-events: auto;
+}
+
+.player-hand-fan > .hand-card:hover,
+.player-hand-fan > .hand-card:focus-visible {
+  z-index: 60;
+  transform: translateX(calc(-50% + var(--fan-offset, 0px))) translateY(-32px) rotate(0deg) scale(1.08);
+}
+
+.player-hand-fan > .hand-card:focus-visible {
+  outline: 2px solid #e6c985;
+  outline-offset: 4px;
+}
+
+@media (min-width: 960px) and (max-width: 1100px) {
+  :root {
+    --hud-portrait-width: 200px;
+    --hud-mini-card: 42px;
+  }
+
+  .player-hud {
+    right: 0;
+    bottom: 0;
+    gap: 6px;
+  }
+
+
+  .player-hud .hud-identity strong {
+    font-size: 15px;
+  }
+
+}
+
+@media (max-width: 959px) {
+  :root {
+    --hud-width: 600px;
+    --hud-portrait-width: min(212px, 48vw);
+  }
+
+  .player-hud {
+    position: relative;
+    inset: auto;
+    align-self: flex-end;
+    width: min(var(--hud-width), 100%);
+    margin: 12px 0 0 auto;
+  }
+
+  .player-hand-fan.hand-arc {
+    position: relative;
+    inset: auto;
+    align-self: center;
+    width: 100%;
+    height: 165px;
+    margin-top: 18px;
+    transform: none;
+  }
+
+  .player-hand-fan > .hand-card {
+    bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-hand-fan > .hand-card,
+  .player-hud .hud-equipment-cards .equip-card {
+    transition: none;
+  }
+}

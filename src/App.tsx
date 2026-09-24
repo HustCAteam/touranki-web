@@ -1,26 +1,32 @@
 // 应用外壳：入席 → 大厅 → 可直接操作实体牌、骰子、棋子与座席的牌桌。
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { buildDragSources, promptLegalAction, waitingText, PromptPanel } from "./actions.tsx";
+import { areaLabel, buildDragSources, promptLegalAction, waitingText } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { DragGhost, cancelDrag, dropTap, startDrag } from "./drag.tsx";
+import { CardFace } from "./assets.tsx";
 import { Lobby } from "./lobby.tsx";
-import { cardName } from "./glossary.ts";
+import { cardName, roleCopy } from "./glossary.ts";
 import { TooltipLayer } from "./tooltip.tsx";
 import { table } from "./store.ts";
+import { CardMotionLayer } from "./card-motion.tsx";
+import { useTablePresentation } from "./presentation.ts";
+import { ActionGuide } from "./action-guide.tsx";
+import { HandFan, PlayerHUD } from "./player-hud.tsx";
+import "./number-font.css";
 import {
   Board,
   DeckRow,
   LogPanel,
-  PlayZone,
   PlayerInspector,
   TableEffects,
   PlayerPanel,
   TableStatus,
 } from "./table.tsx";
 import { campLabel } from "./types.ts";
+import type { LegalAction, PlayerState, Room, State } from "./types.ts";
 
 const STATUS_LABEL: Record<string, string> = {
   idle: "未接続",
@@ -29,36 +35,135 @@ const STATUS_LABEL: Record<string, string> = {
   offline: "切断",
 };
 
-type SeatPosition =
-  | "bottom"
-  | "bottom-left"
-  | "left"
-  | "top-left"
-  | "top"
-  | "top-right"
-  | "right"
-  | "bottom-right";
 
-const SEAT_POSITIONS: Record<number, readonly SeatPosition[]> = {
-  1: ["bottom"],
-  2: ["bottom", "top"],
-  3: ["bottom", "top-left", "top-right"],
-  4: ["bottom", "left", "top", "right"],
-  5: ["bottom", "bottom-left", "top-left", "top-right", "bottom-right"],
-  6: ["bottom", "bottom-left", "left", "top", "right", "bottom-right"],
-  7: ["bottom", "bottom-left", "left", "top-left", "top-right", "right", "bottom-right"],
-  8: ["bottom", "bottom-left", "left", "top-left", "top", "top-right", "right", "bottom-right"],
+const RESULT_REASON: Record<string, string> = {
+  boss_all_dead: "BOSS 方全灭，自机阵营取得胜利。",
+  jiki_all_dead: "自机方全灭，BOSS 阵营取得胜利。",
+  yajiuma_deaths: "第三名野次马退场，BOSS 阵营取得胜利。",
+  yajiuma_win: "野次马达成个人胜利条件；其他满足条件的玩家一同获胜。",
 };
 
-function seatPosition(count: number, playerIndex: number, selfIndex: number): SeatPosition {
-  const order = SEAT_POSITIONS[count] ?? SEAT_POSITIONS[8]!;
-  const relative = (playerIndex - Math.max(0, selfIndex) + count) % count;
-  return order[relative % order.length] ?? "top";
+
+function SettlementOverlay({
+  room,
+  state,
+  onClose,
+  onLeave,
+}: {
+  room: Room | null;
+  state: State;
+  onClose: () => void;
+  onLeave: () => void;
+}) {
+  const gameResult = state.result;
+  const roomResult = room?.result;
+  if (!gameResult && !roomResult) return null;
+  const concederID = roomResult?.conceder;
+  const conceder = room?.players.find((player) => player.player_id === concederID)?.name
+    ?? state.players.find((player) => player.id === concederID)?.name;
+  const reason = gameResult
+    ? RESULT_REASON[gameResult.reason] ?? gameResult.reason
+    : `${conceder ?? "一名玩家"}${roomResult?.cause === "timeout" ? "超时认输" : "离线认输"}，对局结束。`;
+  const winners = new Map((gameResult?.winners ?? []).map((winner) => [winner.player, winner]));
+  return (
+    <section className="settlement-layer" role="dialog" aria-modal="true" aria-labelledby="settlement-title">
+      <div className="settlement-panel">
+        <header className="settlement-head">
+          <span>GAME SETTLEMENT</span>
+          <h2 id="settlement-title">勝負已定</h2>
+          <p>{reason}</p>
+        </header>
+        {roomResult && !gameResult && (
+          <div className="settlement-concession">
+            <span>終局</span>
+            <strong>{conceder ?? "玩家"}认输</strong>
+          </div>
+        )}
+        <ol className="settlement-winners settlement-roster" aria-label="全员角色卡与胜负">
+          {state.players.map((player, index) => {
+            const winner = winners.get(player.id);
+            const reviewed = player.role ? roleCopy(player.role.id) : undefined;
+            const camp = player.role?.camp ?? winner?.camp ?? "";
+            const conceded = roomResult?.conceder === player.id;
+            return (
+              <li
+                key={player.id}
+                className={`settlement-winner${camp ? ` camp-${camp}` : ""}${winner ? " is-winner" : ""}${conceded ? " is-conceder" : ""}`}
+              >
+                <span className="settlement-rank">{player.seat + 1}</span>
+                <div
+                  className={`settlement-card${player.role ? " is-revealing" : ""}`}
+                  style={{ "--reveal-delay": `${180 + index * 120}ms` } as React.CSSProperties}
+                >
+                  <span className="settlement-role-front">
+                    {player.role && (
+                      <CardFace id={player.role.id} alt={`${reviewed?.name ?? player.role.name}角色卡`} />
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <small>{camp ? campLabel(camp) : "身份公开中"}</small>
+                  <strong>{player.name}</strong>
+                  <span>{player.role ? reviewed?.name ?? player.role.name : "正在翻开角色卡…"}</span>
+                  <b>{winner ? "勝者" : conceded ? "認輸" : "終局"}</b>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <footer className="settlement-actions">
+          <button type="button" className="is-ghost" onClick={onClose}>查看终局牌桌</button>
+          <button type="button" className="is-primary" onClick={onLeave}>返回大厅</button>
+        </footer>
+      </div>
+    </section>
+  );
 }
+
+function EienteiChoice({ target, choices, onChoose, onCancel }: {
+  target: string;
+  choices: LegalAction[];
+  onChoose: (action: LegalAction) => void;
+  onCancel: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="eientei-choice"
+      aria-labelledby="eientei-choice-title"
+      onCancel={(event) => { event.preventDefault(); onCancel(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onCancel(); }}
+    >
+      <h2 id="eientei-choice-title">永远亭</h2>
+      <p>对 <strong>{target}</strong> 施加哪种效果？</p>
+      <div className="eientei-modes">
+        {choices.map((action) => (
+          <button type="button" key={action.mode} className={`eientei-mode is-${action.mode}`} onClick={() => onChoose(action)}>
+            {areaLabel(action)}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="is-ghost" onClick={onCancel}>返回选择玩家</button>
+    </dialog>
+  );
+}
+
 export function App() {
-  const snap = useSyncExternalStore(table.subscribe, table.getSnapshot);
+  const live = useSyncExternalStore(table.subscribe, table.getSnapshot);
+  const { snap, busy, event, diceOutcomes, cardEvents, motionState, handCard, motionKey, finishCards } = useTablePresentation(live);
   const [name, setName] = useState("");
   const [pinned, setPinned] = useState<string | null>(null);
+  const [rollRequest, setRollRequest] = useState<{
+    roomId: string | null; seq: number; playerName: string; label: string; actionLabel: string;
+  } | null>(null);
+  const [eienteiTarget, setEienteiTarget] = useState<string | null>(null);
+  const [settlementOpen, setSettlementOpen] = useState(false);
 
   useEffect(() => {
     if (table.getSnapshot().me) table.connect();
@@ -72,6 +177,10 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    setEienteiTarget(null);
+  }, [live.seq, live.roomId]);
+
   const me = snap.me;
   const room = snap.room;
   const state = snap.state;
@@ -79,29 +188,92 @@ export function App() {
   const pend = snap.pending;
   const mine = state && me ? buildDragSources(state, snap.legal, pend, me.player_id) : null;
   const waiting = state && me ? waitingText(state, snap.legal, snap.waitingFor, me.player_id) : null;
+  const pendingForMe = pend?.player === me?.player_id ? pend : null;
   const placeChoices =
-    pend?.kind === "choose_place" && pend.player === me?.player_id
-      ? pend.options
+    (pendingForMe?.kind === "choose_place" || pendingForMe?.kind === "choose_place_card")
+      ? pendingForMe.options
           .map((option) => option.value)
           .filter((value): value is number => typeof value === "number")
       : undefined;
-  const pendingForMe = pend?.player === me?.player_id ? pend : null;
-  const boardOnlyPlacePrompt =
-    pendingForMe?.kind === "choose_place" && !pendingForMe.context?.move_rolls?.length;
-  const pendingCard = pendingForMe?.private_info?.card ?? pendingForMe?.context?.card;
-  const handPrompt = pendingCard && mine?.prompt ? pendingForMe : null;
-  const focusedPrompt = pendingCard && !handPrompt ? pendingForMe : null;
+  const pendingCard = busy ? handCard : pendingForMe?.private_info?.card ?? pendingForMe?.context?.card ?? null;
+  const diceAction = mine?.table.find((action) => action.visual === "dice");
+  const eienteiChoices = eienteiTarget ? snap.legal.filter((action) =>
+    action.type === "area" && action.place === "eientei" && action.target === eienteiTarget,
+  ) : [];
+  const ownDicePresented = Boolean(rollRequest && event?.type === "dice_rolled" &&
+    event.seq > rollRequest.seq && event.data?.["player"] === me?.player_id);
+  const rolling = rollRequest !== null && !ownDicePresented;
+  const interactionLocked = busy || rolling || eienteiTarget !== null;
+  const guideKind = placeChoices?.length ? "places" : mine?.decks.size ? "decks" : mine?.players.size ? "players" : null;
+  const roll = ownDicePresented ? null : rollRequest ?? (diceAction && !busy ? {
+    playerName: state?.players.find((player) => player.id === me?.player_id)?.name ?? me?.name ?? "",
+    label: pendingForMe?.kind === "roll_dice" && pendingCard ? `${cardName(pendingCard.id)} · 点击掷骰` : "点击掷骰",
+    actionLabel: diceAction.label,
+  } : null);
+
+  useEffect(() => {
+    if (rollRequest && (ownDicePresented || live.error || live.status !== "online" || live.roomId !== rollRequest.roomId)) {
+      setRollRequest(null);
+    }
+  }, [rollRequest, ownDicePresented, live.error, live.status, live.roomId]);
+  useEffect(() => {
+    if (eienteiTarget && !eienteiChoices.length) setEienteiTarget(null);
+  }, [eienteiTarget, eienteiChoices.length]);
   const selfIndex = state && me
     ? state.players.findIndex((player) => player.id === me.player_id)
     : 0;
+  const resultKey = state?.result
+    ? `${state.result.reason}:${state.result.winners.map((winner) => winner.player).join(",")}`
+    : room?.result
+      ? `${room.result.reason}:${room.result.conceder}:${room.result.at}`
+      : "";
+
+  useEffect(() => {
+    if (resultKey) setSettlementOpen(true);
+  }, [resultKey]);
+
 
 
   const dragStart = (event: React.PointerEvent, payload: DropPayload): void =>
     startDrag(event, payload);
-  const sendObject = (object: ObjectAction): void => table.send({ ...object.action });
+  const sendObject = (object: ObjectAction): void => {
+    if (interactionLocked) return;
+    if (object.action.type === "area" && object.action.place === "eientei" && object.action.target) {
+      setEienteiTarget(object.action.target);
+      return;
+    }
+    if (object.visual === "dice" && roll) {
+      table.clearError();
+      setRollRequest({ ...roll, roomId: live.roomId, seq: live.seq });
+    }
+    table.send({ ...object.action });
+  };
   const respond = (value: unknown): void => {
-    if (!pendingForMe) return;
+    if (!pendingForMe || interactionLocked) return;
     table.send(promptLegalAction(snap.legal, pendingForMe, value));
+  };
+  const playerPanel = (player: PlayerState, index: number) => {
+    if (!state || !me || !mine) return null;
+    const isMe = player.id === me.player_id;
+    return (
+      <PlayerPanel
+        key={player.id}
+        player={player}
+        themeIndex={index}
+        position={isMe ? "hud" : "opponent"}
+        isTurn={state.turn.player === player.id}
+        privateRole={isMe ? snap.priv?.role_card ?? null : null}
+        isMe={isMe}
+        onDropTap={dropTap}
+        onDragStart={dragStart}
+        sealPayload={mine.ownSeal}
+        actions={mine.players.get(player.id) ?? []}
+        onAction={sendObject}
+        pinned={pinned === player.id}
+        revealAction={isMe ? mine.role : null}
+        onPick={() => setPinned((current) => current === player.id ? null : player.id)}
+      />
+    );
   };
 
 
@@ -135,24 +307,29 @@ export function App() {
         </div>
       )}
 
-      {room?.result && (
-        <div className="banner">
-          {room.players.find((player) => player.player_id === room.result?.conceder)?.name ?? "有人"}
-          {room.result.cause === "timeout" ? " 超时认输" : " 掉线认输"} —— 对局结束
-        </div>
-      )}
-
-      {state?.result && (
-        <div className="banner is-result">
-          胜负已定：
-          {state.result.winners.map((winner) => (
-            <span key={winner.player} className={`winner camp-${winner.camp}`}>
-              {state.players.find((player) => player.id === winner.player)?.name ?? "未知玩家"}
-              （{campLabel(winner.camp)}）
-            </span>
-          ))}
-        </div>
-      )}
+      {state?.result || room?.result ? (
+        settlementOpen ? (
+          <SettlementOverlay
+            room={room}
+            state={state ?? {
+              phase: "finished",
+              mode: "",
+              round: 0,
+              turn: { player: "", step: "", extra_turns: 0 },
+              board: { places: [], ranges: [] },
+              players: [],
+              decks: {},
+              result: null,
+            }}
+            onClose={() => setSettlementOpen(false)}
+            onLeave={() => void table.leaveRoom()}
+          />
+        ) : (
+          <button type="button" className="settlement-reopen" onClick={() => setSettlementOpen(true)}>
+            查看结算
+          </button>
+        )
+      ) : null}
 
       {!me && (
         <main className="gate">
@@ -189,43 +366,24 @@ export function App() {
       {me && !playing && (!snap.roomId || room) && <Lobby me={me} room={room} />}
 
       {me && playing && state && mine && (
-        <main className="table-layout">
+        <main className="table-layout" aria-busy={busy || rolling} data-turn-player={state.turn.player}>
           <section className="table-stage">
             <TableStatus
               state={state}
-              deadline={room?.turn_deadline}
               room={room}
-              actions={mine.table}
               notice={pendingForMe?.text ?? waiting}
-              onAction={sendObject}
             />
-            <section className="table-arena">
+            <section className="table-arena" inert={interactionLocked}>
               <div className="player-dock" aria-label="玩家座席">
-                {state.players.map((player, index) => (
-                  <PlayerPanel
-                    key={player.id}
-                    player={player}
-                    themeIndex={index}
-                    position={seatPosition(state.players.length, index, selfIndex)}
-                    isTurn={state.turn.player === player.id}
-                    privateRole={player.id === me.player_id ? snap.priv?.role_card ?? null : null}
-                    isMe={player.id === me.player_id}
-                    onDropTap={dropTap}
-                    onDragStart={dragStart}
-                    sealPayload={mine.ownSeal}
-                    actions={mine.players.get(player.id) ?? []}
-                    onAction={sendObject}
-                    pinned={pinned === player.id}
-                    onPick={() =>
-                      setPinned((current) => (current === player.id ? null : player.id))
-                    }
-                  />
-                ))}
+                {Array.from({ length: state.players.length - (selfIndex >= 0 ? 1 : 0) }, (_, offset) => {
+                  const index = (Math.max(-1, selfIndex) + offset + 1) % state.players.length;
+                  return playerPanel(state.players[index]!, index);
+                })}
               </div>
 
             <Board
               state={state}
-              lastEvent={snap.lastEvent}
+              lastEvent={event?.type === "move" ? event : null}
               pickSlots={placeChoices}
               placeActions={mine.places}
               playerActions={mine.players}
@@ -236,48 +394,35 @@ export function App() {
             />
             </section>
 
-            <section className="table-console">
+            <section className="table-console" inert={interactionLocked}>
               <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
-              <PlayZone
+              <PlayerHUD
                 state={state}
                 priv={snap.priv}
                 me={me.player_id}
                 equipmentPayloads={mine.equipment}
                 abilityActions={mine.abilities}
-                roleAction={mine.role}
+                abilityPayloads={mine.abilityDrags}
+                tableActions={mine.table.filter((action) => action.visual !== "dice")}
+                pending={pendingForMe}
+                onRespond={respond}
                 onAction={sendObject}
                 onDragStart={dragStart}
                 labelOf={cardName}
-                handCard={handPrompt ? (handPrompt.private_info?.card ?? handPrompt.context?.card ?? null) : null}
-                handPayload={handPrompt ? mine.prompt : null}
+              >
+                {selfIndex >= 0 && playerPanel(state.players[selfIndex]!, selfIndex)}
+              </PlayerHUD>
+              <HandFan
+                me={me.player_id}
+                handCard={pendingCard}
+                handPayload={mine.prompt}
+                pending={pendingForMe}
+                onRespond={respond}
+                onDragStart={dragStart}
+                labelOf={cardName}
               />
             </section>
           </section>
-          {pendingForMe && !focusedPrompt && !handPrompt && (
-            <section
-              className={`table-choice-layer${boardOnlyPlacePrompt || mine.prompt ? " is-instruction" : ""}`}
-              aria-live="polite"
-            >
-              <PromptPanel
-                pending={pendingForMe}
-                source={mine.prompt}
-                hideOptions={boardOnlyPlacePrompt || Boolean(mine.prompt)}
-                onRespond={respond}
-              />
-            </section>
-          )}
-          {focusedPrompt && (
-            <section className="card-focus-layer" aria-live="polite">
-              <PromptPanel
-                pending={focusedPrompt}
-                source={mine.prompt}
-                presentation
-                hideOptions={Boolean(mine.prompt)}
-                onDragCard={mine.prompt ? (event) => startDrag(event, mine.prompt!) : undefined}
-                onRespond={respond}
-              />
-            </section>
-          )}
 
 
           {pinned && <button type="button" className="drawer-scrim" onClick={() => setPinned(null)} aria-label="关闭角色卡" />}
@@ -299,7 +444,30 @@ export function App() {
             <LogPanel log={snap.log} />
           </details>
 
-          <TableEffects events={snap.visualEvents} state={state} />
+          <ActionGuide
+            kind={guideKind}
+            targetsKey={guideKind === "places" ? (placeChoices ?? []).join(",") : [...(guideKind === "decks" ? mine.decks : mine.players).keys()].join(",")}
+            enabled={(state.turn.step === "area" || state.turn.step === "attack") && !interactionLocked && !pinned && !(settlementOpen && resultKey)}
+          />
+          <TableEffects
+            event={rolling ? null : event}
+            state={state}
+            diceOutcomes={diceOutcomes}
+            roll={roll ? { ...roll, rolling, onRoll: () => { if (diceAction) sendObject(diceAction); } } : null}
+          />
+          <CardMotionLayer key={room?.game_id ?? snap.roomId} events={cardEvents} state={motionState ?? state} me={me.player_id} sceneKey={motionKey} onComplete={finishCards} />
+          {eienteiTarget && eienteiChoices.length > 0 && (
+            <EienteiChoice
+              target={state.players.find((player) => player.id === eienteiTarget)?.name ?? eienteiTarget}
+              choices={eienteiChoices}
+              onChoose={(action) => {
+                if (busy || rolling) return;
+                setEienteiTarget(null);
+                table.send({ ...action });
+              }}
+              onCancel={() => setEienteiTarget(null)}
+            />
+          )}
         </main>
       )}
 

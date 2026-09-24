@@ -1,13 +1,13 @@
 schema_version: 1
-updated_at: "2026-09-22"
+updated_at: "2026-09-24"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-007"
+  task_id: "WEB-008"
   status: done
-  summary: "完成规则审核 Web 交接：删除旧 legal_attack_targets；完整保留并回发 legal_actions（含显式 attack_all 与未知字段）；通用 pending 支持权威动作匹配、灵摆骰目说明与 pass；显示能力 uses/progress、攻击免疫及额外回合队列。"
-  next_action: "用专门牌局继续实测灵摆、三月精与永琳额外回合队列；新增协议动作字段时保持原样回发。"
+  summary: "权威动作快照串行演出，连续骰窗接上实际伤害，卡牌运动等待真实完成；上方座席、屏幕居中的横排场地、加宽的右下资料区、左下竖排牌堆与手写动态数字。场所／攻击选择以渐暗背景引导，手牌与状态文字始终明亮；终局公开、离席再入席和 Bot 补满定员均已回归。"
+  next_action: "继续用特殊牌局实测灵摆、三月精与永琳额外回合队列；新增角色时同步审核清单与终局角色投影。"
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -15,17 +15,27 @@ verified:
   - check: pwa_shell
     command: "node --test test/*.test.mjs"
     result: pass
-    note: "manifest 可安装 + Service Worker 绕过 /api/（不含对局与私密响应）"
+    note: "manifest可安装、Service Worker绕过/api/；当前公共外壳缓存为v4，包含本地 Caveat 字体。此前旧v2场景缓存迁移到v3已做过真实浏览器验证。"
   - check: browser_e2e
     command: "pnpm test:e2e"
     result: pass
-    note: "隔离启动当前 Core／Server 与 Vite 后，Playwright 三条真实对局全部通过：明确放弃场所行动并完成回合；单名房主加两名 Bot 并核对角色说明；命莲寺卡进入手牌、拖给玩家、回应后在第一回合实际攻击。"
+    note: "真实Core／Server／Vite下Playwright对局回归覆盖七点先播骰后选场所、地底蔷薇主动投掷、连续骰窗与延迟消息、永远亭先选人再确认模式、实际攻击伤害、Bot补满定员、真实抽牌与拖放、动画阻塞、原子状态队列、离席再入席与终局公开。"
+  - check: interaction_overhaul
+    result: pass
+    note: "真实浏览器seed119：蔷薇等待roll_dice，点击后D4=4／D6=3、合计7与dice-roll-a，动画期间阻塞；完成后无手牌、弃牌1且无人受伤。1440×1100及1024×768检查六张新插画：场景尺寸与卡片内尺寸一致，无遮罩，同图blur(12px)补边；魔法之森为指定魔理沙与爱丽丝，无横向溢出。压暗背景可见；封兽鵺「命莲寺」实测rgb(135,206,235)。"
+  - check: room_leave_recreate
+    result: pass
+    note: "真实浏览器运行中离席后清空旧局并立即创建新房，刷新保持新房；Playwright 验证另一玩家也可离席加入新房，掷骰暗幕期间顶部离席始终可点。"
+  - check: cross_repo_regression
+    command: "go test ./...（touranki-core 与 touranki-server）"
+    result: pass
+    note: "Core与Server全套Go测试通过。覆盖地底蔷薇等待时不消耗RNG、不伤害、不弃牌，错误玩家／过期／拒绝回应不推进，响应后仅掷一次；七点即时公开骰目、开局事件顺序与灵梦反应前骰目。既有独立胜者集合、私密信息边界与终局公开回归继续通过。"
   - check: manual_multi_player
     result: pass
-    note: "八个真实浏览器客户端连接真人服务端：1440×1000 军八周边座席、1024×768 零座席/棋盘重叠与零横向溢出、900×900 响应式滚动；实测卡背、公开咲夜完整卡面、独立 HP/伤害标记、阵营色详情悬停、D4 三角体与 D6 方体动画、移动后场所可选提示。另以单名真人加两名 Server Bot 实测自动开局与轮转；本人隐藏角色悬停为单一 520px 面板，显示 184px 宽完整卡面、角色技能与胜利条件，公开后仍保持同一布局。"
+    note: "真实八人牌局1440×900：六张场地卡保持同一横排，中心与屏幕中心误差0px；右下资料区404px、角色卡212px，二者独立定宽。1366×768真实抽牌后，聚焦遮罩opacity=1；开关遮罩时手牌内部截图逐像素一致，确认手牌没有被压暗。"
   - check: card_faces
     result: pass
-    note: "浏览器实测牌堆、身份卡、抽取卡与中央卡牌均加载真实 WebP，当前牌桌零坏图。"
+    note: "六处场景使用指定原图、等比主体与同图模糊补边；共用牌背标题为「幻想郷闘乱記」，符印和本地手写字体随公共素材交付。当前PWA公共外壳缓存为v4。"
   - check: role_review
     result: pass
     note: "浏览器实测 16 名角色完整载入、实体卡面与后端快照显示、HP/正文校订、状态推进、改动筛选、本机草稿隔离和普通卡牌审核回归；schema 3 严格导入拒绝缺失角色。"
@@ -35,7 +45,7 @@ verified:
     note: "45 张卡牌与 16 名角色均为 approved；生成的同步 TypeScript 与两份审核清单一致。"
   - check: crowded_place_layout
     result: pass
-    note: "真实浏览器牌桌验证场所说明不截断、标题无背景；将牌桌实际渲染的棋子节点复制为八枚进行压力检查，四列两行布局中棋子与底部说明零重叠，棋子互不重叠且全部位于场所卡内。"
+    note: "真实浏览器对 174.6px 场所卡注入八枚棋子，四列两行全部位于卡内，彼此和底部说明零重叠；窄卡 110／140／180px CSS 夹具验证五至八枚均换行。"
   - check: handoff_protocol_ui
     result: pass
     note: "真实浏览器加载生产模块验证：Master Spark 显式 attack_all 与未知动作字段原样保留；move 阶段能力仍可操作；pending 回发保留未知字段。协议状态渲染验证开局空 turn.player、灵摆两组骰目、能力发动次数／累计伤害、攻击免疫和额外回合队列。"

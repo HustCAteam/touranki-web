@@ -25,6 +25,17 @@ export interface LogEntry {
   at: number;
 }
 
+export interface PresentationFrame {
+  id: number;
+  before: State | null;
+  beforePending: Pending | null;
+  state: State;
+  priv: Private | null;
+  pending: Pending | null;
+  seq: number;
+  events: GameEvent[];
+}
+
 export interface TableSnapshot {
   me: Session | null;
   roomId: string | null;
@@ -34,10 +45,8 @@ export interface TableSnapshot {
   pending: Pending | null;
   seq: number;
   log: LogEntry[];
-  /** 最近一条实时事件，用于棋子移动的局部反馈。 */
-  lastEvent: GameEvent | null;
-  /** 本次页面会话收到的实时事件；动画层按顺序消费，不回放 REST 历史。 */
-  visualEvents: GameEvent[];
+  /** 未播完的原子动作快照；按回合顺序消费，不丢弃尚未展示的帧。 */
+  frames: PresentationFrame[];
   /** Core 下发的合法动作（原样回发）；空数组＝只能等待。 */
   legal: LegalAction[];
   /** 正在处理 pending 询问的玩家（无则空串）。 */
@@ -54,7 +63,6 @@ const SESSION_KEY = "touranki.session";
 const ROOM_KEY = "touranki.room";
 const LOG_LIMIT = 240;
 const SEEN_LIMIT = 800;
-const VISUAL_LIMIT = 96;
 
 function readJson<T>(storage: Storage, key: string): T | null {
   const raw = storage.getItem(key);
@@ -77,8 +85,7 @@ class TableStore {
     pending: null,
     seq: 0,
     log: [],
-    lastEvent: null,
-    visualEvents: [],
+    frames: [],
     legal: [],
     waitingFor: "",
     cards: {},
@@ -90,9 +97,11 @@ class TableStore {
   private readonly socket: TableSocket;
   private readonly seen: string[] = [];
   private readonly seenSet = new Set<string>();
-  private readonly visualSeen: string[] = [];
-  private readonly visualSeenSet = new Set<string>();
   private toastTimer: number | undefined;
+  private roomVersion = 0;
+  private frameId = 0;
+  /** REST may lead the socket; its seq must not consume unseen live events. */
+  private liveState: { seq: number; state: State; pending: Pending | null } | null = null;
 
   constructor() {
     this.snapshot.me = readJson<Session>(sessionStorage, SESSION_KEY);
@@ -114,6 +123,10 @@ class TableStore {
 
   getSnapshot = (): TableSnapshot => this.snapshot;
 
+  finishFrame(id: number): void {
+    if (this.snapshot.frames[0]?.id === id) this.patch({ frames: this.snapshot.frames.slice(1) });
+  }
+
   /** connect 用已有会话打开实时通道（重复调用会先关掉旧连接）。 */
   connect(): void {
     const session = this.snapshot.me;
@@ -133,14 +146,17 @@ class TableStore {
       priv: null,
       pending: null,
       log: [],
-      lastEvent: null,
-      visualEvents: [],
+      legal: [],
+      waitingFor: "",
+      cards: {},
+      frames: [],
     });
     this.connect();
   }
 
   signOut(): void {
     this.socket.close();
+    ++this.roomVersion;
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(ROOM_KEY);
     this.patch({
@@ -150,10 +166,12 @@ class TableStore {
       state: null,
       priv: null,
       pending: null,
+      legal: [],
+      waitingFor: "",
+      cards: {},
       seq: 0,
       log: [],
-      lastEvent: null,
-      visualEvents: [],
+      frames: [],
       status: "idle",
     });
   }
@@ -199,14 +217,18 @@ class TableStore {
   async leaveRoom(): Promise<void> {
     const session = this.snapshot.me;
     const roomId = this.snapshot.roomId;
-    if (session && roomId) {
-      try {
-        await api.leave(session.token, roomId);
-      } catch (error) {
-        this.notify("离席失败", error instanceof ApiError ? error.code : "ERROR");
-      }
+    if (!session || !roomId) return;
+    try {
+      await api.leave(session.token, roomId);
+    } catch (error) {
+      this.notify("离席失败", error instanceof ApiError ? error.code : "ERROR");
+      return;
     }
+    if (this.snapshot.roomId !== roomId) return;
+    ++this.roomVersion;
     sessionStorage.removeItem(ROOM_KEY);
+    this.seen.length = 0;
+    this.seenSet.clear();
     this.patch({
       roomId: null,
       room: null,
@@ -216,10 +238,11 @@ class TableStore {
       legal: [],
       waitingFor: "",
       log: [],
-      lastEvent: null,
-      visualEvents: [],
+      frames: [],
+      cards: {},
       seq: 0,
     });
+    this.connect();
   }
 
   async setReady(ready: boolean): Promise<void> {
@@ -290,31 +313,56 @@ class TableStore {
   }
 
   private rememberRoom(roomId: string): void {
+    this.seen.length = 0;
+    this.seenSet.clear();
+    ++this.roomVersion;
     sessionStorage.setItem(ROOM_KEY, JSON.stringify(roomId));
     this.patch({
       roomId,
+      room: null,
+      seq: 0,
+      legal: [],
+      waitingFor: "",
       log: [],
       state: null,
       priv: null,
       pending: null,
-      lastEvent: null,
-      visualEvents: [],
+      cards: {},
+      frames: [],
     });
+    this.connect();
     void this.refreshRoomState();
   }
 
   private async refreshRoomState(): Promise<void> {
     const session = this.snapshot.me;
     const roomId = this.snapshot.roomId;
+    const version = this.roomVersion;
     if (!session || !roomId) return;
     try {
-      // since_seq=0：把「自己可见」的历史事件一次补齐（进房/刷新后卷物不该是空的）。
+      // since_seq=0：进房/刷新后补齐本人可见的历史事件。
       const data = await api.fetchState(session.token, roomId, 0);
+      // REST 可落后于已经到达的 WS 终局；同一 Core seq 的认输也不能被旧 running 快照覆盖。
+      if (version !== this.roomVersion || this.snapshot.roomId !== roomId || data.room.room_id !== roomId) return;
       this.applySnapshot(data);
     } catch (error) {
-      if (error instanceof ApiError && error.code === "NOT_IN_ROOM") {
+      if (version !== this.roomVersion || this.snapshot.roomId !== roomId) return;
+      if (error instanceof ApiError && (error.code === "NOT_IN_ROOM" || error.code === "FORBIDDEN")) {
+        ++this.roomVersion;
         sessionStorage.removeItem(ROOM_KEY);
-        this.patch({ roomId: null });
+        this.patch({
+          roomId: null,
+          room: null,
+          state: null,
+          priv: null,
+          pending: null,
+          legal: [],
+          waitingFor: "",
+          seq: 0,
+          log: [],
+          frames: [],
+          cards: {},
+        });
         return;
       }
       this.notify("拉取对局状态失败", error instanceof ApiError ? error.code : "ERROR");
@@ -322,6 +370,12 @@ class TableStore {
   }
 
   private applySnapshot(data: RoomStateData): void {
+    const current = this.snapshot;
+    const terminal = current.room?.phase === "finished" || current.state?.phase === "finished";
+    if (data.seq < current.seq || (terminal && data.room.phase !== "finished")) return;
+    if (!this.liveState && data.state) {
+      this.liveState = { seq: data.seq, state: data.state, pending: data.pending ?? null };
+    }
     this.collectCards(data.events ?? [], data.pending ?? null);
     this.patch({
       room: data.room,
@@ -332,32 +386,61 @@ class TableStore {
       ...(data.private === undefined ? {} : { priv: data.private }),
       ...(data.pending === undefined ? {} : { pending: data.pending }),
     });
-    if (data.events) this.appendEvents(data.events, false);
+    if (data.events) this.appendEvents(data.events);
   }
 
   private applyMessage(message: ServerMessage): void {
     switch (message.type) {
       case "welcome":
         // 握手后主动拉一次全量（带 since_seq=0），把进房/刷新后缺失的历史事件补齐；
-        // WS 的 state 快照本身不带事件流。
+        // 重连补全快照与历史日志不进入实时演出队列。
         void this.refreshRoomState();
         break;
       case "room":
+        if (message.room.room_id !== this.snapshot.roomId) break;
         this.patch({ room: message.room });
+        if (message.room.phase === "finished") void this.refreshRoomState();
         break;
-      case "state":
-        this.collectCards([], message.pending);
-        this.patch({
-          seq: message.seq,
+      case "state": {
+        if (!this.snapshot.roomId || (this.snapshot.room && this.snapshot.room.room_id !== this.snapshot.roomId)) break;
+        const before = this.liveState;
+        if (message.seq < (before?.seq ?? 0)) break;
+        const preserveRevealed = (
+          (this.snapshot.room?.phase === "finished" || this.snapshot.state?.phase === "finished") &&
+          this.snapshot.state?.players.every((player) => player.role !== null) &&
+          message.state.players.some((player) => player.role === null)
+        );
+        this.collectCards(message.events ?? [], message.pending);
+        const events = (message.events ?? []).filter((event) => event.seq > (before?.seq ?? 0));
+        const frame: PresentationFrame = {
+          id: ++this.frameId,
+          before: before?.state ?? this.snapshot.state,
+          beforePending: before ? before.pending : this.snapshot.pending,
           state: message.state,
           priv: message.private,
           pending: message.pending,
-          legal: message.legal_actions ?? [],
-          waitingFor: message.waiting_for ?? "",
+          seq: message.seq,
+          events,
+        };
+        this.liveState = { seq: message.seq, state: message.state, pending: message.pending };
+        this.patch({
+          ...(message.seq >= this.snapshot.seq && !preserveRevealed ? {
+            seq: frame.seq,
+            state: frame.state,
+            priv: frame.priv,
+            pending: frame.pending,
+            legal: message.legal_actions ?? [],
+            waitingFor: message.waiting_for ?? "",
+          } : {}),
+          frames: events.length > 0
+            ? [...this.snapshot.frames, frame]
+            : this.snapshot.frames,
         });
+        if (message.events) this.appendEvents(message.events);
         break;
+      }
       case "events":
-        this.appendEvents(message.events ?? [], true);
+        if (this.snapshot.roomId) this.appendEvents(message.events ?? []);
         break;
       case "response":
         if (!message.ok && message.error) {
@@ -372,25 +455,13 @@ class TableStore {
     }
   }
 
-  private appendEvents(events: GameEvent[], animate: boolean): void {
+  private appendEvents(events: GameEvent[]): void {
     const room = this.snapshot.room;
     const state = this.snapshot.state;
     this.collectCards(events, null);
     const fresh: LogEntry[] = [];
-    const visualFresh: GameEvent[] = [];
-    let lastEvent: GameEvent | null = null;
     for (const event of events) {
       const key = `${this.snapshot.roomId ?? ""}|${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
-      if (animate && !this.visualSeenSet.has(key)) {
-        this.visualSeenSet.add(key);
-        this.visualSeen.push(key);
-        if (this.visualSeen.length > SEEN_LIMIT) {
-          const dropped = this.visualSeen.splice(0, this.visualSeen.length - SEEN_LIMIT);
-          for (const old of dropped) this.visualSeenSet.delete(old);
-        }
-        visualFresh.push(event);
-        if (event.type === "move") lastEvent = event;
-      }
       if (this.seenSet.has(key)) continue;
       this.seenSet.add(key);
       this.seen.push(key);
@@ -406,18 +477,7 @@ class TableStore {
         at: Date.now(),
       });
     }
-    if (fresh.length === 0 && visualFresh.length === 0) return;
-    this.patch({
-      ...(fresh.length > 0
-        ? { log: [...this.snapshot.log, ...fresh].slice(-LOG_LIMIT) }
-        : {}),
-      ...(visualFresh.length > 0
-        ? {
-            visualEvents: [...this.snapshot.visualEvents, ...visualFresh].slice(-VISUAL_LIMIT),
-            lastEvent,
-          }
-        : {}),
-    });
+    if (fresh.length > 0) this.patch({ log: [...this.snapshot.log, ...fresh].slice(-LOG_LIMIT) });
   }
 
   private requireSession(): Session {
@@ -439,6 +499,9 @@ class TableStore {
   }
 
   private patch(partial: Partial<TableSnapshot>): void {
+    if (partial.state === null || (partial.roomId !== undefined && partial.roomId !== this.snapshot.roomId)) {
+      this.liveState = null;
+    }
     this.snapshot = { ...this.snapshot, ...partial };
     for (const listener of this.listeners) listener();
   }

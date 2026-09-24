@@ -783,7 +783,7 @@
           {
             "text": "命莲寺",
             "tone": "custom",
-            "color": "#0000ff"
+            "color": "#87ceeb"
           },
           {
             "text": "卡的指示。",
@@ -1603,7 +1603,7 @@
           {
             "text": "右邻",
             "tone": "custom",
-            "color": "#0000ff"
+            "color": "#87ceeb"
           },
           {
             "text": "玩家胜利",
@@ -1656,7 +1656,7 @@
           {
             "text": "永远亭",
             "tone": "custom",
-            "color": "#0000ff"
+            "color": "#87ceeb"
           },
           {
             "text": "的影响。当其他玩家受到",
@@ -1673,7 +1673,7 @@
           {
             "text": "永远亭",
             "tone": "custom",
-            "color": "#0000ff"
+            "color": "#87ceeb"
           },
           {
             "text": "的影响时，你也可以受到同样的影响。",
@@ -1698,7 +1698,7 @@
           {
             "text": "左邻",
             "tone": "custom",
-            "color": "#0000ff"
+            "color": "#87ceeb"
           },
           {
             "text": "玩家获胜」。",

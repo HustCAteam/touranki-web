@@ -1,0 +1,50 @@
+.animated-number {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  justify-items: center;
+  vertical-align: baseline;
+  font-family: var(--number-font, cursive);
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+
+.animated-number-display {
+  display: inline-block;
+  grid-area: 1 / 1;
+}
+
+.animated-number-display.is-up {
+  animation: counter-rise 420ms ease-out both;
+}
+
+.animated-number-display.is-down {
+  animation: counter-fall 420ms ease-out both;
+}
+
+.animated-number-display.is-good {
+  --counter-color: #b6e7b7;
+}
+
+.animated-number-display.is-bad {
+  --counter-color: #f2ab95;
+}
+
+@keyframes counter-rise {
+  0%, 100% { transform: translateY(0); color: inherit; }
+  30% { transform: translateY(-0.16em); color: var(--counter-color); }
+}
+
+@keyframes counter-fall {
+  0%, 100% { transform: translateY(0); color: inherit; }
+  30% { transform: translateY(0.16em); color: var(--counter-color); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-number-display.is-up,
+  .animated-number-display.is-down {
+    animation: none;
+  }
+}

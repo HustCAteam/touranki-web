@@ -24,7 +24,7 @@ DO NOT:
 
 - create an "Actions" panel containing buttons for game actions
 - replace game objects with text rows
-- open a modal for ordinary gameplay
+- open a modal for ordinary gameplay, except Eientei's requested target-first damage/heal choice
 - put every state into a sidebar
 - use buttons when the game object itself can be clicked
 - make the user read paragraphs to understand the board state
@@ -33,6 +33,22 @@ UI chrome exists only for meta-functions:
 settings, rules, log, reconnect, surrender, accessibility, etc.
 If an interaction can be expressed by manipulating a game object,
 do not create a button for it.
+
+Current art-direction exceptions: one bottom-right RPG-style self character/spell HUD.
+The portrait protrudes to the left of a wider, left-borderless state card whose
+bottom meets the screen edge. Widen the information pane without scaling the
+portrait, and leave room for the centered hand. Equipment, active effects and private Klein-card history appear
+as small actual card faces inside it, not behind a details button. Other players form
+an evenly spaced upper row with bookmark-shaped counters; decks stack vertically at
+bottom left, with unframed pending cards at bottom center. Handwritten counters animate
+changes without adding HP/damage panels. The six field cards stay in one horizontal
+row centered on the screen, not shifted to compensate for the deck rail.
+Only necessary area/attack choices dim the background, with a reversible fade.
+Legal objects remain visually unchanged: no added focus outlines or frames. Drawing
+preserves only the eligible deck's top card; table instructions and skip/end-turn
+controls stay bright. The hand stays above the dimming mask even while tilted or
+hovered; legal action validation is unchanged. Dice reuse the original lively motion in one continuous window
+from click through server result; attack results report authoritative effective damage.
 
 ## Forbidden visual clichés
 

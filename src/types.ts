@@ -226,6 +226,8 @@ export interface StateMessage {
   legal_actions: LegalAction[];
   /** 正在处理 pending 询问的玩家（无则空串）。 */
   waiting_for?: string;
+  /** 实时动作与其结果状态原子下发；重连快照没有此字段，不回放历史演出。 */
+  events?: GameEvent[];
 }
 
 /** LegalAction 与 Core 的 ActionDTO 同形：前端只负责原样回发，不推断规则。

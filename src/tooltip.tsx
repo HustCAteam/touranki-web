@@ -1,6 +1,9 @@
 // document 级悬停面板：一张稳定的实体卡片同时承载卡面、摘要与完整规则。
 import { useEffect, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
+import { CardBack, ReviewedText } from "./assets.tsx";
+import type { ReviewedLine } from "./reviewed-copy.ts";
+
 
 type TipSide = "left" | "right" | "top" | "bottom" | "center";
 type TipLayout = "standard" | "card";
@@ -16,6 +19,8 @@ interface TipState {
   image: string;
   color: string;
   layout: TipLayout;
+  titleRuns: ReviewedLine | null;
+  reviewLines: readonly ReviewedLine[];
   x: number;
   y: number;
   side: TipSide;
@@ -77,6 +82,21 @@ function place(clientX: number, clientY: number, layout: TipLayout, hasImage: bo
   return { x: window.innerWidth / 2, y: margin, side: "center" };
 }
 
+function parsedLines(value: string | undefined): readonly ReviewedLine[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? (parsed as ReviewedLine[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function parsedLine(value: string | undefined): ReviewedLine | null {
+  const lines = parsedLines(value ? `[${value}]` : undefined);
+  return lines[0] ?? null;
+}
+
 function show(host: HTMLElement, clientX: number, clientY: number): void {
   const title = host.dataset["tipTitle"] ?? "";
   if (!title) {
@@ -97,6 +117,8 @@ function show(host: HTMLElement, clientX: number, clientY: number): void {
     metaLabel: host.dataset["tipMetaLabel"] ?? "补充规则",
     image,
     color: host.dataset["tipColor"] ?? "#c9a227",
+    titleRuns: parsedLine(host.dataset["tipTitleRuns"]),
+    reviewLines: parsedLines(host.dataset["tipReviewLines"]),
     layout,
     ...place(clientX, clientY, layout, Boolean(image)),
   };
@@ -196,9 +218,7 @@ export function TooltipLayer() {
               <img src={current.image} alt={`${current.title}卡面`} />
             ) : (
               <div className="tip-card-back" aria-label="尚未公开的角色卡">
-                <span />
-                <strong>闘</strong>
-                <small>TOURANKI</small>
+                <CardBack />
               </div>
             )}
           </div>
@@ -206,8 +226,15 @@ export function TooltipLayer() {
         <div className="tip-copy">
           <header>
             {current.kicker && <span className="tip-kicker">{current.kicker}</span>}
-            <strong>{current.title}</strong>
+            <strong>
+              {current.titleRuns ? (
+                <ReviewedText lines={[current.titleRuns]} className="tip-reviewed-title" />
+              ) : current.title}
+            </strong>
             {current.summary && <p className="tip-summary">{current.summary}</p>}
+            {current.reviewLines.length > 0 && (
+              <ReviewedText lines={current.reviewLines} className="tip-reviewed-copy" />
+            )}
           </header>
           {current.detail && (
             <section className="tip-rule">
