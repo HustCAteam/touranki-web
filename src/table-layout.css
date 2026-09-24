@@ -29,6 +29,12 @@
   .table-layout {
     --deck-rail-width: clamp(110px, 9vw, 132px);
     --opponent-width: clamp(72px, 6vw, 96px);
+    /* Counter ribbons protrude 25px right, equipment/immunity 10px left.
+       Reserve the larger extent on both sides so card centers still mirror. */
+    --seat-counter-overhang: 27px;
+    --seat-edge: calc(var(--seat-counter-overhang) + 4px);
+    --seat-center-inset: calc(var(--opponent-width) / 2 + var(--seat-edge));
+    --side-rail-width: calc(var(--opponent-width) + var(--seat-edge) + var(--seat-counter-overhang) + 12px);
     --table-padding: clamp(7px, 0.65vw, 14px);
     --table-gap: clamp(6px, 0.7vh, 13px);
     --console-height: clamp(132px, 18vh, 200px);
@@ -57,6 +63,10 @@
   }
 
   .table-arena {
+    /* Fields fit the free vertical band between top seats and the own HUD. */
+    --upper-inset: calc(var(--opponent-width) * 806 / 560 + 32px);
+    --lower-inset: max(0px, calc(var(--hud-portrait-width) * 806 / 560 - var(--console-height) - var(--table-gap) - var(--table-padding) + 12px));
+    --field-band: calc(100cqh - var(--upper-inset) - var(--lower-inset));
     position: relative;
     container-type: size;
     min-height: 0;
@@ -77,63 +87,28 @@
     pointer-events: auto;
   }
 
-  .player-dock > [data-seat-position="upper-left"] {
-    top: 0;
-    left: 27%;
-    transform: translateX(-50%);
-  }
-
   .player-dock > [data-seat-position="top"] {
     top: 0;
-    left: 50%;
+    left: calc(var(--seat-center-inset) + (100% - 2 * var(--seat-center-inset)) * var(--seat-fraction));
     transform: translateX(-50%);
   }
 
-  .player-dock > [data-seat-position="upper-right"] {
-    top: 0;
-    left: 73%;
-    transform: translateX(-50%);
+  .player-dock > [data-seat-position="left"],
+  .player-dock > [data-seat-position="right"] {
+    /* Above arena midpoint; reserve the nameplate below the card as well. */
+    top: calc(40% - 16px);
+    transform: translate(-50%, -50%);
   }
 
   .player-dock > [data-seat-position="left"] {
-    top: 10%;
-    left: 4px;
-  }
-
-  .player-dock > [data-seat-position="lower-left"] {
-    top: 85%;
-    left: 30%;
-    transform: translateX(-50%);
-  }
-
-  .player-dock > [data-seat-position="right"],
-  .player-dock > [data-seat-position="right-upper"],
-  .player-dock > [data-seat-position="right-lower"] {
-    right: 28px;
+    left: var(--seat-center-inset);
   }
 
   .player-dock > [data-seat-position="right"] {
-    top: 24%;
-  }
-
-  .player-dock > [data-seat-position="right-upper"] {
-    top: 0;
-  }
-
-  .player-dock > [data-seat-position="right-lower"] {
-    top: 35%;
-  }
-
-  .player-dock > [data-seat-position="bottom"] {
-    top: 85%;
-    left: 70%;
-    transform: translateX(-50%);
+    left: calc(100% - var(--seat-center-inset));
   }
 
   .table-arena > .board {
-    --upper-inset: calc(var(--opponent-width) * 806 / 560 + 32px);
-    --lower-inset: max(0px, calc(var(--hud-portrait-width) * 806 / 560 - var(--console-height) - var(--table-gap) - var(--table-padding) + 12px));
-    --field-band: calc(100cqh - var(--upper-inset) - var(--lower-inset));
     position: absolute;
     z-index: 1;
     top: var(--upper-inset);
@@ -142,7 +117,7 @@
     /* Center inside the actual free band, not a fixed viewport percentage.
        The conservative 4.1 ratio leaves gutters around six 5:7 field cards. */
     width: min(
-      calc(100% - 2 * var(--deck-rail-width) - 12px),
+      calc(100% - 2 * max(var(--deck-rail-width), var(--side-rail-width))),
       calc(var(--field-band) * 4.1),
       1500px
     );

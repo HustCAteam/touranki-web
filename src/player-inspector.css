@@ -86,11 +86,11 @@
 
 .inspector .role-card figcaption {
   flex-wrap: wrap;
-  font-size: calc(12px * var(--small-text-scale, 1.5));
+  font-size: 12px;
 }
 
 .inspector .role-reviewed-intro {
-  font-size: calc(11px * var(--small-text-scale, 1.5));
+  font-size: 11px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -151,7 +151,7 @@
 .inspector-record-card figcaption {
   margin-top: 4px;
   color: var(--text-dim);
-  font-size: calc(10px * var(--small-text-scale, 1.5));
+  font-size: 10px;
   text-align: center;
 }
 

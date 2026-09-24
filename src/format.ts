@@ -4,8 +4,8 @@
 import { CARD_COPY, MODE_LABEL, cardEffect, roleCopy } from "./glossary.ts";
 import type { AbilityState, GameEvent, Room, State } from "./types.ts";
 
-export function abilityStateText(ability: AbilityState): string {
-  const details = [ability.usable ? "可用" : "待機"];
+export function abilityStateText(ability: AbilityState, actionable = false): string {
+  const details = [actionable || ability.usable ? "可用" : "待機"];
   if (ability.uses !== undefined) details.push(`已发动 ${ability.uses} 次`);
   else if (ability.used) details.push("曾发动");
   if (ability.progress !== undefined || ability.id === "marisa_master_spark") {
@@ -14,8 +14,8 @@ export function abilityStateText(ability: AbilityState): string {
   return details.join(" · ");
 }
 
-export function abilityStateClass(ability: AbilityState): string {
-  return ability.usable ? "is-usable" : ability.used ? "is-used" : "";
+export function abilityStateClass(ability: AbilityState, actionable = false): string {
+  return actionable || ability.usable ? "is-usable" : ability.used ? "is-used" : "";
 }
 
 export interface TextContext {

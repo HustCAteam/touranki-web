@@ -317,10 +317,13 @@ export function buildDragSources(
       : null;
   if (pending?.player === me && pending.kind === "yes_no" && pending.context?.ability) {
     const use = pending.options.find((option) => option.value === true);
-    if (use) {
+    const response = legal.find((action) =>
+      action.type === "respond" && action.prompt_id === pending.prompt_id && action.value === true,
+    );
+    if (use && response) {
       addObjectAction(abilities, pending.context.ability, {
         label: use.label,
-        action: promptLegalAction(legal, pending, use.value),
+        action: response,
         kind: "normal",
         visual: "ability",
       });

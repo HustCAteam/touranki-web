@@ -41,8 +41,15 @@ export function PlayerHUD({
   const roleName = role ? roleCopy(role.id)?.name ?? role.name : "身份未明";
   const memory = priv?.klein_memory ?? [];
   const card = pending?.private_info?.card ?? pending?.context?.card;
+  // Only move acceptance out of the prompt when a rendered physical object owns it.
+  // Reactive abilities may be offered even though their ordinary active-use flag is false.
+  const abilityAcceptance = pending?.kind === "yes_no" && pending.context?.ability
+    && priv?.abilities?.some((ability) => ability.id === pending.context?.ability)
+    && abilityActions.get(pending.context.ability)?.some(({ action }) =>
+      action.type === "respond" && action.prompt_id === pending.prompt_id && action.value === true,
+    );
   const choices = pending && !["roll_dice", "choose_place", "choose_place_card", "choose_player", "choose_equipment"].includes(pending.kind)
-    ? pending.options.filter((option) => !(pending.kind === "yes_no" && option.value === true && (card || pending.context?.ability)))
+    ? pending.options.filter((option) => !(pending.kind === "yes_no" && option.value === true && (abilityAcceptance || (card && !pending.context?.ability))))
     : [];
   const canPass = Boolean(pending?.allow_pass && !pending.options.some((option) => option.value === false));
   const extraTurns = state.turn.extra_turn_queue?.filter((player) => player === me).length ?? 0;
@@ -73,14 +80,14 @@ export function PlayerHUD({
         {(priv?.abilities ?? []).map((ability) => {
           const actions = abilityActions.get(ability.id) ?? [];
           const payload = abilityPayloads.get(ability.id);
-          const stateText = abilityStateText(ability);
           const actionable = actions.length > 0 || Boolean(payload);
+          const stateText = abilityStateText(ability, actionable);
           const clickAction = actions.length === 1 && !payload ? actions[0] : undefined;
           return (
             <article
-              className={`spell-card ${abilityStateClass(ability)}${actionable ? " is-targetable" : ""}${payload ? " is-draggable" : ""}`}
+              className={`spell-card ${abilityStateClass(ability, actionable)}${actionable ? " is-targetable" : ""}${payload ? " is-draggable" : ""}`}
               key={ability.id}
-              aria-label={`${abilityName(ability.id)} · ${stateText}`}
+              aria-label={`${abilityName(ability.id)} · ${clickAction ? `${clickAction.label} · ` : ""}${stateText}`}
               onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
               onClick={clickAction ? () => onAction(clickAction) : undefined}
               role={clickAction ? "button" : undefined}
@@ -94,10 +101,10 @@ export function PlayerHUD({
               <span className="spell-cast">
                 {payload ? <em>拖向目标</em> : actions.length > 1 ? actions.map((action) => (
                   <button type="button" key={`${action.label}-${JSON.stringify(action.action)}`} onClick={(event) => { event.stopPropagation(); onAction(action); }}>{action.label}</button>
-                )) : <small>{abilityName(ability.id).split("「")[0]}</small>}
+                )) : <small>{clickAction?.label ?? abilityName(ability.id).split("「")[0]}</small>}
               </span>
               <span className="hud-spell-state">
-                {ability.usable ? "可用" : "待機"}
+                {actionable || ability.usable ? "可用" : "待機"}
                 {ability.uses !== undefined ? <> · 已发动 <AnimatedNumber value={ability.uses} /> 次</> : ability.used ? " · 曾发动" : null}
                 {(ability.progress !== undefined || ability.id === "marisa_master_spark") && <> · {ability.id === "marisa_master_spark" ? "累计伤害" : "累计值"} <AnimatedNumber value={ability.progress ?? 0} /></>}
               </span>
@@ -186,7 +193,7 @@ export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragS
   onDragStart: DragStart;
   labelOf: (id: string) => string;
 }) {
-  const showCardUse = pending?.kind === "yes_no" && handCard && pending.options.some((option) => option.value === true);
+  const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && handCard && pending.options.some((option) => option.value === true);
   const reviewed = handCard ? cardCopy(handCard.id) : undefined;
   return (
     <div className="player-hand-fan hand-arc" data-hand-zone={me} aria-label="自己的手牌">

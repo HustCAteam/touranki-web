@@ -254,7 +254,7 @@ export function App() {
     if (!pendingForMe || interactionLocked) return;
     table.send(promptLegalAction(snap.legal, pendingForMe, value));
   };
-  const playerPanel = (player: PlayerState, index: number, position = "hud") => {
+  const playerPanel = (player: PlayerState, index: number, position = "hud", fraction = 0.5) => {
     if (!state || !me || !mine) return null;
     const isMe = player.id === me.player_id;
     return (
@@ -263,6 +263,7 @@ export function App() {
         player={player}
         themeIndex={index}
         position={position}
+        seatFraction={fraction}
         isTurn={state.turn.player === player.id}
         privateRole={isMe ? snap.priv?.role_card ?? null : null}
         isMe={isMe}
@@ -377,8 +378,8 @@ export function App() {
             />
             <section className="table-arena" inert={interactionLocked}>
               <div className="player-dock" aria-label="玩家座席">
-                {opponentSeats(state.players, me.player_id).map(({ player, themeIndex, position }) =>
-                  playerPanel(player, themeIndex, position)
+                {opponentSeats(state.players, me.player_id).map(({ player, themeIndex, position, fraction }) =>
+                  playerPanel(player, themeIndex, position, fraction)
                 )}
               </div>
 

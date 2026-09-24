@@ -178,6 +178,16 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
 
   // 自己尚未公开的玩家卡仍可查看私有角色：一个稳定面板内同时显示大卡面、技能与胜利条件。
   const ownSeat = host.locator(".player-panel.is-me .player-seal");
+  const visibleOwnFace = () => ownSeat.evaluate((seal) => {
+    const box = seal.getBoundingClientRect();
+    const hits = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      .filter((element) => seal.contains(element));
+    if (hits.some((element) => element.closest(".player-card-front"))) return "front";
+    if (hits.some((element) => element.closest(".player-card-back"))) return "back";
+    return null;
+  });
+  // 私有详情可查看，但桌面卡面只有公开后才翻正。
+  await expect.poll(visibleOwnFace).toBe("back");
   const ownSeatBox = await ownSeat.boundingBox();
   expect(ownSeatBox).not.toBeNull();
   await ownSeat.hover();
@@ -208,6 +218,7 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
   await expect(ownSeat).not.toHaveClass(/is-revealed/);
   await ownSeat.dblclick();
   await expect(ownSeat).toHaveClass(/is-revealed/);
+  await expect.poll(visibleOwnFace).toBe("front");
   await expect(host.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
   await host.locator("body").hover({ position: { x: 4, y: 4 } });
   await ownSeat.hover();

@@ -40,9 +40,11 @@ meets the screen edge. The information pane is 75% of its previous width
 (404px → 303px at 1440px); the portrait remains 212px wide. Keep the information
 pane no taller than the portrait and leave room for the centered hand.
 Equipment, active effects and private Klein-card history appear as actual card faces,
-not behind a details button. Small interface text uses one shared 1.5× scale.
-Other players follow their relative seat order around the upper, side and lower-left
-edges, with bookmark-shaped counters. Compact decks and discard stacks occupy
+not behind a details button. Small interface text keeps its original font sizes.
+Opponent card positions mirror across the screen's vertical axis: an eight-player
+table has five evenly spaced top seats and one side seat on each side at equal
+height, slightly above the middle. Other counts follow the same symmetry.
+Bookmark-shaped counters keep their clearance. Compact decks and discard stacks occupy
 bottom left; unframed pending cards occupy bottom center. Handwritten counters
 animate changes without adding HP/damage panels. The six field cards stay in one
 horizontal row centered on the screen; their available band excludes seats and HUD.
@@ -59,6 +61,13 @@ The HUD and inspector share one Klein-memory renderer. Recorded handling declara
 identify giver and recipient but never claim hidden-condition truth; only authorized
 private projections supply them. Pointer hover and keyboard focus expose the same
 information, with Escape to dismiss.
+
+The local tabletop role card also stays face-down until its authoritative revealed
+state changes; private hover/details remain available to its owner.
+Reactive spells use the authoritative pending response, not the active-use `usable`
+flag. Show the confirmation label on the actionable spell; keep the prompt's
+affirmative choice if no rendered spell owns it. Never hide the only acceptance
+route, or expose a duplicate card/spell confirmation for the same reaction.
 
 ## Forbidden visual clichés
 

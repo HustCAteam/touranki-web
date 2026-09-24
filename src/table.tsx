@@ -226,6 +226,7 @@ export function PlayerPanel({
   isTurn,
   privateRole,
   position,
+  seatFraction = 0.5,
   isMe,
   onDropTap,
   sealPayload,
@@ -241,6 +242,7 @@ export function PlayerPanel({
   isTurn: boolean;
   privateRole: RoleCard | null;
   position: string;
+  seatFraction?: number;
   isMe: boolean;
   onDropTap: (id: string) => void;
   sealPayload: DropPayload | null;
@@ -255,7 +257,7 @@ export function PlayerPanel({
   const dropId = playerDropId(player.id);
   return (
     <article
-      style={playerThemeStyle(themeIndex)}
+      style={{ ...playerThemeStyle(themeIndex), "--seat-fraction": seatFraction } as CSSProperties}
       data-seat-position={position}
       data-player-id={player.id}
       className={[

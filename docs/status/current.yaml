@@ -4,9 +4,9 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-008"
+  task_id: "WEB-009"
   status: done
-  summary: "恢复按相对座次围桌分布，六张场所仍横排居中；右下资料区缩为原宽度75%，小字统一1.5倍。命莲寺私有历史补齐双方与实际处理宣言，角色详情完整显示卡面。拆分座次／布局、详情和共享记录组件，整理单向数据流与职责文档。"
+  summary: "小字恢复原字号，保留75%宽资料区；八人对手座次改为上方五席等距、两侧各一席同高，沿画面中轴对称。本人桌面角色卡未公开前显示卡背。修复反应能力的肯定入口和可操作状态，不再把主动使用usable标记误用于反应询问；技能规则不变。"
   next_action: "继续用特殊牌局实测灵摆、三月精与永琳额外回合队列；新增角色时同步审核清单与终局角色投影。"
 verified:
   - check: typecheck_and_build
@@ -19,7 +19,7 @@ verified:
   - check: browser_e2e
     command: "pnpm test:e2e"
     result: pass
-    note: "9项真实Core／Server／Vite Playwright回归通过；覆盖七点先播骰后选场所、连续骰窗、永远亭模式确认、攻击伤害、Bot补满、真实抽牌拖放、动画阻塞、原子队列、离席再入席与终局公开。新增断言覆盖详情完整卡面、双方命莲寺宣言悬停、第三人不可见、刷新保留和键盘Escape关闭。"
+    note: "12项Playwright回归通过：9项真实Core／Server／Vite对局回归，覆盖掷骰、场所／攻击、Bot、抽牌拖放、动画阻塞、原子队列、离席再入席、终局公开、完整详情、命莲寺私有记录与本人卡背到正面的转换；另3项生产HUD组件回归覆盖反应能力的肯定／拒绝、键盘、单一确认入口和缺失能力条目的回退选择。"
   - check: interaction_overhaul
     result: pass
     note: "真实浏览器seed119：蔷薇等待roll_dice，点击后D4=4／D6=3、合计7与dice-roll-a，动画期间阻塞；完成后无手牌、弃牌1且无人受伤。1440×1100及1024×768检查六张新插画：场景尺寸与卡片内尺寸一致，无遮罩，同图blur(12px)补边；魔法之森为指定魔理沙与爱丽丝，无横向溢出。压暗背景可见；封兽鵺「命莲寺」实测rgb(135,206,235)。"
@@ -29,10 +29,10 @@ verified:
   - check: cross_repo_regression
     command: "go test ./...（touranki-core 与 touranki-server）"
     result: pass
-    note: "Core与Server全套Go测试通过；新增命莲寺两种宣言、同卡重复历史关联、待回应及结算后序列化、克隆隔离、自留装备无宣言、双方投影及第三人／旁观者隐私回归；既有规则、掷骰与生命周期回归继续通过。"
+    note: "本轮仅修改Web，Core与Server全套Go回归通过。真实Core生成琪露诺伤害13的反应投影，两项能力usable均为false；将投影接入生产HUD，浏览器点击使用后原样合法respond回放至Core，结果存活、公开、伤害0；点击不使用后退场、公开、伤害仍13。一次性驱动已删除。"
   - check: manual_multi_player
     result: pass
-    note: "真实八人牌局在1920×1080／900／800、1600×900、1440×900／768、1366×768、1280×800、1024×768、960×720检查：七名对手围桌分布，六张场所保持同排，水平中心误差0px；含座席姓名／书签的边界与场所、牌堆、本人HUD无碰撞、无横向溢出。1440px资料区由404px缩为303px，角色卡仍212px；姓名10→15px、书签小字7→10.5px。390px浏览器响应式检查保留七席可滚动座席，无页面横溢；未做真实触屏验收。"
+    note: "真实3至8人牌局检查座次；八人局在1920×1080／900／800、1600×900、1440×900／768、1366×768、1280×800、1024×768、960×720检查，上方五席等距，两侧同高，镜像与等距误差均不超过0.016px。含姓名／书签的座席与场所、牌堆、本人HUD零碰撞；六场所单排、水平中心误差0px，无横向溢出。姓名恢复10px，资料区仍303px、角色卡212px；390px浏览器保留七席滚动座席，无页面横溢，未做真实触屏验收。"
   - check: klein_judgment_and_role_details
     result: pass
     note: "真实三人seed466：抽到kleinji_a2并交付，收卡者宣言nothing后双方对应记忆均带同一seq/giver/receiver/declaration，第三人记忆为空；刷新后HUD悬停与详情键盘焦点显示相同双方及宣言，Escape关闭。本人及已公开他人详情卡面比例0.694800（560/806），完整底部规则可见；未公开他人只有卡背、无角色正面和私有记录。"
@@ -48,10 +48,16 @@ verified:
     note: "45 张卡牌与 16 名角色均为 approved；生成的同步 TypeScript 与两份审核清单一致。"
   - check: crowded_place_layout
     result: pass
-    note: "场所内部改为标题／棋子／说明的内容流，保留六张场所横排。十种桌面尺寸的实际棋子与标题／说明零重叠；960×720下106.2px宽、180px高场所注入八枚现有棋子DOM，四列两行、最小19px，全部位于卡内，彼此与标题／底部说明零重叠。夹具已刷新清除。"
+    note: "保留场所标题／棋子／说明内容流与六张场所横排。十种桌面尺寸的实际棋子与标题／说明零重叠；960×720下97.5px宽、180px高场所注入八枚现有棋子DOM，最小18.625px，全部位于卡内，彼此与标题／底部说明零重叠。夹具已刷新清除。"
   - check: handoff_protocol_ui
     result: pass
     note: "真实浏览器加载生产模块验证：Master Spark 显式 attack_all 与未知动作字段原样保留；move 阶段能力仍可操作；pending 回发保留未知字段。协议状态渲染验证开局空 turn.player、灵摆两组骰目、能力发动次数／累计伤害、攻击免疫和额外回合队列。"
+  - check: own_role_orientation
+    result: pass
+    note: "浏览器实测本人桌面卡背朝上，私有悬停与完整详情仍可看正面；Playwright以卡片中心实际命中的正／背面断言公开前后朝向，双击公开后翻正。既有终局、刷新与迟到快照回归通过。"
+  - check: reactive_ability_controls
+    result: pass
+    note: "三项真实浏览器组件回归通过：Cirno在usable=false但有合法respond时显示可操作确认并支持接受／拒绝；永琳关联卡牌反应支持Enter／Space且只有一个肯定入口；能力条目缺失时保留通用肯定选择。既有普通卡牌确认与其他对局交互继续由真Server端到端回归覆盖。"
 known_limits:
   - "灵摆骰目、三月精攻击免疫与永琳额外回合队列已完成协议级浏览器渲染；仍需在对应特殊牌局中各做一次完整触发回归。"
   - "协议投影仍只传 ability id；当前 16 名角色由批准审核映射为名称与说明，未来新增角色仍需同步审核清单或扩展协议显示字段。"
