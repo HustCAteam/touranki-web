@@ -1,9 +1,10 @@
-const CACHE_NAME = "touranki-shell-v4";
+const CACHE_NAME = "touranki-shell-v5";
 const APP_SHELL = [
   "/",
   "/app.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
+  "/icons/icon-192.webp",
+  "/icons/icon-512.webp",
+  "/icons/apple-touch-icon.png",
   "/fonts/caveat-variable.ttf",
 ];
 

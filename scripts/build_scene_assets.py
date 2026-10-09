@@ -16,7 +16,7 @@ WEB = Path(__file__).resolve().parents[1]
 SOURCE = WEB / "assets" / "sources" / "images"
 OUTPUT = WEB / "public"
 MAX_DIMENSION = 2048
-QUALITY = 95
+QUALITY = 84
 ASSETS = {
     "cards/scene_human_village.webp": "人类村落/__kamishirasawa_keine_touhou_drawn_by_namiki_remiter00__sample-b2fa94ba383862b2cd7b903166a6d837.jpg",
     "cards/scene_hakurei.webp": "博丽神社/__hakurei_reimu_kirisame_marisa_remilia_scarlet_komeiji_koishi_ibuki_suika_and_5_more_touhou_drawn_by_nengo__sample-4744c779ace3e1cf8671c7f2326bd2d7.jpg",

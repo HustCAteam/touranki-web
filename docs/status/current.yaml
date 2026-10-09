@@ -1,14 +1,14 @@
 schema_version: 1
-updated_at: "2026-09-24"
+updated_at: "2026-10-09"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
 current_focus:
-  task_id: "WEB-010"
+  task_id: "WEB-011"
   status: done
-  summary: "将全部229份图片／设计原件和4份提取JSON纳入Web的assets/sources，生成器改读仓库内素材；三个仓库README精简为入门说明，设计、接口、审核、测试和历史资料迁入docs，修正跨仓库链接。运行时图片与已批准文案不变。"
-  next_action: "后续资料按docs目录分类维护；新增素材同步来源清单，发布前核实版权授权。DLC原件已归档，规则仍不启用。"
-# 累积验证记录；未标记WEB-010的浏览器记录来自此前任务，本轮未重跑对局端到端套件。
+  summary: "仅优化发布图片：卡背与场景从生成流程导出更小的WebP，完整卡面字节不变；应用图标改为无损WebP，保留一张iOS专用PNG。31份退役产物移入非发布归档，原始素材与PSD不变。发布图片减小54.50%，dist减小43.02%，公共缓存升级v5。"
+  next_action: "更新同名发布图片时同步提升Service Worker缓存版本；后续移动端验收仍需真实iOS／Android设备。"
+# 累积验证记录；未标记WEB-011的浏览器记录来自此前任务，本轮未重跑完整对局端到端套件。
 verified:
   - check: typecheck_and_build
     command: "pnpm check"
@@ -16,7 +16,7 @@ verified:
   - check: pwa_shell
     command: "node --test test/*.test.mjs"
     result: pass
-    note: "manifest可安装、Service Worker绕过/api/；当前公共外壳缓存为v4，包含本地 Caveat 字体。此前旧v2场景缓存迁移到v3已做过真实浏览器验证。"
+    note: "WEB-011：Node行为回归验证API／跨源／非GET请求不被Worker接管，离线导航回退到最后成功获取的页面。Chromium实测WebP图标解码成功、安装条件无错误；公共缓存为v5。"
   - check: browser_e2e
     command: "pnpm test:e2e"
     result: pass
@@ -39,7 +39,7 @@ verified:
     note: "真实三人seed466：抽到kleinji_a2并交付，收卡者宣言nothing后双方对应记忆均带同一seq/giver/receiver/declaration，第三人记忆为空；刷新后HUD悬停与详情键盘焦点显示相同双方及宣言，Escape关闭。本人及已公开他人详情卡面比例0.694800（560/806），完整底部规则可见；未公开他人只有卡背、无角色正面和私有记录。"
   - check: card_faces
     result: pass
-    note: "六处场景使用指定原图、等比主体与同图模糊补边；共用牌背标题为「幻想郷闘乱記」，符印和本地手写字体随公共素材交付。当前PWA公共外壳缓存为v4。"
+    note: "WEB-011：六处场景仍为指定原图、等比主体与同图模糊补边；卡背维持1120×1612，透明符印维持512×512。八人牌桌无破图，61张完整卡面与优化前逐字节一致。"
   - check: role_review
     result: pass
     note: "浏览器实测 16 名角色完整载入、实体卡面与后端快照显示、HP/正文校订、状态推进、改动筛选、本机草稿隔离和普通卡牌审核回归；schema 3 严格导入拒绝缺失角色。"
@@ -68,6 +68,12 @@ verified:
   - check: documentation_entrypoints
     result: pass
     note: "WEB-010：Web／Core／Server README分别38／33／33行；24份Markdown中136处仓库内或跨仓库链接及锚点通过本地目标校验。Core文档示例实际执行8条请求、8条成功响应；Server启动后healthz正常，pnpm dev真实浏览器入席并经API代理进入大厅。临时服务已停止。"
+  - check: published_image_optimization
+    result: pass
+    note: "WEB-011：四个图片生成器运行成功；发布目录75张WebP加一张14605字节的Apple Touch PNG。图片8871113→4036187字节，dist11240574→6405289字节；四张卡背2704048→218688字节，六场景加背景1435534→737986字节。233份原件与来源清单SHA-256一致，31份退役产物移至assets/retired/cards后字节不变，两张WebP图标像素与原PNG一致。"
+  - check: image_cache_upgrade
+    result: pass
+    note: "WEB-011：真实浏览器安装v5进入waiting，关闭旧客户端后激活；v4缓存及标记已清除，新卡背实际响应62484字节，API缓存项为零。八人局生产页面无图片加载或页面错误；普通卡与角色审核页正常显示完整卡面，61张发布卡面HTTP检查均成功。iOS仅保留PNG兼容路径，未做真机安装验收。临时验证服务与对照文件已清理。"
 known_limits:
   - "灵摆骰目、三月精攻击免疫与永琳额外回合队列已完成协议级浏览器渲染；仍需在对应特殊牌局中各做一次完整触发回归。"
   - "协议投影仍只传 ability id；当前 16 名角色由批准审核映射为名称与说明，未来新增角色仍需同步审核清单或扩展协议显示字段。"

@@ -32,35 +32,6 @@ OUT = WEB / "public" / "cards"
 
 WIDTH = 560
 
-# 卡牌缩略图优先使用「揍人卡图」原图；未列出的卡继续回退扫描卡面。
-CLEAN_ART = {
-    "hakurei_pad": "pad.png",
-    "hakurei_sangetsu_hideout": "三月精",
-    "hakurei_shaved_ice": "刨冰",
-    "hakurei_offering_box": "博丽的赛钱箱",
-    "hakurei_pocket_watch": "咲夜的怀表",
-    "hakurei_last_judgement": "审判",
-    "hakurei_incident_resolved": "异变解决",
-    "hakurei_eientei_heal": "永远亭的治疗",
-    "hakurei_hakurouken": "白楼剑",
-    "hakurei_gungnir": "神枪",
-    "hakurei_satori_third_eye": "觉的第三只眼",
-    "hakurei_sake": "酒（奶2）",
-    "hakurei_frog_snake_ornament": "青蛙与蛇的发饰",
-    "moriya_underground_rose": "地底蔷薇",
-    "moriya_little_devil": "小恶魔交装备",
-    "moriya_patchouli_magic": "帕秋莉的大魔法",
-    "moriya_incident_occurs": "异变发生",
-    "moriya_poet_and_animal": "强打1d4",
-    "expanded_onbashira": "御柱",
-    "moriya_phoenix": "打2奶1",
-    "moriya_reaper_scythe": "死神之镰",
-    "moriya_hisou_sword": "绯想之剑",
-    "moriya_cursed_doll": "诅咒的毒人偶",
-    "moriya_kaguya_treasure": "辉夜的宝物收集",
-    "moriya_master_spark": "魔炮",
-}
-ART_DIR = SOURCE / "资源卡" / "揍人卡图"
 QUALITY = 80
 CAMP_PREFIX = {"boss": "BOSS", "jiki": "自机", "yajiuma": "野次马"}
 FIXTURE_IDS = {"kleinji-07", "moriya_pocket_watch"}
@@ -210,39 +181,12 @@ def convert(faces: dict[str, Path]) -> int:
     return size
 
 
-
-
-def build_clean_art() -> dict[str, Path]:
-    """把揍人卡图里的纯插画转成 art_<id>.webp（卡面用图 + 自己的排版文字）。"""
-    OUT.mkdir(parents=True, exist_ok=True)
-    sources = sorted(ART_DIR.rglob("*"))
-    made: dict[str, Path] = {}
-    for card_id, keyword in CLEAN_ART.items():
-        hit = next((f for f in sources if keyword in f.name), None)
-        if hit is None:
-            print(f"  纯插画缺素材：{card_id} ← 关键字「{keyword}」")
-            continue
-        target = OUT / f"art_{card_id}.webp"
-        with Image.open(hit) as image:
-            image = image.convert("RGB")
-            image = image.resize((520, round(image.height * 520 / image.width)), Image.LANCZOS)
-            image.save(target, "WEBP", quality=82, method=5)
-        made[card_id] = target
-    print(f"  纯插画 {len(made)} 张（其余卡牌继续用扫描卡面）")
-    return made
-
-
-
-
-
-
 def main() -> int:
     cards = resolve_cards()
     roles = resolve_roles()
     if not cards or not roles:
         print("映射失败：卡牌或角色为空")
         return 1
-    build_clean_art()
     size = convert({**cards, **roles})
     print(
         f"卡牌 {len(cards)} 张、角色 {len(roles)} 张 → {OUT.relative_to(WEB)}"

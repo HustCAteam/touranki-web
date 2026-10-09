@@ -41,5 +41,5 @@ python scripts/build_reviewed_copy.py
 角色审核导入只冻结人工确认的卡面事实，运行时规则仍以 Core／Server 为权威；协议字段、交互要求和
 回归路径统一记录在 [开发与接口说明](development.md)，Web 不从卡面文字反推合法动作。
 
-`public/cards/<id>.webp` 必须是带标题和规则区的完整卡面；纯插画只能写入
-`art_<id>.webp`，不能覆盖审核或游戏使用的实体卡面。
+`public/cards/<id>.webp` 必须是带标题和规则区的完整卡面，不能用纯插画替代。
+旧版纯插画产物只在 `assets/retired/cards/` 归档，不再导出到 `public/`。

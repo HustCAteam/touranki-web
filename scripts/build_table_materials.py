@@ -48,7 +48,11 @@ def centered_text(draw, center, text, size, color, font_path):
 
 def save(image, name, size):
     image = image.resize(size, Image.Resampling.LANCZOS)
-    image.save(OUTPUT / name, "WEBP", lossless=True, method=6, exact=True)
+    if image.mode == "RGBA":
+        image.save(OUTPUT / name, "WEBP", lossless=True, method=6, exact=True)
+    else:
+        # Keep full-resolution lettering; lossless paper grain dominates file size.
+        image.save(OUTPUT / name, "WEBP", quality=90, method=6)
 
 
 def card_back(theme, font_path):

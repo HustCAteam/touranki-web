@@ -314,7 +314,6 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
     "src",
     /\/cards\/kleinji_[a-z0-9_-]+\.webp$/,
   );
-  await expect(handCard.locator("img")).not.toHaveAttribute("src", /art_/);
   await expect(draw).toBeHidden({ timeout: 10_000 });
 
   await handCard.hover();
