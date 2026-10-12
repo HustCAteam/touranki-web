@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-10-09"
+updated_at: "2026-10-12"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
@@ -8,8 +8,12 @@ current_focus:
   status: done
   summary: "仅优化发布图片：卡背与场景从生成流程导出更小的WebP，完整卡面字节不变；应用图标改为无损WebP，保留一张iOS专用PNG。31份退役产物移入非发布归档，原始素材与PSD不变。发布图片减小54.50%，dist减小43.02%，公共缓存升级v5。"
   next_action: "更新同名发布图片时同步提升Service Worker缓存版本；后续移动端验收仍需真实iOS／Android设备。"
-# 累积验证记录；未标记WEB-011的浏览器记录来自此前任务，本轮未重跑完整对局端到端套件。
+# 累积记录：DEPLOY 为本次上线 smoke，其余项目为历史验收；本次未重跑完整测试套件。
 verified:
+  - check: production_compose_smoke
+    command: "cateam/scripts/deploy.sh；真实浏览器 HTTPS 与独立 WSS smoke"
+    result: pass
+    note: "DEPLOY：冻结锁文件生产构建与静态Go后端成功；touranki.1037.games HTTPS证书链／主机名验证通过，healthz与版本接口200。真实浏览器入席、创建私有三人房、两个Bot准备并开局进入牌桌；独立wss://touranki.1037.games/api/v1/ws鉴权返回welcome，心跳返回pong。API缓存项为零，验证玩家已离席，验证页面已关闭。后端无宿主机端口、非root、只读根文件系统且健康；重启仍会丢失对局。"
   - check: typecheck_and_build
     command: "pnpm check"
     result: pass

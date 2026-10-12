@@ -2,6 +2,10 @@
 
 《幻想郷闘乱記》的浏览器客户端，支持 PWA。游戏规则和隐藏信息由 Core／Server 管理；本仓库负责牌桌、交互及素材。
 
+线上入口：[touranki.1037.games](https://touranki.1037.games/)；Compose 发布方式与后端重启限制见 [Server 生产部署](https://github.com/HustCAteam/touranki-server/blob/go_dev_server/docs/server.md#生产部署)。
+
+服务器源码工作树为 `/root/touranki/touranki-web`（`main` 分支）；`/root/touranki/web` 仅保存已部署静态产物，不是源码仓库。修改源码后先提交并推送现有 GitHub 仓库，再按部署说明发布。
+
 ## 启动
 
 需要 Node.js **22.12–26.x**、pnpm **11.3**；运行检查还需 Python 3（`python` 命令）。先按 [Server 说明](https://github.com/HustCAteam/touranki-server/blob/go_dev_server/README.md)启动后端，再在本目录执行：
