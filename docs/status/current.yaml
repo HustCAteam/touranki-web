@@ -2,13 +2,13 @@ schema_version: 1
 updated_at: "2026-10-12"
 repository: "HustCAteam/touranki-web"
 overall_status: active
-product_direction: "PWA-first; 桌面浏览器优先，手机布局随后补齐"
+product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
 current_focus:
-  task_id: "WEB-011"
+  task_id: "WEB-012"
   status: done
-  summary: "仅优化发布图片：卡背与场景从生成流程导出更小的WebP，完整卡面字节不变；应用图标改为无损WebP，保留一张iOS专用PNG。31份退役产物移入非发布归档，原始素材与PSD不变。发布图片减小54.50%，dist减小43.02%，公共缓存升级v5。"
-  next_action: "更新同名发布图片时同步提升Service Worker缓存版本；后续移动端验收仍需真实iOS／Android设备。"
-# 累积记录：DEPLOY 为本次上线 smoke，其余项目为历史验收；本次未重跑完整测试套件。
+  summary: "手机竖屏不再强制横转：对手四列两行、场所两列三行，牌堆／手牌／本人操作区均收在一个视口内；完整卡面仅显式查看。横屏保留桌面牌桌，提供普通全屏与主动横屏全屏，PWA为fullscreen／any。按视口和浏览器能力适配，不按UA分流；保留安全区、动态视口、表单字号和触控说明处理。Core／Server规则与审核产物不变。"
+  next_action: "真实iOS／Android设备复查软键盘、浏览器工具栏、安全区和PWA安装；浏览器模拟不承诺系统级全屏、方向锁定或不同系统字体逐像素相同。"
+# 累积记录：WEB-012 的 pnpm check、reactive_ability_controls、responsive_browser_smoke、portrait_play 与 fullscreen_pwa 为本次结果；其他条目为历史验收。本次未部署，未重跑完整端到端套件。
 verified:
   - check: production_compose_smoke
     command: "cateam/scripts/deploy.sh；真实浏览器 HTTPS 与独立 WSS smoke"
@@ -17,6 +17,7 @@ verified:
   - check: typecheck_and_build
     command: "pnpm check"
     result: pass
+    note: "WEB-012：竖屏布局和Firefox全屏时序修正后，最终pnpm check通过：审核文案校验、TypeScript、2项Node行为回归及生产构建全部成功。"
   - check: pwa_shell
     command: "node --test test/*.test.mjs"
     result: pass
@@ -62,7 +63,7 @@ verified:
     note: "浏览器实测本人桌面卡背朝上，私有悬停与完整详情仍可看正面；Playwright以卡片中心实际命中的正／背面断言公开前后朝向，双击公开后翻正。既有终局、刷新与迟到快照回归通过。"
   - check: reactive_ability_controls
     result: pass
-    note: "三项真实浏览器组件回归通过：Cirno在usable=false但有合法respond时显示可操作确认并支持接受／拒绝；永琳关联卡牌反应支持Enter／Space且只有一个肯定入口；能力条目缺失时保留通用肯定选择。既有普通卡牌确认与其他对局交互继续由真Server端到端回归覆盖。"
+    note: "WEB-012：pnpm test:e2e test/e2e/reactive-abilities.spec.ts，三项浏览器组件回归通过。Cirno在usable=false但有合法respond时仍能接受／拒绝；永琳关联卡牌反应支持Enter／Space且只有一个肯定入口；能力条目缺失时保留通用肯定选择。PlayerHUD详情回调契约同步到既有夹具，未改变反应规则。"
   - check: source_archive_integrity
     result: pass
     note: "WEB-010：233份归档文件共354806469字节，与原目录逐文件比对大小和SHA-256，零差异；独立枚举229份图片／设计原件，零遗漏。压缩包独有图片为零，原目录及压缩包未删除。"
@@ -78,9 +79,18 @@ verified:
   - check: image_cache_upgrade
     result: pass
     note: "WEB-011：真实浏览器安装v5进入waiting，关闭旧客户端后激活；v4缓存及标记已清除，新卡背实际响应62484字节，API缓存项为零。八人局生产页面无图片加载或页面错误；普通卡与角色审核页正常显示完整卡面，61张发布卡面HTTP检查均成功。iOS仅保留PNG兼容路径，未做真机安装验收。临时验证服务与对照文件已清理。"
+  - check: responsive_browser_smoke
+    result: pass
+    note: "WEB-012：本机真实Go／Vite服务；Chromium151、Firefox153、WebKit26.5分别检查13组320×480至1366×768的八人牌桌，共39次，均有七个对手、六个场所，无主区域越界／碰撞／页面滚动。竖屏场所三行，横屏单行；顶部操作未被裁切，竖屏没有强制旋转弹窗。6种UA、DPR1／2／3在320×568对照均无越界，首席几何一致。模拟竖屏44／34px上下安全区、横屏44px左右及21px底部安全区均通过。入席／大厅／普通卡与角色审核页此前已覆盖11组视口，并修复320px大厅和Firefox登录框横溢；2倍缩放说明仍位于visualViewport内。未做手机真机验收。"
+  - check: portrait_play
+    result: pass
+    note: "WEB-012：320×568真八人局seed466，触控完成掷骰、守矢抽牌、打开／关闭手牌详情、选人结算与结束回合，服务端手番推进。详情前后WebSocket发送数、手牌、阶段和日志均未变化；本人私有详情可见，桌面命中仍为卡背。阶段按钮位于本人状态区内，状态区112px且scrollHeight等于clientHeight，无需滚动；横竖屏往返保持同一对局。生产包重走抽牌路径，手牌为裁切小图，390×844管理浏览器实看详情和日志均可操作且未越界。"
+  - check: fullscreen_pwa
+    result: pass
+    note: "WEB-012：生产预览manifest为display=fullscreen／orientation=any，Worker缓存touranki-shell-v6，API缓存项0，Chromium安装条件无错误。实际网页全屏保持320×568竖屏且无阻挡弹窗；主动横屏入口可请求全屏，手动转844×390恢复单行牌桌。Firefox原生全屏进出验证修复display-mode先于fullscreenElement变化的安装模式误判；系统拒绝方向锁定时保留实际全屏状态与手动旋转说明。移动WebKit不支持页面全屏及Chromium Permissions-Policy禁用全屏时仅显示安装／系统说明，不伪装全屏。真实主屏幕安装尚未验证。"
 known_limits:
   - "灵摆骰目、三月精攻击免疫与永琳额外回合队列已完成协议级浏览器渲染；仍需在对应特殊牌局中各做一次完整触发回归。"
   - "协议投影仍只传 ability id；当前 16 名角色由批准审核映射为名称与说明，未来新增角色仍需同步审核清单或扩展协议显示字段。"
   - "扩展包卡面与未启用素材已完整归档到assets/sources；DLC规则尚未实现，不加入游戏牌组。"
   - "PWA 只缓存公共应用外壳，不提供断网多人游戏。"
-  - "手机竖屏已有单栏响应式布局，但尚未在真实触屏设备完成手势验收。"
+  - "手机竖屏、横屏与UA已完成Chromium／Firefox／WebKit浏览器冒烟；真实iOS／Android的软键盘、动态工具栏、刘海安全区与PWA安装尚未真机验证。原生全屏和横屏锁定取决于系统权限及浏览器支持，网页不能强制隐藏系统状态栏。"

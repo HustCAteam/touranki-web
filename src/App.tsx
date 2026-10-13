@@ -17,6 +17,7 @@ import { ActionGuide } from "./action-guide.tsx";
 import { HandFan, PlayerHUD } from "./player-hud.tsx";
 import { opponentSeats } from "./table-seating.ts";
 import { PlayerInspector } from "./player-inspector.tsx";
+import { GameDisplayControls } from "./game-display.tsx";
 import "./table-layout.css";
 import "./number-font.css";
 import {
@@ -281,7 +282,7 @@ export function App() {
 
 
   return (
-    <div className="app">
+    <div className={`app${playing ? " is-playing" : ""}`}>
       <header className="masthead">
         <h1 className="brand">
           <ruby>
@@ -302,6 +303,13 @@ export function App() {
           </div>
         )}
         {me && !room && <span className="masthead-me">在席：{me.name}</span>}
+        <GameDisplayControls playing={playing} onLeave={() => void table.leaveRoom()} />
+        {me && playing && state && mine && (
+          <details className="log-drawer">
+            <summary>巻物 <span>{snap.log.length}</span></summary>
+            <LogPanel log={snap.log} />
+          </details>
+        )}
       </header>
 
       {snap.error && (
@@ -409,6 +417,7 @@ export function App() {
                 pending={pendingForMe}
                 onRespond={respond}
                 onAction={sendObject}
+                onInspect={() => setPinned(me.player_id)}
                 onDragStart={dragStart}
                 labelOf={cardName}
               >
@@ -441,10 +450,6 @@ export function App() {
             )}
           </aside>
 
-          <details className="log-drawer">
-            <summary>巻物 <span>{snap.log.length}</span></summary>
-            <LogPanel log={snap.log} />
-          </details>
 
           <ActionGuide
             kind={guideKind}

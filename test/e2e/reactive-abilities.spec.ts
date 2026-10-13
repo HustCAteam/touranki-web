@@ -44,6 +44,7 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
         state, me: "me", priv: { abilities: options.omitAbility ? [] : [{ id: ability, usable: false, used: false }] },
         equipmentPayloads: sources.equipment, abilityActions: sources.abilities, abilityPayloads: sources.abilityDrags,
         tableActions: sources.table, pending, onRespond: respond,
+        onInspect: () => {},
         onAction: (action: { action: unknown }) => selected.push(action.action), onDragStart: () => {}, labelOf: (id: string) => id,
       }),
       React.createElement(HandFan, {

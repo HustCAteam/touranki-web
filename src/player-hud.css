@@ -73,6 +73,7 @@
 .player-hud .hud-state-window {
   display: grid;
   container-type: inline-size;
+  max-height: min(45vh, calc(var(--hud-portrait-width) * 806 / 560));
   max-height: min(45dvh, calc(var(--hud-portrait-width) * 806 / 560));
   overflow-y: auto;
   scrollbar-width: thin;
@@ -232,8 +233,10 @@
   cursor: pointer;
 }
 
-.player-hud .hud-phase-button:hover {
-  background: #494031;
+@media (hover: hover) and (pointer: fine) {
+  .player-hud .hud-phase-button:hover {
+    background: #494031;
+  }
 }
 
 .player-hud .hud-phase-button.is-primary {
@@ -354,9 +357,16 @@
   display: none;
 }
 
-.player-hud .hud-equipment-cards .equip-card:hover {
+.player-hud .hud-equipment-cards .equip-card:focus-visible {
   z-index: 5;
   transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .player-hud .hud-equipment-cards .equip-card:hover {
+    z-index: 5;
+    transform: translateY(-2px);
+  }
 }
 
 .player-hud .hud-equipment-choices {
@@ -424,7 +434,6 @@
   pointer-events: auto;
 }
 
-.player-hand-fan > .hand-card:hover,
 .player-hand-fan > .hand-card:focus-visible {
   z-index: 60;
   transform: translateX(calc(-50% + var(--fan-offset, 0px))) translateY(-32px) rotate(0deg) scale(1.08);
@@ -434,8 +443,15 @@
   outline: 2px solid #e6c985;
   outline-offset: 4px;
 }
+@media (hover: hover) and (pointer: fine) {
+  .player-hand-fan > .hand-card:hover {
+    z-index: 60;
+    transform: translateX(calc(-50% + var(--fan-offset, 0px))) translateY(-32px) rotate(0deg) scale(1.08);
+  }
+}
 
-@media (min-width: 960px) and (max-width: 1100px) {
+
+@media (min-width: 960px) and (min-height: 640px) and (max-width: 1100px) {
   :root {
     --hud-portrait-width: 200px;
     --hud-mini-card: 42px;
@@ -454,37 +470,597 @@
 
 }
 
-@media (max-width: 959px) {
-  :root {
-    --hud-width: 499px;
-    --hud-portrait-width: min(212px, 42vw);
-  }
+.portrait-detail-trigger {
+  display: none;
+}
 
-  .player-hud {
+.hand-detail-dialog {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(var(--viewport-height) - var(--safe-top) - var(--safe-bottom) - 24px);
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid #bca477;
+  border-radius: 8px;
+  background: #171d26;
+  color: #f1e5ce;
+  pointer-events: auto;
+}
+
+.hand-detail-dialog::backdrop {
+  background: #05080de0;
+}
+
+.hand-detail-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.hand-detail-dialog h2 {
+  margin: 0;
+  font: 600 18px/1.4 var(--serif);
+}
+
+.hand-detail-dialog header button {
+  flex: 0 0 auto;
+  min-height: 36px;
+}
+
+.hand-detail-dialog > .card-face {
+  display: block;
+  width: min(100%, 260px);
+  height: auto;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
+
+.hand-detail-dialog .hand-detail-copy,
+.hand-detail-dialog > p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (orientation: portrait) and (max-width: 959px) {
+  .app.is-playing .table-console > .player-hud {
     position: relative;
     inset: auto;
-    align-self: flex-end;
-    width: min(var(--hud-width), 100%);
-    margin: 12px 0 0 auto;
-  }
-
-  .player-hud .hud-state-window {
-    max-height: none;
-    overflow-y: visible;
-  }
-
-  .player-hand-fan.hand-arc {
-    position: relative;
-    inset: auto;
-    align-self: center;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 88px;
+    grid-template-rows: 26px 16px minmax(20px, 1fr) 30px 16px;
+    align-self: stretch;
+    gap: 1px 4px;
     width: 100%;
-    height: 165px;
-    margin-top: 18px;
-    transform: none;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    background: #111720f5;
+    border-radius: 4px;
   }
 
-  .player-hand-fan > .hand-card {
+  .app.is-playing .player-hud .hud-overview,
+  .app.is-playing .player-hud .hud-state-window {
+    display: contents;
+  }
+
+  .app.is-playing .player-hud .hud-character {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-self: start;
+    width: 100%;
+  }
+
+  .app.is-playing .player-hud .hud-character > .player-panel[data-seat-position] {
+    width: 100%;
+    height: 38px;
+    aspect-ratio: auto;
+  }
+
+  .app.is-playing .player-hud .hud-character .seal-turn {
+    top: 1px;
+    left: 1px;
+    padding: 0 1px;
+    transform: none;
+    font-size: 7px;
+    line-height: 10px;
+  }
+
+  /* Crop the faces, not the media wrapper: preserve hidden backs and flip transforms. */
+  .app.is-playing .player-hud .hud-character .player-card-front > .card-face,
+  .app.is-playing .player-hud .hud-character .player-card-back .card-back-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 24%;
+  }
+
+  .app.is-playing .portrait-detail-trigger {
+    display: block;
+    min-width: 0;
+    min-height: 24px;
+    margin: 0;
+    padding: 2px;
+    border: 1px solid #8f7954;
+    border-radius: 3px;
+    background: #2b2930;
+    color: #f1e5ce;
+    font: 9px/1.2 var(--serif);
+    pointer-events: auto;
+  }
+
+  .app.is-playing .hud-role-details {
+    width: 100%;
+    margin-top: 2px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .app.is-playing .player-hud .hud-identity {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 4px;
+    align-content: center;
+    pointer-events: auto;
+  }
+
+  .app.is-playing .player-hud .hud-identity .hud-owner {
+    font-size: 8px;
+    line-height: 12px;
+  }
+
+  .app.is-playing .player-hud .hud-identity strong {
+    font-size: 11px;
+    line-height: 12px;
+  }
+
+  .app.is-playing .player-hud .hud-identity > span:last-child {
+    grid-column: 1 / -1;
+    font-size: 8px;
+    line-height: 12px;
+  }
+
+  .app.is-playing .player-hud .hud-vitals {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .app.is-playing .player-hud .hud-vitals > div {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    padding: 0;
+  }
+
+  .app.is-playing .player-hud .hud-vitals dt {
+    font-size: 8px;
+  }
+
+  .app.is-playing .player-hud .hud-vitals dd {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .app.is-playing .player-hud .hud-vitals dd small {
+    font-size: 9px;
+  }
+
+  .app.is-playing .player-hud .hud-status-tray {
+    grid-column: 2;
+    grid-row: 3;
+    align-content: center;
+    gap: 0 5px;
+  }
+
+  .app.is-playing .player-hud .hud-status,
+  .app.is-playing .player-hud .hud-location {
+    min-height: 0;
+    padding: 0;
+    font-size: 8px;
+    line-height: 10px;
+  }
+
+  .app.is-playing .player-hud .hud-spell-tray {
+    grid-column: 1 / 3;
+    grid-row: 4;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .app.is-playing .player-hud .hud-spell-tray .spell-cast:has(button) {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+  }
+
+  .app.is-playing .player-hud .hud-spell-tray .spell-card {
+    grid-template-columns: 14px minmax(0, 1fr);
+    min-height: 0;
+    height: 30px;
+    padding: 2px;
+    column-gap: 2px;
+    row-gap: 0;
+  }
+
+  .app.is-playing .player-hud .hud-spell-tray .spell-sigil {
+    width: 14px;
+    height: 14px;
+  }
+
+  .app.is-playing .player-hud .hud-spell-tray .spell-cast,
+  .app.is-playing .player-hud .hud-spell-tray .spell-cast small,
+  .app.is-playing .player-hud .hud-spell-tray .spell-cast em {
+    font-size: 9px;
+    line-height: 12px;
+  }
+
+  .app.is-playing .player-hud .hud-spell-tray .spell-cast button {
+    margin: 0;
+    padding: 1px 2px;
+    font-size: 9px;
+  }
+
+  .app.is-playing .player-hud .hud-spell-state {
+    font-size: 8px;
+    line-height: 10px;
+  }
+
+  .app.is-playing .player-hud .hud-card-tray {
+    grid-column: 1 / 3;
+    grid-row: 5;
+    align-items: center;
+    min-height: 0;
+    gap: 4px;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+
+  .app.is-playing .player-hud .hud-equipment-cards {
+    gap: 4px;
+  }
+
+  .app.is-playing .player-hud .hud-record-card,
+  .app.is-playing .player-hud .hud-equipment-cards .equip-card {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 2px;
+    width: auto;
+    height: 16px;
+    aspect-ratio: auto;
+    margin: 0;
+  }
+
+  .app.is-playing .player-hud .hud-record-card .card-face,
+  .app.is-playing .player-hud .hud-equipment-cards .equip-card img {
+    width: 20px;
+    height: 16px;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center 24%;
+  }
+
+  .app.is-playing .player-hud .hud-record-card figcaption,
+  .app.is-playing .player-hud .hud-equipment-cards .equip-card figcaption {
+    display: block;
+    position: static;
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    line-height: 12px;
+    white-space: nowrap;
+  }
+
+  .app.is-playing .player-hud .hud-phase-controls {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    gap: 2px;
+  }
+
+  .app.is-playing .player-hud .hud-phase-button {
+    min-height: 26px;
+    padding: 3px;
+    font-size: 10px;
+  }
+
+  .app.is-playing .player-hud .hud-phase-controls:not(:empty):last-child {
+    grid-row: 1 / 6;
+    align-content: start;
+  }
+
+  .app.is-playing .player-hud:has(.hud-pending-choices) .hud-phase-controls,
+  .app.is-playing .player-hud:has(.hud-equipment-choices) .hud-phase-controls {
+    grid-row: 1;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices,
+  .app.is-playing .player-hud .hud-equipment-choices {
+    position: static;
+    grid-column: 3;
+    grid-row: 2 / 6;
+    align-content: start;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    width: 100%;
+    margin: 0;
+    padding: 2px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: 3px;
+    pointer-events: auto;
+  }
+
+  .app.is-playing .player-hud:has(.hud-phase-controls:empty) .hud-pending-choices,
+  .app.is-playing .player-hud:has(.hud-phase-controls:empty) .hud-equipment-choices {
+    grid-row-start: 1;
+  }
+
+  .app.is-playing .player-hud:has(.hud-pending-choices) .hud-equipment-choices {
+    grid-row-end: 4;
+  }
+
+  .app.is-playing .player-hud:has(.hud-equipment-choices) .hud-pending-choices {
+    grid-row: 4 / 6;
+  }
+
+  .app.is-playing .player-hud .hud-equipment-choices .equipment-choice {
+    width: 34px;
+    height: 30px;
+    padding: 1px;
+  }
+
+  .app.is-playing .player-hud .hud-equipment-choices .card-face {
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center 24%;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices p {
+    margin: 0 0 3px;
+    font-size: 9px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices .choice-rack {
+    gap: 2px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices .choice-token {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 26px;
+    flex: 1 1 100%;
+    padding: 2px;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices .choice-token-mark {
+    width: auto;
+    height: auto;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  .app.is-playing .table-console > .player-hand-fan.hand-arc {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px;
+    align-self: stretch;
+    align-items: stretch;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    transform: none;
+    perspective: none;
+    overflow: visible;
+  }
+
+  .app.is-playing .player-hand-fan > .hand-card {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 2px;
+    transform: none;
+    background: #171d26;
+    border: 1px solid #8f7954;
+    border-radius: 3px;
+    filter: none;
+  }
+
+  .app.is-playing .player-hand-fan > .hand-card > img {
+    width: 32px;
+    height: 28px;
+    object-fit: cover;
+    object-position: center 24%;
+  }
+
+  .app.is-playing .player-hand-fan > .hand-card > figcaption {
+    display: block;
+    font-size: 10px;
+    line-height: 12px;
+    overflow-wrap: anywhere;
+    color: #f1e5ce;
+  }
+
+  .app.is-playing .player-hand-fan > .hand-card:focus-visible,
+  .app.is-playing .player-hand-fan > .hand-card:hover {
+    transform: none;
+    outline-offset: 1px;
+  }
+
+  .app.is-playing .player-hand-fan > .hand-details {
+    width: 28px;
+    height: 100%;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 959px), (orientation: landscape) and (max-height: 639px) {
+  .app.is-playing .table-layout {
+    --hud-portrait-width: calc((var(--console-height) - 6px) * 560 / 806);
+    --hud-state-width: clamp(112px, 22vw, 200px);
+    --hud-width: calc(var(--hud-portrait-width) + var(--hud-state-width));
+    --hud-mini-card: 30px;
+  }
+
+  .app.is-playing .table-console > .player-hud {
+    position: absolute;
+    right: 0;
     bottom: 0;
+    display: grid;
+    grid-template-columns: var(--hud-portrait-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0;
+    width: var(--hud-width);
+    height: var(--console-height);
+    min-height: 0;
+  }
+
+  .app.is-playing .player-hud .hud-overview {
+    /* Keep the portrait beside both independently scrollable detail and
+       choice panes. Pending actions cannot grow upward over the fields. */
+    display: contents;
+  }
+
+  .app.is-playing .player-hud .hud-character {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: end;
+    width: 100%;
+  }
+
+  .app.is-playing .player-hud .hud-state-window {
+    grid-column: 2;
+    grid-row: 1;
+    align-content: start;
+    min-height: 0;
+    max-height: none;
+    gap: 3px;
+    padding: 5px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .app.is-playing .player-hud .hud-identity strong {
+    font-size: 12px;
+  }
+
+  .app.is-playing .player-hud .hud-vitals dd {
+    font-size: 17px;
+  }
+
+  .app.is-playing .player-hud .hud-phase-button {
+    min-height: 28px;
+    padding: 4px;
+    font-size: 10px;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices {
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    max-height: calc(var(--console-height) * 0.55);
+    padding: 4px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    border-radius: 0 0 4px 4px;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices p {
+    font-size: 9px;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices .choice-rack {
+    max-height: none;
+    overflow: visible;
+    gap: 3px;
+  }
+
+  .app.is-playing .player-hud .hud-pending-choices .choice-token {
+    min-width: 40px;
+    min-height: 28px;
+    flex-basis: 40px;
+    padding: 3px;
+  }
+
+  .app.is-playing .player-hud .hud-character .player-object-choices {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app.is-playing .table-console > .player-hand-fan.hand-arc {
+    position: absolute;
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    width: calc(var(--console-height) * 560 / 806);
+    height: var(--console-height);
+    min-height: 0;
+    transform: translateX(-50%);
+  }
+
+  .app.is-playing .player-hand-fan.hand-arc:empty {
+    display: none;
+  }
+
+  .app.is-playing .player-hand-fan > .hand-card {
+    bottom: 4px;
+    width: calc((var(--console-height) - 10px) * 560 / 806);
+    transform: translateX(-50%);
+  }
+
+  .app.is-playing .player-hand-fan > .hand-card:focus-visible {
+    transform: translateX(-50%);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .app.is-playing .player-hand-fan > .hand-card:hover {
+      transform: translateX(-50%);
+    }
   }
 }
 

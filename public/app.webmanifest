@@ -5,7 +5,8 @@
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
+  "orientation": "any",
   "background_color": "#15111f",
   "theme_color": "#15111f",
   "icons": [

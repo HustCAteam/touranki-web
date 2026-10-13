@@ -1,8 +1,9 @@
+import { useId, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { DieShape } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
 import { AnimatedNumber } from "./animated-number.tsx";
-import { CardFace, cardFallback, cardImage, tip } from "./assets.tsx";
+import { CardFace, ReviewedText, cardFallback, cardImage, tip } from "./assets.tsx";
 import { EquipmentCard } from "./cards.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { abilityStateClass, abilityStateText } from "./format.ts";
@@ -18,7 +19,7 @@ type DragStart = (event: PointerEvent, payload: DropPayload) => void;
 
 export function PlayerHUD({
   state, priv, me, equipmentPayloads, abilityActions, abilityPayloads, tableActions, pending,
-  onRespond, onAction, onDragStart, labelOf, children,
+  onRespond, onAction, onDragStart, onInspect, labelOf, children,
 }: {
   state: State;
   priv: Private | null;
@@ -31,6 +32,7 @@ export function PlayerHUD({
   onRespond: (value: unknown) => void;
   onAction: (action: ObjectAction) => void;
   onDragStart: DragStart;
+  onInspect: () => void;
   labelOf: (id: string) => string;
   children: ReactNode;
 }) {
@@ -58,7 +60,10 @@ export function PlayerHUD({
   return (
     <section className="player-hud" aria-label="自己的角色、符卡与装备">
       <div className="hud-overview">
-        <div className="hud-character">{children}</div>
+        <div className="hud-character">
+          {children}
+          <button type="button" className="hud-role-details portrait-detail-trigger" onClick={onInspect}>角色详情</button>
+        </div>
         <div className="hud-state-window">
           <header className="hud-identity">
             <span className="hud-owner">{mine.name} · 御身</span>
@@ -158,7 +163,6 @@ export function PlayerHUD({
         </div>
       </div>
 
-
       {pending && (choices.length > 0 || canPass) && (
         <div className="hud-pending-choices">
           <p>{pending.text}</p>
@@ -195,6 +199,11 @@ export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragS
 }) {
   const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && handCard && pending.options.some((option) => option.value === true);
   const reviewed = handCard ? cardCopy(handCard.id) : undefined;
+  const detailDialog = useRef<HTMLDialogElement>(null);
+  const detailTitle = useId();
+  useLayoutEffect(() => {
+    detailDialog.current?.close();
+  }, [handCard?.id, handCard?.text]);
   return (
     <div className="player-hand-fan hand-arc" data-hand-zone={me} aria-label="自己的手牌">
       {handCard && <figure
@@ -222,9 +231,30 @@ export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragS
           layout: "card",
         })}
       >
-        <img src={cardImage(handCard.id) ?? ""} alt={`${labelOf(handCard.id)}完整卡面`} onError={cardFallback} draggable={false} />
+        <img src={cardImage(handCard.id) ?? ""} alt={`${labelOf(handCard.id)}卡面`} onError={cardFallback} draggable={false} />
         <figcaption>{labelOf(handCard.id)}</figcaption>
       </figure>}
+      {handCard && <>
+        <button
+          type="button"
+          className="hand-details portrait-detail-trigger"
+          aria-haspopup="dialog"
+          onClick={() => detailDialog.current?.showModal()}
+        >手牌详情</button>
+        <dialog
+          ref={detailDialog}
+          className="hand-detail-dialog"
+          aria-labelledby={detailTitle}
+          onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        >
+          <header>
+            <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(handCard.id)}</h2>
+            <button type="button" autoFocus onClick={() => detailDialog.current?.close()}>关闭</button>
+          </header>
+          <CardFace id={handCard.id} alt={labelOf(handCard.id)} />
+          {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(handCard.id, handCard.text)}</p>}
+        </dialog>
+      </>}
     </div>
   );
 }

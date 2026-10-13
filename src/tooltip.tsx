@@ -23,6 +23,8 @@ interface TipState {
   reviewLines: readonly ReviewedLine[];
   x: number;
   y: number;
+  width: number;
+  maxHeight: number;
   side: TipSide;
 }
 
@@ -40,46 +42,46 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-function place(clientX: number, clientY: number, layout: TipLayout, hasImage: boolean): Pick<TipState, "x" | "y" | "side"> {
+function place(clientX: number, clientY: number, layout: TipLayout, hasImage: boolean): Pick<TipState, "x" | "y" | "side" | "width" | "maxHeight"> {
   const margin = 12;
   const gap = 18;
-  const estimatedWidth = Math.min(
+  const viewport = window.visualViewport;
+  const viewportWidth = viewport?.width ?? window.innerWidth;
+  const viewportHeight = viewport?.height ?? window.innerHeight;
+  const left = (viewport?.offsetLeft ?? 0) + margin;
+  const top = (viewport?.offsetTop ?? 0) + margin;
+  const right = left + viewportWidth - margin * 2;
+  const bottom = top + viewportHeight - margin * 2;
+  const width = Math.min(
     layout === "card" ? 520 : hasImage ? 430 : 360,
-    window.innerWidth - margin * 2,
+    Math.max(1, right - left),
   );
   const estimatedHeight = Math.min(
     layout === "card" ? 410 : hasImage ? 290 : 230,
-    window.innerHeight - margin * 2,
+    Math.max(1, bottom - top),
   );
+  const centered = {
+    x: (left + right) / 2, y: top, side: "center" as const,
+    width, maxHeight: Math.max(1, bottom - top),
+  };
+  if (viewportWidth < 760 || viewportHeight < 640) return centered;
 
-  if (window.innerWidth < 760) {
-    return { x: window.innerWidth / 2, y: margin, side: "center" };
+  const y = clamp(clientY - Math.min(28, estimatedHeight * 0.12), top, bottom - estimatedHeight);
+  if (right - clientX - gap >= width) {
+    return { x: clientX + gap, y, side: "right", width, maxHeight: bottom - y };
   }
-
-  const y = clamp(
-    clientY - Math.min(28, estimatedHeight * 0.12),
-    margin,
-    window.innerHeight - estimatedHeight - margin,
-  );
-  if (window.innerWidth - clientX - gap >= estimatedWidth) {
-    return { x: clientX + gap, y, side: "right" };
-  }
-  if (clientX - gap >= estimatedWidth) {
-    return { x: clientX - gap, y, side: "left" };
+  if (clientX - gap - left >= width) {
+    return { x: clientX - gap, y, side: "left", width, maxHeight: bottom - y };
   }
 
-  const centerX = clamp(
-    clientX,
-    estimatedWidth / 2 + margin,
-    window.innerWidth - estimatedWidth / 2 - margin,
-  );
-  if (clientY - gap >= estimatedHeight) {
-    return { x: centerX, y: clientY - gap, side: "top" };
+  const centerX = clamp(clientX, left + width / 2, right - width / 2);
+  if (clientY - gap - top >= estimatedHeight) {
+    return { x: centerX, y: clientY - gap, side: "top", width, maxHeight: clientY - gap - top };
   }
-  if (window.innerHeight - clientY - gap >= estimatedHeight) {
-    return { x: centerX, y: clientY + gap, side: "bottom" };
+  if (bottom - clientY - gap >= estimatedHeight) {
+    return { x: centerX, y: clientY + gap, side: "bottom", width, maxHeight: bottom - clientY - gap };
   }
-  return { x: window.innerWidth / 2, y: margin, side: "center" };
+  return centered;
 }
 
 function parsedLines(value: string | undefined): readonly ReviewedLine[] {
@@ -169,7 +171,18 @@ export function TooltipLayer() {
       dismissedHost = activeHost ?? pointerHost ?? focusedHost;
       hide();
     };
+    const down = (event: PointerEvent): void => {
+      if (event.pointerType !== "touch") {
+        dismiss();
+        return;
+      }
+      pointerHost = null;
+      focusedHost = null;
+      dismissedHost = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tip-title]") : null;
+      hide();
+    };
     const over = (event: PointerEvent): void => {
+      if (event.pointerType === "touch") return;
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
       pointerHost = target.closest<HTMLElement>("[data-tip-title]");
@@ -183,7 +196,7 @@ export function TooltipLayer() {
       }
     };
     const move = (event: PointerEvent): void => {
-      if (!activeHost || !state) return;
+      if (event.pointerType === "touch" || !activeHost || !state) return;
       const target = event.target;
       if (!(target instanceof Node) || !activeHost.contains(target)) return;
       pendingPoint = { x: event.clientX, y: event.clientY };
@@ -229,33 +242,41 @@ export function TooltipLayer() {
     document.addEventListener("pointerover", over, true);
     document.addEventListener("pointermove", move, true);
     document.addEventListener("pointerout", out, true);
-    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("pointerdown", down, true);
     document.addEventListener("focusin", focusIn, true);
     document.addEventListener("focusout", focusOut, true);
     document.addEventListener("keydown", keyDown, true);
     window.addEventListener("scroll", reposition, true);
     window.addEventListener("resize", reposition);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", reposition);
+    viewport?.addEventListener("scroll", reposition);
     return () => {
       document.removeEventListener("pointerover", over, true);
       document.removeEventListener("pointermove", move, true);
       document.removeEventListener("pointerout", out, true);
-      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("focusin", focusIn, true);
       document.removeEventListener("focusout", focusOut, true);
       document.removeEventListener("keydown", keyDown, true);
       window.removeEventListener("scroll", reposition, true);
       window.removeEventListener("resize", reposition);
+      viewport?.removeEventListener("resize", reposition);
+      viewport?.removeEventListener("scroll", reposition);
       hide();
     };
   }, []);
 
   if (!current) return null;
-  const accentStyle = { "--tip-accent": current.color } as CSSProperties;
+  const accentStyle = {
+    "--tip-accent": current.color,
+    "--tip-max-height": `${current.maxHeight}px`,
+  } as CSSProperties;
   const showCardBack = current.layout === "card" && !current.image;
   return (
     <div
       className={`tip-stack is-${current.side} layout-${current.layout}`}
-      style={{ ...accentStyle, left: current.x, top: current.y }}
+      style={{ ...accentStyle, left: current.x, top: current.y, width: current.width }}
       role="tooltip"
     >
       <section

@@ -1,4 +1,4 @@
-const CACHE_NAME = "touranki-shell-v5";
+const CACHE_NAME = "touranki-shell-v6";
 const APP_SHELL = [
   "/",
   "/app.webmanifest",
