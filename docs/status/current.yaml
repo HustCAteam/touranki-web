@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-10-12"
+updated_at: "2026-10-16"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
@@ -8,8 +8,12 @@ current_focus:
   status: done
   summary: "手机竖屏不再强制横转：对手四列两行、场所两列三行，牌堆／手牌／本人操作区均收在一个视口内；完整卡面仅显式查看。横屏保留桌面牌桌，提供普通全屏与主动横屏全屏，PWA为fullscreen／any。按视口和浏览器能力适配，不按UA分流；保留安全区、动态视口、表单字号和触控说明处理。Core／Server规则与审核产物不变。"
   next_action: "真实iOS／Android设备复查软键盘、浏览器工具栏、安全区和PWA安装；浏览器模拟不承诺系统级全屏、方向锁定或不同系统字体逐像素相同。"
-# 累积记录：WEB-012 的 pnpm check、reactive_ability_controls、responsive_browser_smoke、portrait_play 与 fullscreen_pwa 为本次结果；其他条目为历史验收。本次未部署，未重跑完整端到端套件。
+# 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。本次运行 pnpm check 和公网真实浏览器冒烟，未重跑完整端到端套件或手机真机验收。
 verified:
+  - check: production_frontend_sync
+    command: "pnpm install --frozen-lockfile --prod=false && pnpm check；证书指纹核验的 Portainer API 同步 Git bundle 与静态文件；公网 Chromium 实测"
+    result: pass
+    note: "2026-10-16：Web 35665be 已推送 GitHub 并快进服务器源码，静态产物通过 rsync 单独发布，Server／Core 未变更。文案校验、TypeScript、2项PWA行为测试与生产构建通过；公网HTML、JS、CSS、manifest和sw.js与本次产物SHA-256一致。私有八人房完成7个Bot准备开局、本人跳过场所行动及结束回合，随后已离席；角色详情可打开和按钮关闭。320×568、390×844、844×390、1440×900无页面横纵溢出，玩家区、六个场所与本人HUD均在视口内，竖屏场所三行、横屏一行。Chromium原生全屏进入／退出成功，390×844保持竖屏。manifest为fullscreen／any，活动Worker缓存为touranki-shell-v6，API缓存项为0；浏览器无页面错误，healthz和版本接口返回200。网关、后端及面板容器ID与启动时间保持不变，不清空原有会话或对局。SSH握手超时，本次未改SSH、端口或Compose配置。"
   - check: production_compose_smoke
     command: "cateam/scripts/deploy.sh；真实浏览器 HTTPS 与独立 WSS smoke"
     result: pass
