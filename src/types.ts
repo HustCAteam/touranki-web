@@ -149,6 +149,7 @@ export interface AbilityState {
 
 export interface Private {
   role_card?: RoleCard;
+  hand?: CardBrief[];
   klein_memory?: KleinMemoryEntry[];
   abilities?: AbilityState[];
 }

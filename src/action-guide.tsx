@@ -3,25 +3,30 @@ import { createPortal } from "react-dom";
 import { useDrag } from "./drag.tsx";
 import "./action-guide.css";
 
-type GuideKind = "decks" | "places" | "players";
+type GuideKind = "decks" | "places" | "players" | "phase";
 type Hole = { x: number; y: number; width: number; height: number; rx: number; clipPath: string };
 
 function playerSurfaces(panel: string, piece: string): string {
   return `${panel} .player-seal, ${panel} .player-card-name, ${panel} .player-vitals > span, ${panel} .seal-turn, ${piece}, ${piece} .piece-damage`;
 }
-const PLAYER_SURFACES = playerSurfaces(".player-panel.is-targetable", ".player-piece.is-targetable");
+const PHASE_SURFACES = "[data-phase-control], .table-status > span, .table-status > small";
 
 /** Preserve the real objects' appearance, including their own shapes; draw no focus decoration. */
-export function ActionGuide({ kind, enabled, targetsKey }: {
-  kind: GuideKind | null; enabled: boolean; targetsKey: string;
+export function ActionGuide({ kind, enabled, targetsKey, forceDim = false }: {
+  kind: GuideKind | null; enabled: boolean; targetsKey: string; forceDim?: boolean;
 }) {
   const drag = useDrag();
   const mask = `guide-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [holes, setHoles] = useState<Hole[]>([]);
   let activeKind = kind;
+  const targetIds = targetsKey.split(",").filter(Boolean);
   let selector = kind === "decks" ? ".deck.is-draggable .card-back-art"
     : kind === "places" ? ".place-card.is-pickable"
-      : kind === "players" ? PLAYER_SURFACES : "";
+      : kind === "players" ? targetIds.map((target) => {
+          const id = CSS.escape(target);
+          return playerSurfaces(`.player-panel[data-player-id="${id}"]`, `.player-piece[data-player-id="${id}"]`);
+        }).join(", ")
+        : kind === "phase" ? PHASE_SURFACES : "";
   if (drag) {
     const targets = [...drag.payload.actions.keys()];
     if (targets.length && targets.every((target) => target.startsWith("player:"))) {
@@ -36,7 +41,12 @@ export function ActionGuide({ kind, enabled, targetsKey }: {
     }
   }
   // Phase instructions and passing remain readable alongside the legal objects.
-  if (selector) selector += ", [data-phase-control], .table-status > span, .table-status > small";
+  // With no legal object target, only the phase controls receive mask holes.
+  if (selector) selector += `, ${PHASE_SURFACES}`;
+  else if (enabled) {
+    activeKind = "phase";
+    selector = PHASE_SURFACES;
+  }
 
   useLayoutEffect(() => {
     if (!enabled || !selector) return;
@@ -95,7 +105,7 @@ export function ActionGuide({ kind, enabled, targetsKey }: {
     };
   }, [enabled, selector, targetsKey]);
 
-  const active = enabled && Boolean(activeKind && selector && holes.length);
+  const active = enabled && (Boolean(activeKind && selector && holes.length) || forceDim);
   // Keep the mask mounted so dimming can fade both in and out without a flash.
   return createPortal(
     <div className={`action-guide${active ? " is-active" : ""}`} data-guide-kind={active ? activeKind : undefined} aria-hidden="true">

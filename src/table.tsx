@@ -1,4 +1,5 @@
 // 牌桌主体：实体场地、主题色棋子、完整卡面抽屉与事件驱动动画。
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { DieShape } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
@@ -7,13 +8,15 @@ import "./dice.css";
 
 import { CardBack, CardFace, tip } from "./assets.tsx";
 import { PlaceCard, PlayerSeal, kanjiNumber } from "./cards.tsx";
-import { cardName } from "./glossary.ts";
+import { PLACE_EFFECT, cardEffect, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
-import { cardAccent, playerTheme, playerThemeStyle } from "./themes.ts";
+import { cardAccent, placeAccent, playerTheme, playerThemeStyle } from "./themes.ts";
 import type {
   DeckState,
+  CardBrief,
   GameEvent,
+  PlaceState,
   PlayerState,
   RoleCard,
   Room,
@@ -99,6 +102,312 @@ export function Board({
         </section>
       ))}
     </div>
+  );
+}
+
+const EMPTY_PLAYER_INDEX = new Map<string, number>();
+const EMPTY_PLAYER_ACTIONS = new Map<string, ObjectAction[]>();
+const ignoreObjectAction = (): void => {};
+
+type PhaseNoticeAction = {
+  label: string;
+  onActivate: () => void;
+};
+
+type TableNoticePosition = {
+  boardBottom: number;
+  boardCenter: number;
+  cardCenter: number;
+  roomBelow: number;
+};
+
+function useTableNoticePosition(identity: string): TableNoticePosition | null {
+  const [position, setPosition] = useState<TableNoticePosition | null>(null);
+  useLayoutEffect(() => {
+    const board = document.querySelector<HTMLElement>(".table-arena > .board");
+    const layout = document.querySelector<HTMLElement>(".table-layout");
+    if (!board || !layout) return;
+    let frame = 0;
+    const measure = (): void => {
+      const cards = [...board.querySelectorAll<HTMLElement>(".board-place > .place-card")]
+        .map((card) => card.getBoundingClientRect())
+        .filter((rect) => rect.width > 0 && rect.height > 0);
+      if (!cards.length) return;
+      const left = Math.min(...cards.map((rect) => rect.left));
+      const right = Math.max(...cards.map((rect) => rect.right));
+      const bottom = Math.max(...cards.map((rect) => rect.bottom));
+      const areas = [...board.querySelectorAll<HTMLElement>(":scope > .area")]
+        .map((area) => area.getBoundingClientRect());
+      const lowerAreas = [areas[0], areas[2]].filter((rect): rect is DOMRect => Boolean(rect));
+      const staggered = Boolean(areas[1] && lowerAreas.length === 2 &&
+        lowerAreas.every((rect) => rect.top > areas[1]!.top + 20));
+      const noticeTop = staggered
+        ? Math.min(...lowerAreas.map((rect) => rect.top)) + 12
+        : bottom + 12;
+      const lowerLeft = areas[0];
+      const layoutBox = layout.getBoundingClientRect();
+      setPosition({
+        boardBottom: noticeTop,
+        boardCenter: staggered
+          ? layoutBox.left + layoutBox.width / 2 + Math.min(72, layoutBox.width * 0.04)
+          : (left + right) / 2,
+        cardCenter: lowerLeft ? lowerLeft.left + lowerLeft.width / 2 : left + 110,
+        roomBelow: Math.max(120, window.innerHeight - noticeTop - 24),
+      });
+    };
+    const schedule = (): void => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(measure);
+    };
+    measure();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(board);
+    observer.observe(layout);
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [identity]);
+  return position;
+}
+
+function tableNoticeStyle(accent: string, position: TableNoticePosition | null): CSSProperties {
+  return {
+    "--arrival-accent": accent,
+    ...(position ? {
+      "--arrival-main-bottom": `${position.boardBottom}px`,
+      "--arrival-main-center": `${position.boardCenter}px`,
+      "--arrival-card-center": `${position.cardCenter}px`,
+      "--arrival-room-below": `${position.roomBelow}px`,
+    } : {}),
+  } as CSSProperties;
+}
+
+function PhaseNoticeButton({ action }: { action: PhaseNoticeAction }) {
+  return (
+    <button
+      type="button"
+      className="place-arrival-skip"
+      data-phase-control
+      onClick={action.onActivate}
+    >
+      {action.label}
+    </button>
+  );
+}
+
+export function PhasePassControl({ action }: { action: PhaseNoticeAction }) {
+  const position = useTableNoticePosition(`phase-pass:${action.label}`);
+  return (
+    <section
+      className="place-arrival phase-pass-control"
+      style={tableNoticeStyle("#c8a75f", position)}
+      aria-label="阶段操作"
+    >
+      <div className="place-arrival-effect">
+        <PhaseNoticeButton action={action} />
+      </div>
+    </section>
+  );
+}
+
+export function PlaceArrivalNotice({
+  place,
+  requiresAction,
+  onDismiss,
+  phaseAction,
+}: {
+  place: PlaceState;
+  requiresAction: boolean;
+  onDismiss: () => void;
+  phaseAction?: PhaseNoticeAction | undefined;
+}) {
+  const dismissible = !requiresAction;
+  const position = useTableNoticePosition(`${place.place}:${place.slot}`);
+
+  useEffect(() => {
+    if (!dismissible) return;
+    const timer = window.setTimeout(onDismiss, 4200);
+    return () => window.clearTimeout(timer);
+  }, [dismissible, onDismiss]);
+  const dismissOnKey = (event: React.KeyboardEvent): void => {
+    if (!dismissible || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    onDismiss();
+  };
+  const effect = PLACE_EFFECT[place.place] ?? "当前场所没有额外效果";
+  return (
+    <section
+      className={`place-arrival${requiresAction ? " is-action-required" : " is-passive"}`}
+      data-place={place.place}
+      data-requires-action={requiresAction}
+      style={tableNoticeStyle(placeAccent(place.place), position)}
+      aria-live="polite"
+    >
+      <div className="place-arrival-effect">
+        <div
+          className="place-arrival-effect-panel"
+          role={dismissible ? "button" : "status"}
+          tabIndex={dismissible ? 0 : undefined}
+          onClick={dismissible ? onDismiss : undefined}
+          onKeyDown={dismissOnKey}
+        >
+          <small>移动完成 · 第 {kanjiNumber(place.slot + 1)} 场</small>
+          <h2>{place.name}</h2>
+          <p className="place-arrival-effect-copy">
+            <b>场所效果</b>
+            <span>{effect}</span>
+          </p>
+          <strong className="place-arrival-guidance">
+            {requiresAction ? "请按牌桌高亮选择目标、牌堆或行动" : "当前无需额外选择，可以继续场所阶段"}
+          </strong>
+          <small className="place-arrival-lifecycle">
+            {requiresAction ? "完成本次场所操作后自动收起" : "单击卡牌或说明收起 · 约 4 秒后自动收起"}
+          </small>
+        </div>
+        {phaseAction && <PhaseNoticeButton action={phaseAction} />}
+      </div>
+
+      <div
+        className="place-arrival-card"
+        role={dismissible ? "button" : undefined}
+        tabIndex={dismissible ? 0 : undefined}
+        aria-label={dismissible ? `收起${place.name}场所提示` : `${place.name}场所卡`}
+        onClick={dismissible ? onDismiss : undefined}
+        onKeyDown={dismissOnKey}
+      >
+        <PlaceCard
+          place={place}
+          occupants={[]}
+          playerIndex={EMPTY_PLAYER_INDEX}
+          current
+          actions={[]}
+          onAction={ignoreObjectAction}
+          playerActions={EMPTY_PLAYER_ACTIONS}
+          onPlayerAction={ignoreObjectAction}
+        />
+      </div>
+    </section>
+  );
+}
+
+const DECK_NOTICE_LABEL: Record<string, string> = {
+  hakurei: "博丽神社卡",
+  moriya: "守矢神社卡",
+  kleinji: "命莲寺卡",
+};
+
+export function DrawnCardNotice({
+  card,
+  deck,
+  owner,
+  ready,
+  onDismiss,
+}: {
+  card: CardBrief;
+  deck: string;
+  owner: string;
+  ready: boolean;
+  onDismiss: () => void;
+}) {
+  const position = useTableNoticePosition(`card:${card.id}`);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(onDismiss, 4200);
+    return () => window.clearTimeout(timer);
+  }, [card.id, ready, onDismiss]);
+  const dismissOnKey = (event: React.KeyboardEvent): void => {
+    if (!ready) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    onDismiss();
+  };
+  const name = cardName(card.id);
+  return (
+    <section
+      className={`place-arrival drawn-card-notice is-passive${ready ? " is-ready" : " is-arriving"}`}
+      data-card-notice={card.id}
+      data-ready={ready}
+      style={tableNoticeStyle(cardAccent(card.id), position)}
+      aria-live="polite"
+    >
+      <div className="place-arrival-effect">
+        <div
+          className="place-arrival-effect-panel"
+          role="button"
+          tabIndex={ready ? 0 : -1}
+          onClick={ready ? onDismiss : undefined}
+          onKeyDown={dismissOnKey}
+        >
+          <small>抽牌完成 · {DECK_NOTICE_LABEL[deck] ?? "功能牌"}</small>
+          <h2>{name}</h2>
+          <p className="place-arrival-effect-copy">
+            <b>卡牌效果</b>
+            <span>{cardEffect(card.id, card.text)}</span>
+          </p>
+          <strong className="place-arrival-guidance">请确认本次抽牌结果与后续操作</strong>
+          <small className="place-arrival-lifecycle">单击卡牌或说明收起 · 约 4 秒后自动收起</small>
+        </div>
+      </div>
+
+      <div
+        className="place-arrival-card drawn-card-preview"
+        data-display-card={card.id}
+        data-card-owner={owner}
+        role="button"
+        tabIndex={ready ? 0 : -1}
+        aria-label={`收起${name}抽牌提示`}
+        onClick={ready ? onDismiss : undefined}
+        onKeyDown={dismissOnKey}
+      >
+        <CardFace id={card.id} alt={`${name}卡面`} />
+      </div>
+    </section>
+  );
+}
+
+export function AttackPhaseNotice({
+  onDismiss,
+  phaseAction,
+}: {
+  onDismiss: () => void;
+  phaseAction?: PhaseNoticeAction | undefined;
+}) {
+  const position = useTableNoticePosition("attack-phase");
+  const dismissOnKey = (event: React.KeyboardEvent): void => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    onDismiss();
+  };
+  return (
+    <section
+      className="place-arrival attack-phase-notice is-passive"
+      data-phase-notice="attack"
+      style={tableNoticeStyle("#c86b70", position)}
+      aria-live="polite"
+    >
+      <div className="place-arrival-effect">
+        <div
+          className="place-arrival-effect-panel"
+          role="button"
+          tabIndex={0}
+          onClick={onDismiss}
+          onKeyDown={dismissOnKey}
+        >
+          <small>场所行动结束</small>
+          <h2>攻击阶段</h2>
+          <p className="place-arrival-effect-copy">
+            <b>攻击方法</b>
+            <span>点击同一区域内高亮的其他玩家发动攻击；通常伤害为两颗骰子点数之差的绝对值。</span>
+          </p>
+          <strong className="place-arrival-guidance">不攻击时，点击“不攻击 · 结束回合”</strong>
+          <small className="place-arrival-lifecycle">单击此说明收起</small>
+        </div>
+        {phaseAction && <PhaseNoticeButton action={phaseAction} />}
+      </div>
+    </section>
   );
 }
 

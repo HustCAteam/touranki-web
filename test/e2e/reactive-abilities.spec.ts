@@ -9,18 +9,19 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
   await page.goto("/");
   await page.evaluate(async ({ ability, options }) => {
     const load = (path: string) => import(/* @vite-ignore */ path);
-    const [{ default: React }, { default: { createRoot } }, { PlayerHUD, HandFan }, { buildDragSources, promptLegalAction }] = await Promise.all([
+    const [{ default: React }, { default: { createRoot } }, { PlayerHUD, HandFan }, { buildDragSources, promptLegalAction }, { TooltipLayer }] = await Promise.all([
       load("/node_modules/.vite/deps/react.js"),
       load("/node_modules/.vite/deps/react-dom_client.js"),
       load("/src/player-hud.tsx"),
       load("/src/actions.tsx"),
+      load("/src/tooltip.tsx"),
       load("/src/styles.css"),
     ]);
     const state = {
       phase: "running", mode: "normal", round: 2,
       turn: { player: "other", step: "attack", extra_turns: 0 },
       board: { places: [], ranges: [] }, decks: {}, result: null,
-      players: [{ id: "me", seat: 0, name: "反应玩家", alive: true, slot: 0, damage: 9, revealed: false, role: null, hp: 9, equipment: [], is_judge: false }],
+      players: [{ id: "me", seat: 0, name: "反应玩家", alive: true, slot: 0, damage: 9, revealed: false, role: null, hp: 9, equipment: ["hakurei_sake"], is_judge: false }],
     };
     const card = options.card ? { id: "hakurei_eientei_heal", text: "已公开卡牌效果" } : undefined;
     const pending = {
@@ -48,9 +49,12 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
         onAction: (action: { action: unknown }) => selected.push(action.action), onDragStart: () => {}, labelOf: (id: string) => id,
       }),
       React.createElement(HandFan, {
-        me: "me", handCard: card ?? null, handPayload: null, pending,
-        onRespond: respond, onDragStart: () => {}, labelOf: (id: string) => id,
+        me: "me", handCards: card ? [card] : [], pendingCard: card ?? null,
+        handPayload: null, playActions: sources.hand, pending,
+        onRespond: respond, onAction: (action: { action: unknown }) => selected.push(action.action),
+        onDragStart: () => {}, labelOf: (id: string) => id,
       }),
+      React.createElement(TooltipLayer),
     ));
   }, { ability, options });
 }
@@ -77,7 +81,8 @@ test("non-Cirno card-backed reaction has one affirmative route and supports keyb
   const spell = page.getByRole("button", { name: /接受效果/ });
   await expect(spell).toBeVisible();
   await expect(page.locator(".hand-card")).not.toHaveAttribute("role", "button");
-  await expect(page.getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "不使用", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "展开自己的手牌" })).toBeVisible();
   await spell.focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Space");
@@ -94,4 +99,22 @@ test("ability context without a rendered spell keeps the affirmative prompt choi
   await expect(page.locator(".hand-card")).not.toHaveAttribute("role", "button");
   await accept.click();
   expect((await selections(page)).map((action) => action.value)).toEqual([true]);
+});
+
+test("owned spell and equipment explanations remain inspectable outside the player's turn", async ({ page }) => {
+  await mountReaction(page, "cirno_freeze_atmosphere");
+  await page.locator(".spell-card").hover();
+  await expect(page.locator(".tip-stack")).toContainText("冻符「急冻大气」");
+  await page.mouse.move(4, 4);
+  await expect(page.locator(".tip-stack")).toHaveCount(0);
+  const equipment = page.locator('[data-equipment-card="hakurei_sake"]');
+  const equipmentBox = await equipment.boundingBox();
+  expect(equipmentBox).not.toBeNull();
+  await equipment.dispatchEvent("pointerover", {
+    pointerType: "mouse",
+    clientX: equipmentBox!.x + equipmentBox!.width / 2,
+    clientY: equipmentBox!.y + equipmentBox!.height / 2,
+  });
+  await expect(page.locator(".tip-stack")).toBeVisible();
+  await expect(page.locator(".tip-stack")).toContainText("酒");
 });

@@ -1,15 +1,91 @@
 schema_version: 1
-updated_at: "2026-10-16"
+updated_at: "2026-11-06"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
 current_focus:
-  task_id: "WEB-012"
+  task_id: "WEB-031"
   status: done
-  summary: "手机竖屏不再强制横转：对手四列两行、场所两列三行，牌堆／手牌／本人操作区均收在一个视口内；完整卡面仅显式查看。横屏保留桌面牌桌，提供普通全屏与主动横屏全屏，PWA为fullscreen／any。按视口和浏览器能力适配，不按UA分流；保留安全区、动态视口、表单字号和触控说明处理。Core／Server规则与审核产物不变。"
-  next_action: "真实iOS／Android设备复查软键盘、浏览器工具栏、安全区和PWA安装；浏览器模拟不承诺系统级全屏、方向锁定或不同系统字体逐像素相同。"
-# 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。本次运行 pnpm check 和公网真实浏览器冒烟，未重跑完整端到端套件或手机真机验收。
+  summary: "命莲寺白牌改为可跨回合保留的私有手牌：抽到后不再强制立刻交付，玩家在本人普通行动窗口主动打出后才进入装备或选择收卡者流程；底部手牌抽屉支持多张扇形排列。"
+  next_action: "在本地继续试玩多张同名白牌、装备型白牌与跨回合保留场景，并处理后续确认的交互问题。"
+# 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。本次本地运行 pnpm check 与 20 项 Edge Playwright 端到端回归，未做手机真机验收或部署。
 verified:
+  - check: persistent_kleinji_hand_and_explicit_play_local
+    command: "touranki-core: go test ./...；touranki-server: go test ./...；touranki-web: PYTHONUTF8=1 pnpm check；隔离端口当前源码链路 CHROME_PATH=Edge pnpm test:e2e"
+    result: pass
+    note: "2026-11-06：Core Player 新增私有 Hand 真值，命莲寺与人类村落抽到的白牌在展示后进入手牌并立即结束场所行动，不创建强制交付 pending；新增 play_card 协议动作与合法动作枚举，仅本人普通回合且无其他询问时可主动打出。一次性白牌打出后再选收卡者，法力经典打出后再决定装备或交付；目标确认前卡仍留在手里，死亡时未打出的白牌私下进入弃牌堆。Private 投影只向本人给出完整手牌。前端 HandFan 接入持久 hand[]，支持多张扇形排列、数量显示和逐牌主动打出；抽牌展示阶段暂隐新手牌，完成展示→手牌飞行后才出现。真实 seed466 回归明确断言展示后没有立即交付提示，单击手牌后才出现目标拖拽。Core、Server、pnpm check 与隔离当前源码服务上的全部20项 Edge Playwright回归通过。仅本地修改，未部署。"
+  - check: independent_collapsible_hand_drawer_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：HandFan 从 table-console/HUD 控制区移到 table-stage 直属层，桌面固定于屏幕底部中央并位于操作引导暗幕之上。存在手牌时显示‘手牌 1’触发条，收起状态仅露约20–70px牌沿；hover、focus-within或移动端点击聚焦后容器向上展开，完整卡面进入视口，移出自动收回。卡牌原有说明、键盘焦点、点击确认、拖拽交付和详情对话框保留；无手牌时不渲染空区域。390×844 下抽屉锚在 HUD 上方且不越出视口。真实 seed466 流程验证 DOM 与 HUD 分离、收起→展开→收回、响应式位置以及拖牌给其他玩家；反应牌专项确认展开按钮不会成为重复游戏响应入口。pnpm check 与全部20项 Edge Playwright回归通过。仅本地修改，未部署。"
+  - check: staged_draw_reveal_delivery_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：删除从全部实时帧中反查‘最新本人抽牌’的独立提示状态，展示卡直接取当前演出场景的抽牌事件及其 card.id，避免提示错用历史卡牌。本人可见抽牌拆成 draw-display 与 display-hand 两段：第一段牌堆到展示位且手牌尚未渲染，动画完成后提示开始接受单击并启动4.2秒计时；提示结束后同一 ID 从展示位飞入手牌，后续转交、装备或弃牌仍按原事件顺序继续。真实 seed466 命莲寺流程逐像素核对牌堆→展示→手牌三处端点及相同卡牌ID；真实 seed119 地底蔷薇验证展示期间废牌为0、确认后进手牌、掷骰结算后再进废牌。pnpm check 与全部20项 Edge Playwright回归通过。仅本地修改，未部署。"
+  - check: arrival_place_hover_detail_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：PlaceArrivalNotice 原本复用正常 PlaceCard 及其完整 tooltip 数据，但 is-action-required 同时对说明面板和预览卡设置 pointer-events:none，导致必须操作阶段无法 hover。本次仅保留说明面板的穿透，让预览 PlaceCard 始终可命中；仍不为预览卡绑定场所动作。组件真实 hover 回归验证永远亭预览弹出标题、骰子合计9、场所行动与相邻规则，移出后详情消失，提示生命周期保持不变。pnpm check 与全部20项 Edge Playwright回归通过。仅本地修改，未部署。"
+  - check: restored_dice_and_larger_notice_card_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：删除 WEB-026 为骰盘增加的三列横向布局、680px 宽度和 112px 高度覆盖，恢复原连续骰盘的居中竖向外观；真实回归断言骰盘宽度小于440px、高度至少160px且水平居中。中央卡牌预览由 112–146px 提高到145–180px，说明框左侧留白同步增至205–250px并下移到视口53%，在不缩回卡牌的前提下保持与所有场地棋子零相交；预览实测宽度大于150px。pnpm check 与全部20项 Edge Playwright回归通过。仅本地修改，未部署。"
+  - check: centered_elongated_notices_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：保留 WEB-025 的场地牌实际放大结果，删除宽屏左侧提示栏定位。投骰/骰子判定改为最大 680px 的中央横向三列框；场所、功能牌、攻击与阶段提示改为最大 780px 的中央长框，卡牌预览嵌入左侧、说明位于右侧。存在新投骰动作时不再继续显示上一条场所提示，避免两种中央框叠加。真实三人回合断言骰子框宽度大于 600px且高度小于150px、说明框宽度大于700px、两者水平中心误差小于3px，并与所有场地棋子零相交；视觉截图核对通过且临时文件已清理。pnpm check 与全部 20 项 Edge Playwright 回归通过。仅本地修改，未部署。"
+  - check: effective_place_scale_and_left_notice_rail_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：确认上一版 area 宽度仍被 field-band 的较小分支限制，实际增幅不明显。本次让宽屏 board 使用 lower-inset 保留区并按 (field-band + lower-inset)×0.70 计算场地组宽度，三组上限提高到牌桌 46%；1440×1100 真实对局断言六张场地牌最小宽度大于 180px，截图确认牌面显著放大且三组零相交。投骰/骰子判定固定于左上，场所/攻击说明与阶段按钮位于左中，场地或功能牌预览位于左下；新增提示之间、提示与六张场地牌之间零相交断言。pnpm check 与全部 20 项 Edge Playwright 回归通过，临时验收截图已清理。仅本地修改，未部署。"
+  - check: enlarged_compact_place_groups_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：960×640 以上宽屏将三组场地牌宽度上限由牌桌 34%／场地带 0.64 倍提高到 38%／0.70 倍；蓝色上层略向左，绿色下层向红色组收紧，整个三角牌桌进一步左移。新增三组 area 两两不相交断言，并保留牌堆与场地零相交、提示卡锚点及 390×844 回退检查。视觉截图确认两张一组的场地牌明显增大、红绿组仅保留窄间隔；临时截图已清理。pnpm check 与全部 20 项 Edge Playwright 回归通过。仅本地修改，未部署。"
+  - check: triangular_table_and_notice_card_layout_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：960×640 以上宽屏将三组场地牌重排为蓝色组居上、红色组居左下、绿色组居右下的三角结构；三副实体牌堆按博丽红、守矢绿、命莲寺蓝在右侧纵向排列，并保持 560:806 卡面比例及弃牌堆。场地落点牌与抽到的功能牌共用左下区域中心锚点，说明框向右分离且几何断言禁止相交；紧凑横屏与手机竖屏保留原布局。真实三人回合覆盖三角顺序、纵向牌堆、零场地遮挡、提示锚点、390×844 回退；命莲寺抽牌拖拽与全部 20 项 Edge Playwright 回归通过，pnpm check 通过。仅本地修改，未部署。"
+  - check: card_confirmation_phase_action_separation_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：DrawnCardNotice 不再接受或渲染 PhaseNoticeAction；即使功能牌确认的 4.2 秒展示期跨入攻击阶段，也不会把新的“不攻击·结束回合”附加到牌面信息框。确认结束后，攻击阶段仍通过 AttackPhaseNotice 或中央 PhasePassControl 提供原服务端 pass 动作。组件与真实命莲寺抽牌流程断言牌面确认内 place-arrival-skip 为零；pnpm check 与全部 20 项 Edge Playwright 回归通过。仅本地修改，未部署。"
+  - check: attack_target_highlight_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：玩家攻击高亮不再使用通用 .is-targetable 外观类，而是按 buildDragSources 中服务端合法行动的玩家 ID 生成精确选择器。没有合法攻击玩家时，高亮层切换为 phase 模式，只为中央“不攻击·结束回合”及阶段状态开孔；观察者在没有本人合法动作时不启用引导层。新增夹具保留三个可查看详情的 is-targetable 棋子但传入空目标 ID，断言遮罩仅有阶段按钮孔洞；真实三人回合、pnpm check 与全部 20 项 Edge Playwright 回归通过。仅本地修改，未部署。"
+  - check: dice_hover_hit_layer_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：连续骰子窗口的等待、投掷中与结果三种状态均保持 dice-tray pointer-events=auto；只有等待状态绑定投骰动作，disabled 的投掷中／结果框仅用于拦截自身范围内的 hover，防止命中下层场景卡。真实三人回合在点击投骰后检查结果框中心的 elementFromPoint 命中 dice-tray 且 tip-panel 为零；pnpm check 与全部 19 项 Edge Playwright 回归通过。仅本地修改，未部署。"
+  - check: unified_phase_pass_and_dimmer_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：地点、功能牌与攻击三类中央提示统一强制激活暗色引导层；新增无攻击目标且无任何高亮孔洞时的完整暗幕回归。buildDragSources 产生的所有 pass 阶段动作不再渲染于右下 HUD：提示显示时作为同宽按钮紧接说明面板下方，说明被单击收起后仍在相同中央位置提供，直到服务端推进阶段。真实三人回合覆盖攻击提示暗幕、提示内“不攻击·结束回合”、收起后的中央按钮及 HUD 零重复；seed119 七点自选场地仍通过。pnpm check 与全部 19 项 Edge Playwright 回归通过。仅本地修改，未部署。"
+  - check: seven_place_prompt_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：场所落点提示存在时强制激活暗色引导层，即使自选场地后的目标孔洞尚未测量也不闪回明亮背景；实体场地卡、效果说明和合法目标仍保持在暗幕上方或透明孔洞中。场所阶段的跳过动作在提示显示期间不再出现在右下 HUD，而是在中央效果说明正下方以同宽按钮显示，点击仍发送服务端原始 pass 动作。seed119 专项回归验证合计7、自选守矢神社、暗幕激活、按钮无重复且几何位置位于提示下方；真实三人回合、4项提示生命周期与全部18项 Edge Playwright 回归通过，pnpm check 通过。仅本地修改，未部署。"
+  - check: phase_and_draw_notices_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-05：本人进入攻击阶段时，在地点效果说明位置显示攻击方法与跳过提示，只对当前行动玩家可见，单击后收起且同一攻击阶段不重复出现。本人抽取博丽、守矢或命莲寺功能牌时，等待卡牌飞行动画完成后，在地点落点提示的同一位置展示实际卡面、牌堆来源与审核效果；单击卡牌／说明或约 4.2 秒后收起。抽牌提示优先于地点与攻击提示，避免叠层。4 项组件生命周期测试、真实三人攻击阶段与命莲寺抽牌拖放流程及全部 18 项 Edge Playwright 回归通过；pnpm check 的审核文案、TypeScript、Node 行为测试和生产构建通过。仅本地修改，未部署。"
+  - check: tabletop_regions_local
+    command: "pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-04：三组牌堆、弃牌堆、数量与名称从左下移到地点牌上方中央横排；落点场地大卡移到左下空区，效果说明按主地点牌实际边界定位到正下方。真实三人对局对桌面与 390×844 动态切换做矩形相交断言，确认牌堆、提示卡和说明均不遮挡六张地点牌；1848×1316 与 390×844 截图检查通过。仅本地修改，未部署。"
+  - check: place_arrival_notice_local
+    command: "pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-04：本人移动骰与移动演出完成后，上方效果区显示实际场地名称、审核过的场所效果和下一步提示，下方展示同一实体场地大卡。存在合法场所行动或本人询问时保持显示且不拦截牌桌指针，直到整段操作结束；无需额外选择时可单击或约 4.2 秒后收起。真实三人对局覆盖出现与跳过场所行动后消失，组件回归覆盖点击、定时和必须操作三种生命周期；1440×1100 与 390×844 截图检查通过。仅本地修改，未部署。"
+  - check: spectator_tooltips_local
+    command: "pnpm check；CHROME_PATH=Edge pnpm exec playwright test"
+    result: pass
+    note: "2026-11-04：取消演出期间对牌桌与本人 HUD 的整区 inert，只在动作发送、响应、拖动与落点入口阻止操作；真实前后端回归覆盖观察者在另一玩家骰子演出中查看本人角色、已公开玩家角色、场所和符卡，组件回归覆盖非本人回合的符卡与装备说明；点击隐藏提示后移出再悬浮也可重新查看。14 项 Edge 端到端测试全部通过。仅本地修改，未部署。"
+  - check: lobby_tabs_local
+    command: "pnpm check；CHROME_PATH=Edge pnpm test:e2e；大厅标签键盘切换单项复测"
+    result: pass
+    note: "2026-11-04：開宴与入席共用一个大厅面板。13 项真实 Edge 端到端测试通过，新增用例覆盖标签切换、表单保留与键盘方向键；1440×900 和 390×844 本地截图检查，页面无横向溢出。仅本地修改，未部署。"
   - check: production_frontend_sync
     command: "pnpm install --frozen-lockfile --prod=false && pnpm check；证书指纹核验的 Portainer API 同步 Git bundle 与静态文件；公网 Chromium 实测"
     result: pass

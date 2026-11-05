@@ -2,8 +2,9 @@ import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cardImage } from "./assets.tsx";
 import type { GameEvent, State } from "./types.ts";
+import type { CardStage } from "./presentation.ts";
 
-type Endpoint = { kind: "deck" | "discard" | "hand" | "equipment"; owner: string; card: string };
+type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "equipment"; owner: string; card: string };
 type Geometry = { x: number; y: number; width: number; height: number; a: number; b: number; c: number; d: number };
 type Surface = { node: HTMLElement; hide?: HTMLElement | undefined; geometry: Geometry };
 type Move = { card: string; face: string; deck: string; from: Endpoint; to: Endpoint; equipment: boolean };
@@ -59,6 +60,10 @@ function surface(value: Endpoint): Surface | null {
     node = document.querySelector(`.deck[data-deck="${owner}"] .card-back-art`);
   } else if (value.kind === "discard") {
     node = document.querySelector(`[data-discard-deck="${owner}"]`);
+  } else if (value.kind === "display") {
+    const figure = document.querySelector<HTMLElement>(`[data-display-card="${card}"][data-card-owner="${owner}"]`);
+    node = figure?.querySelector<HTMLElement>(".card-face") ?? figure;
+    if (figure) hide = figure;
   } else {
     const attr = value.kind === "hand" ? "data-hand-card" : "data-equipment-card";
     const figure = document.querySelector<HTMLElement>(`[${attr}="${card}"][data-card-owner="${owner}"]`);
@@ -82,8 +87,8 @@ function transform(rect: Geometry, width: number, height: number): string {
 
 function rememberSurfaces(cache: Map<string, Geometry>): void {
   const next = new Map<string, Geometry>();
-  for (const node of document.querySelectorAll<HTMLElement>("[data-hand-card][data-card-owner], [data-equipment-card][data-card-owner]")) {
-    const kind = node.hasAttribute("data-hand-card") ? "hand" : "equipment";
+  for (const node of document.querySelectorAll<HTMLElement>("[data-hand-card][data-card-owner], [data-equipment-card][data-card-owner], [data-display-card][data-card-owner]")) {
+    const kind = node.hasAttribute("data-hand-card") ? "hand" : node.hasAttribute("data-equipment-card") ? "equipment" : "display";
     const value = endpoint(kind, node.dataset.cardOwner!, node.getAttribute(`data-${kind}-card`)!);
     const measured = surface(value);
     if (measured) next.set(endpointKey(value), measured.geometry);
@@ -109,8 +114,8 @@ function rememberSurfaces(cache: Map<string, Geometry>): void {
 }
 
 /** Moves visual cards between real endpoints of the currently presented action. */
-export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
-  events: GameEvent[]; state: State; me: string; sceneKey: string | null; onComplete: (key: string) => void;
+export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete }: {
+  events: GameEvent[]; state: State; me: string; sceneKey: string | null; stage: CardStage | null; onComplete: (key: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const schedule = useRef<() => void>(() => {});
@@ -126,9 +131,10 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
     frame: number;
     state: State;
     sceneKey: string | null;
+    stage: CardStage | null;
     completedKey: string | null;
     onComplete: (key: string) => void;
-  }>({ previous: null, seen: new Set(), cache: new Map(), events: [], changes: new Map(), active: new Map(), landed: new Map(), frame: 0, state, sceneKey: null, completedKey: null, onComplete });
+  }>({ previous: null, seen: new Set(), cache: new Map(), events: [], changes: new Map(), active: new Map(), landed: new Map(), frame: 0, state, sceneKey: null, stage: null, completedKey: null, onComplete });
 
   useLayoutEffect(() => {
     const current = runtime.current;
@@ -190,7 +196,15 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
         const draw = event.type === "card_drawn" || event.type === "klein_drawn";
         if (draw) {
           if (!deck) continue;
-          merge({ card: key, face, deck, from: endpoint("deck", deck), to: hand, equipment: false });
+          const display = endpoint("display", player, id);
+          merge({
+            card: key,
+            face,
+            deck,
+            from: current.stage === "display-hand" ? display : endpoint("deck", deck),
+            to: current.stage === "draw-display" ? display : hand,
+            equipment: false,
+          });
         } else if (event.type === "klein_given") {
           merge({ card: key, face, deck, from: hand, to: endpoint("hand", text(data.target), id), equipment: false });
         } else if (event.type === "card_resolved" || event.type === "klein_resolved") {
@@ -336,6 +350,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
     const current = runtime.current;
     current.state = state;
     current.sceneKey = sceneKey;
+    current.stage = stage;
     current.onComplete = onComplete;
     const before = current.previous;
     const oldOwners = before ? ownership(before) : new Map<string, string>();
@@ -352,7 +367,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
       }
     }
     for (const event of events) {
-      const key = eventKey(event);
+      const key = `${sceneKey ?? "history"}|${eventKey(event)}`;
       if (current.seen.has(key)) continue;
       current.seen.add(key);
       // Only queued live scenes reach this layer; snapshots/history have no scene key.

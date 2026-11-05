@@ -63,6 +63,12 @@ test("快速连续动作按所属回合串行展示，下一位骰具等待前�
     await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
   }
   await expect(observer.locator(".sequence-dice.is-ready")).toHaveCount(0);
+  // 先公开行动者，让观察者在后续演出期间也能查看已公开的他人角色牌。
+  await actorPage.locator(".player-panel.is-me .player-seal").dblclick();
+  const publicActor = observer.locator(`[data-player-id="${actor.player_id}"] .player-seal`);
+  await expect(publicActor).toHaveClass(/is-revealed/);
+  await expect(actorPage.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+  await expect(observer.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
   await actorPage.evaluate(() => { (window as ObservedWindow).fastForward = true; });
   await actorPage.getByRole("button", { name: "掷 D4 + D6 移动" }).click();
   await observer.waitForFunction((id) => (window as ObservedWindow).latest?.state.turn.player === id, next.player_id);
@@ -72,6 +78,17 @@ test("快速连续动作按所属回合串行展示，下一位骰具等待前�
   await expect(observer.locator(".sequence-dice .effect-player")).toHaveText(actor.name);
   await expect(observer.locator(".sequence-layer")).toHaveCount(1);
   await expect(observer.locator(".sequence-dice.is-ready")).toHaveCount(0);
+  // 演出只锁住动作提交，不锁住说明查看。观察者仍可检查自己的角色、场所与符卡。
+  await expect(observer.locator(".table-arena")).not.toHaveAttribute("inert", "");
+  await expect(observer.locator(".table-console")).not.toHaveAttribute("inert", "");
+  await observer.locator(".player-panel.is-me .player-seal").hover();
+  await expect(observer.locator(".tip-stack.layout-card")).toBeVisible();
+  await publicActor.hover();
+  await expect(observer.locator(".tip-stack.layout-card .tip-art img")).toBeVisible();
+  await observer.locator(".place-card").first().hover();
+  await expect(observer.locator(".tip-stack")).toBeVisible();
+  await observer.locator(".spell-card").first().hover();
+  await expect(observer.locator(".tip-stack")).toBeVisible();
   await expect(observer.getByRole("button", { name: "掷 D4 + D6 移动" })).toBeVisible();
   await expect(observer.locator(".table-layout")).toHaveAttribute("data-turn-player", next.player_id);
   await expect(observer.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
@@ -105,24 +122,54 @@ test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在�
     await expect(page.locator(".sequence-dice strong")).toHaveText("合计 7");
     await expect(page.locator(".dice-pair")).toHaveAttribute("aria-label", "四面骰 1，六面骰 6");
     await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "true");
-    await expect(page.locator(".table-arena")).toHaveAttribute("inert", "");
+    await expect(page.locator(".table-arena")).toHaveAttribute("data-interaction-locked", "true");
+    await expect(page.locator(".table-arena")).not.toHaveAttribute("inert", "");
     await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
     await page.locator(".place-moriya").click();
+    const arrival = page.locator('.place-arrival[data-place="moriya"]');
+    await expect(arrival).toBeVisible();
+    await expect(page.locator(".action-guide")).toHaveClass(/is-active/);
+    await expect(page.locator(".action-guide")).toHaveCSS("opacity", "1");
+    const skipArea = arrival.getByRole("button", { name: "跳过场所行动", exact: true });
+    await expect(skipArea).toBeVisible();
+    await expect(page.locator(".player-hud").getByRole("button", { name: "跳过场所行动", exact: true })).toHaveCount(0);
+    await expect.poll(() => arrival.evaluate((node) => {
+      const panel = node.querySelector<HTMLElement>(".place-arrival-effect-panel")!.getBoundingClientRect();
+      const skip = node.querySelector<HTMLElement>(".place-arrival-skip")!.getBoundingClientRect();
+      return {
+        below: skip.top >= panel.bottom + 4,
+        centered: Math.abs((skip.left + skip.right) / 2 - (panel.left + panel.right) / 2) < 2,
+      };
+    })).toEqual({ below: true, centered: true });
     await expect(page.locator('[data-deck="moriya"]')).toHaveClass(/is-draggable/);
     await page.locator('[data-deck="moriya"]').click();
-    await expect(page.locator('[data-card-flight="moriya_underground_rose"]')).toBeVisible();
-    await expect(page.getByRole("button", { name: "掷骰", exact: true })).toBeVisible();
-    await expect(page.locator(".hand-card")).toHaveAttribute("data-hand-card", "moriya_underground_rose");
-    await expect(page.locator(".effect-die").first()).toHaveCSS("animation-name", "none");
+    const reveal = page.locator('[data-card-flight="moriya_underground_rose"]');
+    const drawNotice = page.locator('.drawn-card-notice[data-card-notice="moriya_underground_rose"]');
+    await expect(reveal).toBeVisible();
+    await expect(drawNotice).toHaveClass(/is-arriving/);
+    await expect(page.locator(".hand-card")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "掷骰", exact: true })).toHaveCount(0);
+    await reveal.evaluate((node) => node.getAnimations()[0]!.finish());
+    await expect(drawNotice).toHaveClass(/is-ready/);
+    await expect(drawNotice.locator(".drawn-card-preview .card-face")).toHaveAttribute("src", /\/cards\/moriya_underground_rose\.webp$/);
     const waiting = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
     expect(waiting.state!.decks["moriya"]!.discard).toBe(0);
     expect(waiting.pending?.kind).toBe("roll_dice");
     await page.waitForTimeout(1200);
     const stillWaiting = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
     expect(stillWaiting.seq).toBe(waiting.seq);
+    await expect(drawNotice).toBeVisible();
+    await drawNotice.locator(".place-arrival-effect-panel").click();
+    const delivery = page.locator('[data-card-flight="moriya_underground_rose"]');
+    await expect(delivery).toBeVisible();
+    await delivery.evaluate((node) => node.getAnimations()[0]!.finish());
+    await expect(page.locator(".hand-card")).toHaveAttribute("data-hand-card", "moriya_underground_rose");
+    await expect(page.getByRole("button", { name: "掷骰", exact: true })).toBeVisible();
+    await expect(page.locator(".effect-die").first()).toHaveCSS("animation-name", "none");
     await page.getByRole("button", { name: "掷骰", exact: true }).click();
     await expect(page.locator(".sequence-dice.is-result .effect-player")).toContainText("地底蔷薇");
     await expect(page.locator(".dice-pair")).toHaveAttribute("aria-label", "四面骰 4，六面骰 3");
+    await expect(page.locator('[data-card-flight="moriya_underground_rose"]')).toBeVisible();
     await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false", { timeout: 10_000 });
     await expect(page.locator(".hand-card")).toHaveCount(0);
     const resolved = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);

@@ -415,28 +415,108 @@
 
 .player-hand-fan.hand-arc {
   position: fixed;
-  /* Keep the actual hand above the focus mask, including its rotation and hover motion. */
+  /* Independent bottom drawer: only the card rim is exposed until hovered/focused. */
   z-index: 85;
   right: auto;
   bottom: 0;
   left: 50%;
-  width: min(260px, calc(100vw - 2 * (var(--hud-width) + 24px)));
-  height: 180px;
+  width: min(560px, calc(100vw - 24px));
+  height: 46px;
+  min-height: 0;
   transform: translateX(-50%);
   overflow: visible;
+  pointer-events: auto;
+  transition: height 220ms cubic-bezier(.2, .75, .2, 1);
+}
+
+.player-hand-fan.hand-arc::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  right: 18px;
+  bottom: -9px;
+  left: 18px;
+  height: 38px;
+  border: 1px solid rgba(200, 175, 122, 0.42);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 16px 16px 0 0;
+  background: linear-gradient(180deg, rgba(35, 31, 29, 0.94), rgba(9, 12, 17, 0.98));
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.42), inset 0 1px rgba(245, 224, 177, 0.12);
   pointer-events: none;
 }
 
+.hand-zone-handle {
+  position: absolute;
+  z-index: 80;
+  top: 2px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 74px;
+  min-height: 24px;
+  justify-content: center;
+  padding: 3px 10px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(214, 188, 132, 0.52);
+  border-radius: 999px;
+  background: rgba(15, 18, 24, 0.96);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4);
+  color: #e5d7b8;
+  font: 10px/1 var(--serif);
+  letter-spacing: 0.12em;
+  cursor: default;
+}
+
+.hand-zone-handle b {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border-radius: 50%;
+  background: #d7bd79;
+  color: #17140f;
+  font: 700 11px/1 var(--number-font, monospace);
+}
+
+.player-hand-fan.hand-arc:hover,
+.player-hand-fan.hand-arc:focus-within {
+  height: min(270px, 42vh);
+}
+
+.player-hand-fan.hand-arc:hover .hand-zone-handle,
+.player-hand-fan.hand-arc:focus-within .hand-zone-handle {
+  opacity: 0.42;
+}
+
 .player-hand-fan > .hand-card {
-  bottom: -24px;
+  bottom: -160px;
   width: clamp(116px, 10vw, 142px);
   aspect-ratio: 560 / 806;
   pointer-events: auto;
+  transform:
+    translateX(calc(-50% + var(--fan-offset, 0px)))
+    translateY(var(--fan-depth, 0px))
+    rotate(var(--fan-angle, 0deg));
+  transition: bottom 220ms cubic-bezier(.2, .75, .2, 1), transform 180ms ease, filter 180ms ease;
+}
+
+.player-hand-fan.hand-arc:hover > .hand-card,
+.player-hand-fan.hand-arc:focus-within > .hand-card {
+  bottom: 14px;
+  transform:
+    translateX(calc(-50% + var(--fan-offset, 0px)))
+    translateY(var(--fan-depth, 0px))
+    rotate(var(--fan-angle, 0deg));
 }
 
 .player-hand-fan > .hand-card:focus-visible {
   z-index: 60;
-  transform: translateX(calc(-50% + var(--fan-offset, 0px))) translateY(-32px) rotate(0deg) scale(1.08);
+  transform:
+    translateX(calc(-50% + var(--fan-offset, 0px)))
+    translateY(-10px)
+    rotate(0deg)
+    scale(1.08);
 }
 
 .player-hand-fan > .hand-card:focus-visible {
@@ -446,7 +526,11 @@
 @media (hover: hover) and (pointer: fine) {
   .player-hand-fan > .hand-card:hover {
     z-index: 60;
-    transform: translateX(calc(-50% + var(--fan-offset, 0px))) translateY(-32px) rotate(0deg) scale(1.08);
+    transform:
+      translateX(calc(-50% + var(--fan-offset, 0px)))
+      translateY(-10px)
+      rotate(0deg)
+      scale(1.08);
   }
 }
 
@@ -862,71 +946,28 @@
     line-height: 1;
   }
 
-  .app.is-playing .table-console > .player-hand-fan.hand-arc {
-    position: relative;
-    inset: auto;
-    grid-column: 2;
-    grid-row: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 28px;
-    align-self: stretch;
-    align-items: stretch;
-    gap: 2px;
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    transform: none;
-    perspective: none;
-    overflow: visible;
+  .app.is-playing .table-stage > .player-hand-fan.hand-arc {
+    bottom: calc(var(--portrait-console-height) + var(--safe-bottom) + 4px);
+    width: min(230px, calc(100vw - var(--safe-left) - var(--safe-right) - 16px));
   }
 
-  .app.is-playing .player-hand-fan > .hand-card {
-    position: relative;
-    inset: auto;
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    align-items: center;
-    gap: 3px;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    aspect-ratio: auto;
-    margin: 0;
-    padding: 2px;
-    transform: none;
-    background: #171d26;
-    border: 1px solid #8f7954;
-    border-radius: 3px;
-    filter: none;
+  .app.is-playing .table-stage > .player-hand-fan > .hand-details {
+    position: absolute;
+    z-index: 80;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    height: 30px;
+    padding-inline: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
   }
 
-  .app.is-playing .player-hand-fan > .hand-card > img {
-    width: 32px;
-    height: 28px;
-    object-fit: cover;
-    object-position: center 24%;
-  }
-
-  .app.is-playing .player-hand-fan > .hand-card > figcaption {
-    display: block;
-    font-size: 10px;
-    line-height: 12px;
-    overflow-wrap: anywhere;
-    color: #f1e5ce;
-  }
-
-  .app.is-playing .player-hand-fan > .hand-card:focus-visible,
-  .app.is-playing .player-hand-fan > .hand-card:hover {
-    transform: none;
-    outline-offset: 1px;
-  }
-
-  .app.is-playing .player-hand-fan > .hand-details {
-    width: 28px;
-    height: 100%;
+  .app.is-playing .table-stage > .player-hand-fan:hover > .hand-details,
+  .app.is-playing .table-stage > .player-hand-fan:focus-within > .hand-details {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -1031,41 +1072,11 @@
     overscroll-behavior: contain;
   }
 
-  .app.is-playing .table-console > .player-hand-fan.hand-arc {
-    position: absolute;
-    right: auto;
-    bottom: 0;
-    left: 50%;
-    width: calc(var(--console-height) * 560 / 806);
-    height: var(--console-height);
-    min-height: 0;
-    transform: translateX(-50%);
-  }
-
-  .app.is-playing .player-hand-fan.hand-arc:empty {
-    display: none;
-  }
-
-  .app.is-playing .player-hand-fan > .hand-card {
-    bottom: 4px;
-    width: calc((var(--console-height) - 10px) * 560 / 806);
-    transform: translateX(-50%);
-  }
-
-  .app.is-playing .player-hand-fan > .hand-card:focus-visible {
-    transform: translateX(-50%);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .app.is-playing .player-hand-fan > .hand-card:hover {
-      transform: translateX(-50%);
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .player-hand-fan > .hand-card,
+  .player-hand-fan.hand-arc,
   .player-hud .hud-equipment-cards .equip-card {
     transition: none;
   }

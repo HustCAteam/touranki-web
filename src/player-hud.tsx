@@ -188,53 +188,84 @@ export function PlayerHUD({
   );
 }
 
-export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragStart, labelOf }: {
+export function HandFan({ me, handCards, pendingCard, handPayload, playActions, pending, onRespond, onAction, onDragStart, labelOf }: {
   me: string;
-  handCard: CardBrief | null;
+  handCards: CardBrief[];
+  pendingCard: CardBrief | null;
   handPayload: DropPayload | null;
+  playActions: ReadonlyMap<string, ObjectAction>;
   pending: Pending | null;
   onRespond: (value: unknown) => void;
+  onAction: (action: ObjectAction) => void;
   onDragStart: DragStart;
   labelOf: (id: string) => string;
 }) {
-  const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && handCard && pending.options.some((option) => option.value === true);
-  const reviewed = handCard ? cardCopy(handCard.id) : undefined;
+  const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && pendingCard && pending.options.some((option) => option.value === true);
+  const detailCard = handCards[0] ?? null;
+  const reviewed = detailCard ? cardCopy(detailCard.id) : undefined;
   const detailDialog = useRef<HTMLDialogElement>(null);
   const detailTitle = useId();
   useLayoutEffect(() => {
     detailDialog.current?.close();
-  }, [handCard?.id, handCard?.text]);
+  }, [detailCard?.id, detailCard?.text]);
+  if (handCards.length === 0) return null;
+  const pendingIndex = pendingCard
+    ? handCards.findIndex((card) => card.id === pendingCard.id)
+    : -1;
   return (
-    <div className="player-hand-fan hand-arc" data-hand-zone={me} aria-label="自己的手牌">
-      {handCard && <figure
-        className={`hand-card${handPayload || showCardUse ? " is-playable" : ""}`}
-        data-hand-card={handCard.id}
-        data-card-owner={me}
-        key={handCard.id}
-        style={{ "--fan-angle": "-4deg", "--fan-offset": "0px", "--fan-depth": "0px", "--fan-index": 0 } as CSSProperties}
-        onPointerDown={handPayload ? (event) => onDragStart(event, handPayload) : undefined}
-        onClick={showCardUse ? () => onRespond(true) : undefined}
-        role={showCardUse ? "button" : undefined}
-        tabIndex={showCardUse ? 0 : undefined}
-        onKeyDown={showCardUse ? (event) => {
-          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRespond(true); }
-        } : undefined}
-        {...tip({
-          title: labelOf(handCard.id),
-          kicker: "手牌",
-          summary: reviewed ? undefined : cardEffect(handCard.id, handCard.text),
-          detail: handPayload?.label ?? (showCardUse ? "点击使用这张卡。" : "当前正在等待这张卡结算。"),
-          titleRuns: reviewed?.nameRuns,
-          reviewLines: reviewed?.lines,
-          image: cardImage(handCard.id) ?? undefined,
-          color: cardAccent(handCard.id),
-          layout: "card",
-        })}
-      >
-        <img src={cardImage(handCard.id) ?? ""} alt={`${labelOf(handCard.id)}卡面`} onError={cardFallback} draggable={false} />
-        <figcaption>{labelOf(handCard.id)}</figcaption>
-      </figure>}
-      {handCard && <>
+    <div className="player-hand-fan hand-arc" data-hand-zone={me} aria-label="自己的手牌区">
+      <button type="button" className="hand-zone-handle" aria-label="展开自己的手牌">
+        <span>手牌</span><b>{handCards.length}</b>
+      </button>
+      {handCards.map((card, index) => {
+        const centered = index - (handCards.length - 1) / 2;
+        const isPendingCard = index === pendingIndex;
+        const payload = isPendingCard ? handPayload : null;
+        const canConfirm = Boolean(isPendingCard && showCardUse);
+        const playAction = playActions.get(card.id) ?? null;
+        const cardReviewed = cardCopy(card.id);
+        const activate = canConfirm
+          ? () => onRespond(true)
+          : playAction
+            ? () => onAction(playAction)
+            : undefined;
+        return (
+          <figure
+            className={`hand-card${payload || activate ? " is-playable" : ""}`}
+            data-hand-card={card.id}
+            data-card-owner={me}
+            key={`${card.id}-${index}`}
+            style={{
+              "--fan-angle": `${centered * 5}deg`,
+              "--fan-offset": `${centered * 52}px`,
+              "--fan-depth": `${Math.abs(centered) * 5}px`,
+              "--fan-index": index,
+            } as CSSProperties}
+            onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
+            onClick={activate}
+            role={activate ? "button" : undefined}
+            tabIndex={0}
+            onKeyDown={activate ? (event) => {
+              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); }
+            } : undefined}
+            {...tip({
+              title: labelOf(card.id),
+              kicker: "手牌",
+              summary: cardReviewed ? undefined : cardEffect(card.id, card.text),
+              detail: payload?.label ?? (canConfirm ? "点击使用这张卡。" : playAction?.label ?? "这张牌可以保留，等轮到自己时再打出。"),
+              titleRuns: cardReviewed?.nameRuns,
+              reviewLines: cardReviewed?.lines,
+              image: cardImage(card.id) ?? undefined,
+              color: cardAccent(card.id),
+              layout: "card",
+            })}
+          >
+            <img src={cardImage(card.id) ?? ""} alt={`${labelOf(card.id)}卡面`} onError={cardFallback} draggable={false} />
+            <figcaption>{labelOf(card.id)}</figcaption>
+          </figure>
+        );
+      })}
+      <>
         <button
           type="button"
           className="hand-details portrait-detail-trigger"
@@ -248,13 +279,13 @@ export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragS
           onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
         >
           <header>
-            <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(handCard.id)}</h2>
+            <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(detailCard!.id)}</h2>
             <button type="button" autoFocus onClick={() => detailDialog.current?.close()}>关闭</button>
           </header>
-          <CardFace id={handCard.id} alt={labelOf(handCard.id)} />
-          {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(handCard.id, handCard.text)}</p>}
+          <CardFace id={detailCard!.id} alt={labelOf(detailCard!.id)} />
+          {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(detailCard!.id, detailCard!.text)}</p>}
         </dialog>
-      </>}
+      </>
     </div>
   );
 }
