@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { DieShape } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
@@ -201,22 +201,49 @@ export function HandFan({ me, handCards, pendingCard, handPayload, playActions, 
   labelOf: (id: string) => string;
 }) {
   const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && pendingCard && pending.options.some((option) => option.value === true);
-  const detailCard = handCards[0] ?? null;
+  const [selection, setSelection] = useState<{ index: number; id: string } | null>(null);
+  const activeIndex = selection && handCards[selection.index]?.id === selection.id ? selection.index : 0;
+  const detailCard = handCards[activeIndex];
+  const selectCard = (index: number) => {
+    const card = handCards[index];
+    if (card) setSelection({ index, id: card.id });
+  };
   const reviewed = detailCard ? cardCopy(detailCard.id) : undefined;
   const detailDialog = useRef<HTMLDialogElement>(null);
   const detailTitle = useId();
   useLayoutEffect(() => {
     detailDialog.current?.close();
-  }, [detailCard?.id, detailCard?.text]);
-  if (handCards.length === 0) return null;
+  }, [activeIndex, detailCard?.id, detailCard?.text, me]);
+  if (!detailCard) return null;
   const pendingIndex = pendingCard
     ? handCards.findIndex((card) => card.id === pendingCard.id)
     : -1;
+  const fanGaps = Math.max(1, handCards.length - 1);
   return (
-    <div className="player-hand-fan hand-arc" data-hand-zone={me} aria-label="自己的手牌区">
+    <div
+      className={`player-hand-fan hand-arc${handCards.length > 1 ? " has-multiple" : ""}`}
+      data-hand-zone={me}
+      aria-label="自己的手牌区"
+      style={{ "--fan-gaps": fanGaps } as CSSProperties}
+    >
       <button type="button" className="hand-zone-handle" aria-label="展开自己的手牌">
         <span>手牌</span><b>{handCards.length}</b>
       </button>
+      <div className="hand-tools">
+        {handCards.length > 1 && (
+          <select aria-label="选择手牌" value={activeIndex} onChange={(event) => selectCard(Number(event.currentTarget.value))}>
+            {handCards.map((card, index) => (
+              <option key={`${card.id}-${index}`} value={index}>{index + 1} · {labelOf(card.id)}</option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          className="hand-details"
+          aria-haspopup="dialog"
+          onClick={() => detailDialog.current?.showModal()}
+        >手牌详情</button>
+      </div>
       {handCards.map((card, index) => {
         const centered = index - (handCards.length - 1) / 2;
         const isPendingCard = index === pendingIndex;
@@ -233,14 +260,17 @@ export function HandFan({ me, handCards, pendingCard, handPayload, playActions, 
           <figure
             className={`hand-card${payload || activate ? " is-playable" : ""}`}
             data-hand-card={card.id}
+            data-hand-index={index}
+            data-selected={selection && activeIndex === index ? true : undefined}
             data-card-owner={me}
             key={`${card.id}-${index}`}
             style={{
-              "--fan-angle": `${centered * 5}deg`,
-              "--fan-offset": `${centered * 52}px`,
-              "--fan-depth": `${Math.abs(centered) * 5}px`,
+              "--fan-angle": `${centered * Math.min(5, 18 / fanGaps)}deg`,
+              "--fan-offset": `calc(${centered} * var(--hand-spacing))`,
+              "--fan-depth": `${Math.min(10, Math.abs(centered) * 5)}px`,
               "--fan-index": index,
             } as CSSProperties}
+            onFocus={() => selectCard(index)}
             onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
             onClick={activate}
             role={activate ? "button" : undefined}
@@ -265,27 +295,19 @@ export function HandFan({ me, handCards, pendingCard, handPayload, playActions, 
           </figure>
         );
       })}
-      <>
-        <button
-          type="button"
-          className="hand-details portrait-detail-trigger"
-          aria-haspopup="dialog"
-          onClick={() => detailDialog.current?.showModal()}
-        >手牌详情</button>
-        <dialog
-          ref={detailDialog}
-          className="hand-detail-dialog"
-          aria-labelledby={detailTitle}
-          onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-        >
-          <header>
-            <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(detailCard!.id)}</h2>
-            <button type="button" autoFocus onClick={() => detailDialog.current?.close()}>关闭</button>
-          </header>
-          <CardFace id={detailCard!.id} alt={labelOf(detailCard!.id)} />
-          {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(detailCard!.id, detailCard!.text)}</p>}
-        </dialog>
-      </>
+      <dialog
+        ref={detailDialog}
+        className="hand-detail-dialog"
+        aria-labelledby={detailTitle}
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+      >
+        <header>
+          <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(detailCard.id)}</h2>
+          <button type="button" autoFocus onClick={() => detailDialog.current?.close()}>关闭</button>
+        </header>
+        <CardFace id={detailCard.id} alt={labelOf(detailCard.id)} />
+        {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(detailCard.id, detailCard.text)}</p>}
+      </dialog>
     </div>
   );
 }

@@ -420,7 +420,11 @@
   right: auto;
   bottom: 0;
   left: 50%;
-  width: min(560px, calc(100vw - 24px));
+  --hand-width: min(560px, calc(100vw - 24px));
+  --hand-card-width: clamp(116px, 10vw, 142px);
+  /* Reserve room for each end card, including its tilt. Individual slots always stay in the drawer. */
+  --hand-spacing: clamp(0px, calc((var(--hand-width) - var(--hand-card-width) - 52px) / var(--fan-gaps)), 52px);
+  width: var(--hand-width);
   height: 46px;
   min-height: 0;
   transform: translateX(-50%);
@@ -447,7 +451,7 @@
 
 .hand-zone-handle {
   position: absolute;
-  z-index: 80;
+  z-index: calc(22 + var(--fan-gaps));
   top: 2px;
   left: 50%;
   display: flex;
@@ -491,7 +495,7 @@
 
 .player-hand-fan > .hand-card {
   bottom: -160px;
-  width: clamp(116px, 10vw, 142px);
+  width: var(--hand-card-width);
   aspect-ratio: 560 / 806;
   pointer-events: auto;
   transform:
@@ -510,8 +514,12 @@
     rotate(var(--fan-angle, 0deg));
 }
 
+.player-hand-fan > .hand-card[data-selected] {
+  z-index: calc(20 + var(--fan-gaps));
+}
+
 .player-hand-fan > .hand-card:focus-visible {
-  z-index: 60;
+  z-index: calc(20 + var(--fan-gaps));
   transform:
     translateX(calc(-50% + var(--fan-offset, 0px)))
     translateY(-10px)
@@ -525,7 +533,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .player-hand-fan > .hand-card:hover {
-    z-index: 60;
+    z-index: calc(21 + var(--fan-gaps));
     transform:
       translateX(calc(-50% + var(--fan-offset, 0px)))
       translateY(-10px)
@@ -556,6 +564,38 @@
 
 .portrait-detail-trigger {
   display: none;
+}
+
+.hand-tools {
+  position: absolute;
+  z-index: calc(23 + var(--fan-gaps));
+  top: 32px;
+  left: 50%;
+  display: none;
+  width: max-content;
+  max-width: 100%;
+  gap: 5px;
+  transform: translateX(-50%);
+}
+
+.player-hand-fan.has-multiple:is(:hover, :focus-within) .hand-tools {
+  display: flex;
+}
+
+.hand-tools > :is(select, button) {
+  min-width: 0;
+  min-height: 34px;
+  max-width: 15em;
+  padding: 3px 8px;
+  border: 1px solid #8f7954;
+  border-radius: 4px;
+  background: #202027;
+  color: #f1e5ce;
+  font: 12px/1.3 var(--serif);
+}
+
+.hand-tools button {
+  flex: none;
 }
 
 .hand-detail-dialog {
@@ -948,26 +988,15 @@
 
   .app.is-playing .table-stage > .player-hand-fan.hand-arc {
     bottom: calc(var(--portrait-console-height) + var(--safe-bottom) + 4px);
-    width: min(230px, calc(100vw - var(--safe-left) - var(--safe-right) - 16px));
+    --hand-width: min(230px, calc(100vw - var(--safe-left) - var(--safe-right) - 16px));
   }
 
-  .app.is-playing .table-stage > .player-hand-fan > .hand-details {
-    position: absolute;
-    z-index: 80;
-    right: 8px;
-    bottom: 8px;
-    width: auto;
-    height: 30px;
-    padding-inline: 8px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 160ms ease;
+  .app.is-playing .table-stage > .player-hand-fan.has-multiple {
+    --hand-width: min(560px, calc(100vw - var(--safe-left) - var(--safe-right) - 16px));
   }
 
-  .app.is-playing .table-stage > .player-hand-fan:hover > .hand-details,
-  .app.is-playing .table-stage > .player-hand-fan:focus-within > .hand-details {
-    opacity: 1;
-    pointer-events: auto;
+  .player-hand-fan:is(:hover, :focus-within) .hand-tools {
+    display: flex;
   }
 }
 

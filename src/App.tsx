@@ -252,14 +252,10 @@ export function App() {
   const stagedDrawCardId = typeof stagedDrawCard === "object" && stagedDrawCard !== null && typeof (stagedDrawCard as Record<string, unknown>)["id"] === "string"
     ? (stagedDrawCard as Record<string, unknown>)["id"] as string
     : null;
-  let stagedDrawRemoved = false;
-  const persistentHand = (snap.priv?.hand ?? []).filter((card) => {
-    if (!stagedDrawRemoved && card.id === stagedDrawCardId) {
-      stagedDrawRemoved = true;
-      return false;
-    }
-    return true;
-  });
+  const heldCards = snap.priv?.hand ?? [];
+  // Core appends the draw. Keep earlier copies in their original slots while it is on display.
+  const stagedIndex = stagedDrawCardId ? heldCards.findLastIndex((card) => card.id === stagedDrawCardId) : -1;
+  const persistentHand = stagedIndex < 0 ? heldCards : heldCards.filter((_, index) => index !== stagedIndex);
   const visibleHand = pendingCard && !persistentHand.some((card) => card.id === pendingCard.id)
     ? [...persistentHand, pendingCard]
     : persistentHand;
@@ -505,6 +501,33 @@ export function App() {
               room={room}
               notice={pendingForMe?.text ?? waiting}
             />
+            {!showDrawnCardNotice && showPlaceArrival && arrivalPlace && (
+              <PlaceArrivalNotice
+                place={arrivalPlace}
+                requiresAction={arrivalFlowActive}
+                onDismiss={dismissPlaceArrival}
+                phaseAction={phasePassAction ? {
+                  label: phasePassAction.label,
+                  onActivate: () => sendObject(phasePassAction),
+                } : undefined}
+              />
+            )}
+            {!showDrawnCardNotice && !showPlaceArrival && showAttackNotice && (
+              <AttackPhaseNotice
+                onDismiss={dismissAttackNotice}
+                phaseAction={phasePassAction ? {
+                  label: phasePassAction.label,
+                  onActivate: () => sendObject(phasePassAction),
+                } : undefined}
+              />
+            )}
+            {!noticeDimActive && phasePassAction && (
+              <PhasePassControl action={{
+                label: phasePassAction.label,
+                onActivate: () => sendObject(phasePassAction),
+              }} />
+            )}
+
             <section className="table-arena" data-interaction-locked={interactionLocked || undefined}>
               <div className="player-dock" aria-label="玩家座席">
                 {opponentSeats(state.players, me.player_id).map(({ player, themeIndex, position, fraction }) =>
@@ -598,32 +621,6 @@ export function App() {
               ready={drawNoticeReady}
               onDismiss={() => { if (motionKey) finishDrawNotice(motionKey); }}
             />
-          )}
-          {!showDrawnCardNotice && showPlaceArrival && arrivalPlace && (
-            <PlaceArrivalNotice
-              place={arrivalPlace}
-              requiresAction={arrivalFlowActive}
-              onDismiss={dismissPlaceArrival}
-              phaseAction={phasePassAction ? {
-                label: phasePassAction.label,
-                onActivate: () => sendObject(phasePassAction),
-              } : undefined}
-            />
-          )}
-          {!showDrawnCardNotice && !showPlaceArrival && showAttackNotice && (
-            <AttackPhaseNotice
-              onDismiss={dismissAttackNotice}
-              phaseAction={phasePassAction ? {
-                label: phasePassAction.label,
-                onActivate: () => sendObject(phasePassAction),
-              } : undefined}
-            />
-          )}
-          {!noticeDimActive && phasePassAction && (
-            <PhasePassControl action={{
-              label: phasePassAction.label,
-              onActivate: () => sendObject(phasePassAction),
-            }} />
           )}
           <CardMotionLayer key={room?.game_id ?? snap.roomId} events={cardEvents} state={motionState ?? state} me={me.player_id} sceneKey={motionKey} stage={cardStage} onComplete={finishCards} />
           {eienteiTarget && eienteiChoices.length > 0 && (

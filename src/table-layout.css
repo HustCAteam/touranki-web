@@ -610,6 +610,7 @@
   .app.is-playing .table-arena {
     --upper-inset: calc(var(--opponent-width) * 806 / 560 + 20px);
     --lower-inset: 0px;
+    --compact-deck-width: clamp(96px, 15vw, 150px);
     --field-band: max(0px, calc(100cqh - var(--upper-inset)));
   }
 
@@ -678,7 +679,9 @@
   .app.is-playing .table-arena > .board {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    width: min(calc(100% - 2 * var(--side-rail-width)), calc(var(--field-band) * 4.1));
+    /* Keep the deck rail beside the six places, inside the side seats. */
+    left: calc(50% + (var(--compact-deck-width) + 4px) / 2);
+    width: min(calc(100% - 2 * var(--side-rail-width) - var(--compact-deck-width) - 4px), calc(var(--field-band) * 4.1));
   }
 
   .app.is-playing .table-arena > .board > .area {
@@ -746,19 +749,25 @@
   }
 
   .app.is-playing .table-arena > .decks {
-    top: calc(var(--upper-inset) + 2px);
+    top: calc(var(--upper-inset) + var(--field-band) / 2);
+    left: var(--side-rail-width);
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: end;
-    gap: 7px;
-    width: min(520px, calc(100% - 2 * var(--side-rail-width)));
-    height: clamp(54px, calc(var(--field-band) * 0.22), 84px);
-    padding: 0;
+    gap: 3px;
+    width: var(--compact-deck-width);
+    height: min(var(--field-band), 78px);
+    transform: translateY(-50%);
   }
 
   .app.is-playing .table-arena > .decks .deck-slot {
-    grid-template-columns: minmax(0, 58px) minmax(10px, 22px);
-    align-items: end;
-    gap: 3px;
+    grid-template: minmax(0, 1fr) 12px / minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .app.is-playing .table-arena > .decks .deck,
+  .app.is-playing .table-arena > .decks .discard-pile {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
   }
 
   .app.is-playing .table-arena > .decks .deck-count {
@@ -795,6 +804,115 @@
     max-width: 100%;
     padding: 2px;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Compact tables give phase actions their own row. The explanation can scroll
+   within that row; the skip button, board targets and hand stay independently usable. */
+@media (max-width: 959px), (orientation: landscape) and (max-height: 639px) {
+  .app.is-playing .table-stage:has(> .place-arrival) {
+    --compact-notice-height: var(--notice-band, clamp(58px, 13vh, 84px));
+    grid-template-rows: 20px var(--compact-notice-height) minmax(0, 1fr) var(--portrait-console-height, var(--console-height));
+  }
+
+  .app.is-playing .table-stage:has(> .phase-pass-control) {
+    --compact-notice-height: 30px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival {
+    position: relative;
+    inset: auto;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-card,
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect {
+    position: static;
+    min-height: 0;
+    transform: none;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-card {
+    order: -1;
+    align-self: center;
+    width: calc((var(--compact-notice-height) - 4px) * 5 / 7);
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-panel {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 4px 6px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-panel > small {
+    display: none;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect h2 {
+    font-size: 14px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-copy {
+    display: block;
+    margin: 2px 0;
+    padding: 0;
+    border: 0;
+    line-height: 1.25;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-copy b {
+    margin-right: 4px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-skip {
+    width: auto;
+    min-width: 64px;
+    min-height: 28px;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 959px), (orientation: landscape) and (max-height: 639px) {
+  .app.is-playing .table-stage {
+    --notice-band: 40px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: baseline;
+    gap: 0 6px;
+    padding: 2px 6px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-copy {
+    margin: 0;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-guidance {
+    grid-column: 2;
+    font-size: 10px;
+    line-height: 1.2;
   }
 }
 

@@ -301,3 +301,65 @@ test("永远亭先选玩家再选效果，攻击骰窗显示结算伤害而不�
     await context.close();
   }
 });
+
+test("场所行动在紧凑横屏和竖屏都保留可触及的牌堆、场所和跳过按钮", async ({ browser, request }) => {
+  const api = apiFor(request);
+  const players = await Promise.all(["甲", "乙", "丙"].map((name) => api<Session>("/sessions", undefined, { name })));
+  const host = players[0]!;
+  const room = await api<Room>("/rooms", host.token, {
+    name: "窄屏场所操作", max_players: 3, is_public: false, seed: 55, ruleset: { mode: "basic" },
+  });
+  for (const player of players.slice(1)) await api(`/rooms/${room.room_id}/join`, player.token, {});
+  for (const player of players) await api(`/rooms/${room.room_id}/ready`, player.token, { ready: true });
+  await api(`/rooms/${room.room_id}/start`, host.token, {});
+  const { state } = await api<RoomStateData>(`/rooms/${room.room_id}/state`, host.token);
+  const actor = players.find((player) => player.player_id === state!.turn.player)!;
+
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  await page.addInitScript(({ session, roomId }) => {
+    sessionStorage.setItem("touranki.session", JSON.stringify(session));
+    sessionStorage.setItem("touranki.room", JSON.stringify(roomId));
+  }, { session: actor, roomId: room.room_id });
+  await page.goto("/");
+  await page.getByRole("button", { name: "掷 D4 + D6 移动" }).click();
+  const skip = page.getByRole("button", { name: "跳过场所行动", exact: true });
+  await expect(skip).toBeVisible();
+  // Finish at the smallest size so the physical tap below cannot be helped by a locator's scrollIntoView.
+  for (const [width, height] of [[1440, 1100], [844, 390], [390, 844], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => skip.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      const center = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return rect.x >= 0 && rect.y >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight && button.contains(center);
+    })).toBe(true);
+    const geometry = await page.evaluate(() => {
+      const places = Array.from(document.querySelectorAll(".table-arena .board-place > .place-card"));
+      const decks = Array.from(document.querySelectorAll(".table-arena > .decks .deck-slot"));
+      const separated = places.every((card) => {
+        const place = card.getBoundingClientRect();
+        return place.width > 0 && place.height > 0 && decks.every((slot) => {
+          const deck = slot.getBoundingClientRect();
+          return deck.right <= place.left || place.right <= deck.left || deck.bottom <= place.top || place.bottom <= deck.top;
+        });
+      });
+      // The upper quarter was covered by the deck rail on short landscape screens.
+      const hitPlaces = places.filter((card) => {
+        const r = card.getBoundingClientRect();
+        return card.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 4));
+      }).length;
+      const usableDecks = decks.every((slot) => {
+        const card = slot.querySelector(".deck")!;
+        const r = card.getBoundingClientRect();
+        return r.width >= 24 && r.height >= 24 && card.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+      return { places: places.length, decks: decks.length, separated, hitPlaces, usableDecks };
+    });
+    expect(geometry).toMatchObject({ places: 6, decks: 3, separated: true, usableDecks: true });
+    if (width === 844) expect(geometry.hitPlaces).toBe(6);
+  }
+  const box = (await skip.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator(".status-phase")).toContainText("攻击");
+  await context.close();
+});

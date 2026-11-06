@@ -4,14 +4,14 @@ import { cardImage } from "./assets.tsx";
 import type { GameEvent, State } from "./types.ts";
 import type { CardStage } from "./presentation.ts";
 
-type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "equipment"; owner: string; card: string };
+type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "equipment"; owner: string; card: string; newestInHand?: boolean };
 type Geometry = { x: number; y: number; width: number; height: number; a: number; b: number; c: number; d: number };
 type Surface = { node: HTMLElement; hide?: HTMLElement | undefined; geometry: Geometry };
 type Move = { card: string; face: string; deck: string; from: Endpoint; to: Endpoint; equipment: boolean };
 type Flight = { node: HTMLElement; animation: Animation; move: Move; destination: Surface; restore: () => void };
 
 const endpoint = (kind: Endpoint["kind"], owner: string, card = ""): Endpoint => ({ kind, owner, card });
-const endpointKey = (value: Endpoint) => JSON.stringify([value.kind, value.owner, value.card]);
+const endpointKey = (value: Endpoint) => JSON.stringify([value.kind, value.owner, value.card, Boolean(value.newestInHand)]);
 const text = (value: unknown): string => typeof value === "string" ? value : "";
 const deckOf = (id: string): string => ["hakurei", "moriya", "kleinji"].find((deck) => id.startsWith(`${deck}_`)) ?? "";
 const eventKey = (event: GameEvent) => `${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
@@ -66,7 +66,10 @@ function surface(value: Endpoint): Surface | null {
     if (figure) hide = figure;
   } else {
     const attr = value.kind === "hand" ? "data-hand-card" : "data-equipment-card";
-    const figure = document.querySelector<HTMLElement>(`[${attr}="${card}"][data-card-owner="${owner}"]`);
+    const selector = `[${attr}="${card}"][data-card-owner="${owner}"]`;
+    const figure = value.newestInHand
+      ? Array.from(document.querySelectorAll<HTMLElement>(selector)).at(-1) ?? null
+      : document.querySelector<HTMLElement>(selector);
     node = figure?.querySelector<HTMLElement>("img, .card-back-art") ?? figure;
     if (figure) hide = figure;
     // Other players' private hand is represented by their seated card, never by
@@ -202,7 +205,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete
             face,
             deck,
             from: current.stage === "display-hand" ? display : endpoint("deck", deck),
-            to: current.stage === "draw-display" ? display : hand,
+            to: current.stage === "draw-display" ? display : { ...hand, newestInHand: current.stage === "display-hand" },
             equipment: false,
           });
         } else if (event.type === "klein_given") {

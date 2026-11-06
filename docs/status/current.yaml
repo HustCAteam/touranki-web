@@ -7,9 +7,13 @@ current_focus:
   task_id: "WEB-031"
   status: done
   summary: "命莲寺白牌改为可跨回合保留的私有手牌：抽到后不再强制立刻交付，玩家在本人普通行动窗口主动打出后才进入装备或选择收卡者流程；底部手牌抽屉支持多张扇形排列。"
-  next_action: "在本地继续试玩多张同名白牌、装备型白牌与跨回合保留场景，并处理后续确认的交互问题。"
-# 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。本次本地运行 pnpm check 与 20 项 Edge Playwright 端到端回归，未做手机真机验收或部署。
+  next_action: "在手机真机复核密集手牌与横屏操作。发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌的客户端刷新。"
+# 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
 verified:
+  - check: pr1_table_layout_hand_details_and_duplicate_draw
+    command: "pnpm check；pnpm test:e2e；OMP 三人对局、四视口命中、重复抽牌与私有信息探针"
+    result: pass
+    note: "本地 Chromium 的 26 项浏览器回归通过。844×390 下三副牌堆与六个场所无重叠；320×568 下直接触摸跳过按钮可进入攻击。种子 466 的真实三人局在第 16 轮持有十张牌，能打开所选非首张的详情并从窄屏出牌。组件回归另覆盖十二张手牌两端的触摸、重复牌按位置选择，以及同名新牌飞向新增槽，动画结束或取消后两份牌都可见。另以旧 Core 验证抽牌后立即交付及回应流程。"
   - check: persistent_kleinji_hand_and_explicit_play_local
     command: "touranki-core: go test ./...；touranki-server: go test ./...；touranki-web: PYTHONUTF8=1 pnpm check；隔离端口当前源码链路 CHROME_PATH=Edge pnpm test:e2e"
     result: pass
