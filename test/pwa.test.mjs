@@ -29,12 +29,13 @@ function dispatchFetch(overrides = {}) {
   };
 }
 
-test("authority, cross-origin and non-GET requests bypass worker caching", () => {
+test("authority, streamed audio, cross-origin and non-GET requests bypass worker caching", () => {
   const dispatch = dispatchFetch();
   for (const [url, method] of [
     [`${origin}/api/v1/rooms`, "GET"],
     [`${origin}/api/v1/rooms/room-1/state?since_seq=12`, "GET"],
     [`${origin}/api/v1/sessions`, "POST"],
+    [`${origin}/audio/yunliu.m4a`, "GET"],
     [`${origin}/upload`, "POST"],
     ["https://other.example/image.webp", "GET"],
   ]) {
