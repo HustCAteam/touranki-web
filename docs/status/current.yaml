@@ -4,12 +4,16 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
 current_focus:
-  task_id: "WEB-031"
+  task_id: "WEB-032"
   status: done
-  summary: "命莲寺白牌改为可跨回合保留的私有手牌：抽到后不再强制立刻交付，玩家在本人普通行动窗口主动打出后才进入装备或选择收卡者流程；底部手牌抽屉支持多张扇形排列。"
-  next_action: "在手机真机复核密集手牌与横屏操作。发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌的客户端刷新。"
+  summary: "装备牌、攻击免疫等持续状态与命莲寺记忆牌已从右下 HUD 迁入底部牌区，并与普通手牌统一采用悬浮展开的扇形布局；同一白牌被持有时隐藏重复记忆，离手后恢复记忆记录。"
+  next_action: "在手机真机复核密集手牌、装备与状态牌同时存在时的横竖屏操作。发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌的客户端刷新。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
 verified:
+  - check: persistent_cards_in_shared_hand_zone_local
+    command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test test/e2e/table.spec.ts:400 test/e2e/reactive-abilities.spec.ts:106"
+    result: pass
+    note: "2026-11-06：装备牌、攻击免疫状态与命莲寺记忆记录从 HUD 迁入底部牌区，并与实体手牌共用自适应扇形布局。持有中的命莲寺白牌不再重复显示记忆卡，牌离手后记忆恢复；牌区把手不再拦截卡牌 hover。合并远端多手牌选择器后，完整 pnpm check、白牌保留/打出/记忆恢复流程及装备牌迁移专项 Edge 用例通过。仅本地修改，未做手机真机验收或部署。"
   - check: pr1_table_layout_hand_details_and_duplicate_draw
     command: "pnpm check；pnpm test:e2e；OMP 三人对局、四视口命中、重复抽牌与私有信息探针"
     result: pass

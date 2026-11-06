@@ -470,6 +470,7 @@
   font: 10px/1 var(--serif);
   letter-spacing: 0.12em;
   cursor: default;
+  pointer-events: none;
 }
 
 .hand-zone-handle b {
@@ -483,6 +484,13 @@
   font: 700 11px/1 var(--number-font, monospace);
 }
 
+.hand-zone-handle small {
+  color: #a99d86;
+  font: 8px/1 var(--sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .player-hand-fan.hand-arc:hover,
 .player-hand-fan.hand-arc:focus-within {
   height: min(270px, 42vh);
@@ -493,20 +501,27 @@
   opacity: 0.42;
 }
 
-.player-hand-fan > .hand-card {
+.player-hand-fan > .fan-card {
+  position: absolute;
+  z-index: calc(10 + var(--fan-index, 0));
   bottom: -160px;
+  left: 50%;
   width: var(--hand-card-width);
   aspect-ratio: 560 / 806;
+  margin: 0;
   pointer-events: auto;
   transform:
     translateX(calc(-50% + var(--fan-offset, 0px)))
     translateY(var(--fan-depth, 0px))
     rotate(var(--fan-angle, 0deg));
+  transform-origin: 50% 120%;
   transition: bottom 220ms cubic-bezier(.2, .75, .2, 1), transform 180ms ease, filter 180ms ease;
+  filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.46));
 }
 
-.player-hand-fan.hand-arc:hover > .hand-card,
-.player-hand-fan.hand-arc:focus-within > .hand-card {
+.player-hand-fan.hand-arc:hover > .fan-card,
+.player-hand-fan.hand-arc:focus-within > .fan-card {
+  z-index: calc(90 + var(--fan-index, 0));
   bottom: 14px;
   transform:
     translateX(calc(-50% + var(--fan-offset, 0px)))
@@ -515,11 +530,11 @@
 }
 
 .player-hand-fan > .hand-card[data-selected] {
-  z-index: calc(20 + var(--fan-gaps));
+  z-index: 150;
 }
 
-.player-hand-fan > .hand-card:focus-visible {
-  z-index: calc(20 + var(--fan-gaps));
+.player-hand-fan > .fan-card:focus-visible {
+  z-index: 160;
   transform:
     translateX(calc(-50% + var(--fan-offset, 0px)))
     translateY(-10px)
@@ -527,19 +542,73 @@
     scale(1.08);
 }
 
-.player-hand-fan > .hand-card:focus-visible {
+.player-hand-fan > .fan-card:focus-visible {
   outline: 2px solid #e6c985;
   outline-offset: 4px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .player-hand-fan > .hand-card:hover {
-    z-index: calc(21 + var(--fan-gaps));
+  .player-hand-fan > .fan-card:hover {
+    z-index: 160;
     transform:
       translateX(calc(-50% + var(--fan-offset, 0px)))
       translateY(-10px)
       rotate(0deg)
       scale(1.08);
   }
+}
+
+.player-hand-fan > .hand-equipment-card {
+  border: 1px solid rgba(232, 216, 182, 0.5);
+  border-radius: 5px;
+  background: #090c11;
+}
+
+.player-hand-fan > .hand-equipment-card > .equip-card {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  transform: none;
+  border: 0;
+  background: #090c11;
+}
+
+.player-hand-fan > .hand-equipment-card > .equip-card img,
+.player-hand-fan > .hand-status-card .card-face,
+.player-hand-fan > .hand-memory-card .card-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.player-hand-fan > .hand-equipment-card figcaption,
+.player-hand-fan > .hand-status-card figcaption,
+.player-hand-fan > .hand-memory-card figcaption {
+  display: none;
+}
+
+.player-hand-fan > .hand-status-card,
+.player-hand-fan > .hand-memory-card {
+  border: 1px solid rgba(232, 216, 182, 0.5);
+  border-radius: 5px;
+  background: #090c11;
+  overflow: visible;
+}
+
+.fan-card-kind {
+  position: absolute;
+  z-index: 3;
+  top: 5px;
+  left: 5px;
+  padding: 3px 5px;
+  border: 1px solid #d6bc8470;
+  border-radius: 999px;
+  background: #111821e8;
+  color: #ead9b7;
+  font: 8px/1 var(--serif);
+  letter-spacing: .08em;
+  pointer-events: none;
 }
 
 
@@ -1104,7 +1173,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .player-hand-fan > .hand-card,
+  .player-hand-fan > .fan-card,
   .player-hand-fan.hand-arc,
   .player-hud .hud-equipment-cards .equip-card {
     transition: none;

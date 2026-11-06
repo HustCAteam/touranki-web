@@ -43,13 +43,15 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
     root.render(React.createElement(React.Fragment, null,
       React.createElement(PlayerHUD, {
         state, me: "me", priv: { abilities: options.omitAbility ? [] : [{ id: ability, usable: false, used: false }] },
-        equipmentPayloads: sources.equipment, abilityActions: sources.abilities, abilityPayloads: sources.abilityDrags,
+        abilityActions: sources.abilities, abilityPayloads: sources.abilityDrags,
         tableActions: sources.table, pending, onRespond: respond,
         onInspect: () => {},
         onAction: (action: { action: unknown }) => selected.push(action.action), onDragStart: () => {}, labelOf: (id: string) => id,
       }),
       React.createElement(HandFan, {
         me: "me", handCards: card ? [card] : [], pendingCard: card ?? null,
+        equipmentCards: state.players[0]?.equipment ?? [], equipmentPayloads: sources.equipment,
+        activeProtection: false, memory: [], players: state.players,
         handPayload: null, playActions: sources.hand, pending,
         onRespond: respond, onAction: (action: { action: unknown }) => selected.push(action.action),
         onDragStart: () => {}, labelOf: (id: string) => id,
@@ -103,6 +105,8 @@ test("ability context without a rendered spell keeps the affirmative prompt choi
 
 test("owned spell and equipment explanations remain inspectable outside the player's turn", async ({ page }) => {
   await mountReaction(page, "cirno_freeze_atmosphere");
+  await expect(page.locator(".hud-card-tray")).toHaveCount(0);
+  await expect(page.locator('.player-hand-fan [data-hand-equipment="hakurei_sake"]')).toBeVisible();
   await page.locator(".spell-card").hover();
   await expect(page.locator(".tip-stack")).toContainText("冻符「急冻大气」");
   await page.mouse.move(4, 4);

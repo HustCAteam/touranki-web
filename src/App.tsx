@@ -555,7 +555,6 @@ export function App() {
                 state={state}
                 priv={snap.priv}
                 me={me.player_id}
-                equipmentPayloads={mine.equipment}
                 abilityActions={mine.abilities}
                 abilityPayloads={mine.abilityDrags}
                 tableActions={mine.table.filter((action) =>
@@ -574,6 +573,11 @@ export function App() {
             <HandFan
               me={me.player_id}
               handCards={visibleHand}
+              equipmentCards={state.players[selfIndex]?.equipment ?? []}
+              equipmentPayloads={mine.equipment}
+              activeProtection={Boolean(state.players[selfIndex]?.attack_immune_until_move)}
+              memory={snap.priv?.klein_memory ?? []}
+              players={state.players}
               pendingCard={pendingCard}
               handPayload={mine.prompt}
               playActions={mine.hand}

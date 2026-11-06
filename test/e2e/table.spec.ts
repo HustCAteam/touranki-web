@@ -506,7 +506,7 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
 
   const handZone = host.locator(".table-stage > .player-hand-fan");
   await expect(handZone).toBeVisible();
-  await expect(handZone.getByRole("button", { name: "展开自己的手牌" })).toContainText("手牌1");
+  await expect(handZone.getByRole("button", { name: "展开自己的手牌" })).toContainText("手 1");
   const collapsedHand = await handCard.evaluate((node) => {
     const rect = node.getBoundingClientRect();
     return { visibleHeight: Math.max(0, innerHeight - rect.top), fullHeight: rect.height };
@@ -514,7 +514,7 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
   expect(collapsedHand.visibleHeight).toBeGreaterThan(20);
   expect(collapsedHand.visibleHeight).toBeLessThan(70);
   expect(collapsedHand.fullHeight).toBeGreaterThan(170);
-  await handZone.getByRole("button", { name: "展开自己的手牌" }).hover();
+  await handZone.hover({ position: { x: 8, y: 8 } });
   await expect.poll(() => handCard.evaluate((node) => {
     const rect = node.getBoundingClientRect();
     return {
@@ -537,7 +537,7 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
     };
   })).toEqual({ aboveHud: true, insideViewport: true });
   await host.setViewportSize({ width: 1440, height: 1100 });
-  await handZone.getByRole("button", { name: "展开自己的手牌" }).hover();
+  await handZone.hover({ position: { x: 8, y: 8 } });
 
   await handCard.hover();
 
@@ -584,16 +584,16 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
   await expect(host.locator(".status-phase")).toContainText("攻击");
   for (const participant of [host, receiver]) {
     await expect(participant.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
-    await participant.locator(".hud-record-card").last().hover();
+    await participant.locator(".hand-memory-card").last().hover();
     const history = participant.locator(".tip-panel");
     await expect(history).toContainText(names[0]!);
     await expect(history).toContainText(names[1]!);
     await expect(history).toContainText("什么都不会发生");
     await participant.mouse.move(4, 4);
   }
-  await expect(pages[2]!.locator(".hud-record-card")).toHaveCount(0);
+  await expect(pages[2]!.locator(".hand-memory-card")).toHaveCount(0);
   await host.reload();
-  await host.locator(".hud-record-card").last().focus();
+  await host.locator(".hand-memory-card").last().focus();
   await expect(host.locator(".tip-panel")).toContainText("什么都不会发生");
   await host.keyboard.press("Escape");
   await expect(host.locator(".tip-panel")).toHaveCount(0);
