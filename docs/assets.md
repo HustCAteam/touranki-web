@@ -66,6 +66,10 @@ python3 scripts/build_table_materials.py --font /path/to/NotoSerifCJK-Regular.tt
 
 将字体路径替换为本机实际文件；脚本默认查找 `/usr/share/fonts/noto-cjk/NotoSerifCJK-Regular.ttc`。共用卡背为 1120×1612 WebP，符卡印记为 512×512 WebP。本地 Caveat 数字字体的许可见 [`OFL-Caveat.txt`](../public/fonts/OFL-Caveat.txt)。
 
+## 背景音乐
+
+`public/audio/yunliu.m4a` 是《雲流れ》（云流），收录于みかん箱／Foxtail-Grass Studio 的《pastoral landscape》，编曲为ハム。音轨取自项目方提供的 MP4，项目方已确认可随本游戏分发。[曲目信息](https://music.163.com/song?id=785902)
+
 ## 审核数据
 
 ```bash

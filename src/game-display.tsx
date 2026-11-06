@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BackgroundMusic } from "./background-music.tsx";
 import "./game-display.css";
 
 type InstalledMode = "browser" | "standalone" | "fullscreen";
@@ -176,7 +177,7 @@ export function GameDisplayControls({ playing, onLeave }: {
         </button>
       )}
       <button type="button" onClick={() => setHelpOpen(true)} title={modeLabel} aria-haspopup="dialog">
-        应用显示
+        应用设置
       </button>
       <dialog
         ref={dialogRef}
@@ -185,7 +186,8 @@ export function GameDisplayControls({ playing, onLeave }: {
         aria-describedby="game-display-description"
         onCancel={() => setHelpOpen(false)}
       >
-        <h2 id="game-display-title" tabIndex={-1} autoFocus>显示与全屏应用</h2>
+        <h2 id="game-display-title" tabIndex={-1} autoFocus>应用设置</h2>
+        <BackgroundMusic />
         <p id="game-display-description">
           竖屏使用单屏缩略牌桌，横屏使用完整牌桌。普通全屏保持设备方向；也可以主动选择横屏全屏。
         </p>
@@ -205,7 +207,7 @@ export function GameDisplayControls({ playing, onLeave }: {
           {canToggleFullscreen && <button type="button" onClick={() => void toggleFullscreen()} disabled={busy}>{busy ? "切换中…" : fullscreenLabel}</button>}
           {fullscreenSupported && <button type="button" onClick={() => void toggleFullscreen(true)} disabled={busy}>横屏全屏</button>}
           {playing && <button type="button" onClick={onLeave}>离开牌桌</button>}
-          <button type="button" onClick={() => setHelpOpen(false)}>关闭说明</button>
+          <button type="button" onClick={() => setHelpOpen(false)}>关闭</button>
         </div>
       </dialog>
     </div>

@@ -1,5 +1,5 @@
 schema_version: 1
-updated_at: "2026-10-16"
+updated_at: "2026-11-06"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
@@ -10,6 +10,10 @@ current_focus:
   next_action: "真实iOS／Android设备复查软键盘、浏览器工具栏、安全区和PWA安装；浏览器模拟不承诺系统级全屏、方向锁定或不同系统字体逐像素相同。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。本次运行 pnpm check 和公网真实浏览器冒烟，未重跑完整端到端套件或手机真机验收。
 verified:
+  - check: background_music
+    command: "pnpm check；生产预览下运行 test/e2e/music.spec.ts"
+    result: pass
+    note: "在 320×568 的 Edge 与 Go 房间服务中验证默认《云流》播放、本机选曲、从大厅到牌桌连续播放、循环、暂停及恢复默认曲目。"
   - check: production_frontend_sync
     command: "pnpm install --frozen-lockfile --prod=false && pnpm check；证书指纹核验的 Portainer API 同步 Git bundle 与静态文件；公网 Chromium 实测"
     result: pass

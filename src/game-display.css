@@ -42,6 +42,30 @@
   background: #080a0ee8;
 }
 
+.background-music {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+}
+
+.background-music label {
+  display: grid;
+  gap: 4px;
+}
+
+.background-music audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.background-music button {
+  justify-self: start;
+}
+
 .game-display-dialog h2 {
   margin: 0 0 12px;
   color: var(--paper, #f6efe3);
