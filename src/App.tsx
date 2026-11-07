@@ -1,6 +1,6 @@
 // 应用外壳：入席 → 大厅 → 可直接操作实体牌、骰子、棋子与座席的牌桌。
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { areaLabel, buildDragSources, promptLegalAction, waitingText } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
@@ -21,9 +21,13 @@ import { GameDisplayControls } from "./game-display.tsx";
 import "./table-layout.css";
 import "./number-font.css";
 import {
+  AttackPhaseNotice,
   Board,
   DeckRow,
+  DrawnCardNotice,
   LogPanel,
+  PhasePassControl,
+  PlaceArrivalNotice,
   TableEffects,
   PlayerPanel,
   TableStatus,
@@ -159,7 +163,10 @@ function EienteiChoice({ target, choices, onChoose, onCancel }: {
 
 export function App() {
   const live = useSyncExternalStore(table.subscribe, table.getSnapshot);
-  const { snap, busy, event, diceOutcomes, cardEvents, motionState, handCard, motionKey, finishCards } = useTablePresentation(live);
+  const {
+    snap, busy, event, diceOutcomes, cardEvents, cardStage, motionState, handCards, handCard, pendingInHand, motionKey,
+    drawNoticeReady, finishCards, finishDrawNotice,
+  } = useTablePresentation(live);
   const [name, setName] = useState("");
   const [pinned, setPinned] = useState<string | null>(null);
   const [rollRequest, setRollRequest] = useState<{
@@ -167,6 +174,20 @@ export function App() {
   } | null>(null);
   const [eienteiTarget, setEienteiTarget] = useState<string | null>(null);
   const [settlementOpen, setSettlementOpen] = useState(false);
+  const [placeArrival, setPlaceArrival] = useState<{
+    key: string;
+    sourceSeq: number;
+    player: string;
+    slot: number;
+  } | null>(null);
+  const [attackNotice, setAttackNotice] = useState(false);
+  const seenMoveRef = useRef("");
+  const attackPhaseActiveRef = useRef(false);
+  const dismissPlaceArrival = useCallback(() => setPlaceArrival(null), []);
+  const dismissAttackNotice = useCallback(() => setAttackNotice(false), []);
+  const dismissDrawNotice = useCallback(() => {
+    if (motionKey) finishDrawNotice(motionKey);
+  }, [motionKey, finishDrawNotice]);
 
   useEffect(() => {
     if (table.getSnapshot().me) table.connect();
@@ -187,6 +208,35 @@ export function App() {
   const me = snap.me;
   const room = snap.room;
   const state = snap.state;
+
+  useEffect(() => {
+    seenMoveRef.current = "";
+    attackPhaseActiveRef.current = false;
+    setPlaceArrival(null);
+    setAttackNotice(false);
+  }, [live.roomId, room?.game_id]);
+
+  useEffect(() => {
+    const meId = me?.player_id;
+    if (!meId) return;
+    let latest: { key: string; player: string; slot: number } | null = null;
+    for (const frame of live.frames) {
+      for (const event of frame.events) {
+        if (event.type !== "move") continue;
+        const data = event.data ?? {};
+        const player = typeof data["player"] === "string" ? data["player"] : "";
+        const slot = typeof data["to_slot"] === "number" ? data["to_slot"] : -1;
+        const d4 = typeof data["d4"] === "number" ? data["d4"] : 0;
+        const d6 = typeof data["d6"] === "number" ? data["d6"] : 0;
+        if (player !== meId || slot < 0 || d4 <= 0 || d6 <= 0) continue;
+        latest = { key: `${event.seq}:${player}:${slot}:${d4}:${d6}`, player, slot };
+      }
+    }
+    if (!latest || latest.key === seenMoveRef.current) return;
+    seenMoveRef.current = latest.key;
+    setPlaceArrival({ ...latest, sourceSeq: live.seq });
+  }, [live.frames, live.seq, me?.player_id]);
+
   const playing = room?.phase === "running" || room?.phase === "finished";
   const pend = snap.pending;
   const mine = state && me ? buildDragSources(state, snap.legal, pend, me.player_id) : null;
@@ -198,7 +248,7 @@ export function App() {
           .map((option) => option.value)
           .filter((value): value is number => typeof value === "number")
       : undefined;
-  const pendingCard = busy ? handCard : pendingForMe?.private_info?.card ?? pendingForMe?.context?.card ?? null;
+  const pendingCard = handCard;
   const diceAction = mine?.table.find((action) => action.visual === "dice");
   const eienteiChoices = eienteiTarget ? snap.legal.filter((action) =>
     action.type === "area" && action.place === "eientei" && action.target === eienteiTarget,
@@ -207,6 +257,49 @@ export function App() {
     event.seq > rollRequest.seq && event.data?.["player"] === me?.player_id);
   const rolling = rollRequest !== null && !ownDicePresented;
   const interactionLocked = busy || rolling || eienteiTarget !== null;
+  // A gesture belongs to the state in which it started. Cancel its window
+  // listeners too, so a later pointerup cannot submit the captured old action.
+  useLayoutEffect(() => {
+    cancelDrag();
+    return cancelDrag;
+  }, [interactionLocked, live.seq, live.roomId, room?.game_id]);
+  const ownAttackActive = Boolean(
+    live.state && me && live.state.turn.player === me.player_id && live.state.turn.step === "attack",
+  );
+  const arrivalPlace = placeArrival
+    ? state?.board.places.find((place) => place.slot === placeArrival.slot) ?? null
+    : null;
+  const arrivalFlowActive = Boolean(
+    placeArrival &&
+    live.state?.turn.player === placeArrival.player &&
+    live.state.turn.step === "area" &&
+    (live.legal.some((action) => action.type === "area") || live.pending?.player === placeArrival.player),
+  );
+  const drawEvent = cardStage === "draw-display"
+    ? cardEvents.find((entry) => entry.type === "card_drawn" || entry.type === "klein_drawn")
+    : undefined;
+  const drawData = drawEvent?.data ?? {};
+  const drawCard = typeof drawData["card"] === "object" && drawData["card"] !== null
+    ? drawData["card"] as Record<string, unknown>
+    : null;
+  const drawnCardNotice = drawEvent && drawData["player"] === me?.player_id && typeof drawCard?.["id"] === "string"
+    ? {
+        card: { id: drawCard["id"], text: typeof drawCard["text"] === "string" ? drawCard["text"] : "" },
+        deck: typeof drawData["deck"] === "string" ? drawData["deck"] : drawEvent.type === "klein_drawn" ? "kleinji" : "",
+      }
+    : null;
+  const showDrawnCardNotice = Boolean(drawnCardNotice && motionKey);
+  useEffect(() => {
+    if (cardStage === "draw-display") setPlaceArrival(null);
+  }, [cardStage, motionKey]);
+  const showPlaceArrival = Boolean(
+    placeArrival && arrivalPlace && !drawnCardNotice && !diceAction && !busy && !rolling,
+  );
+  const showAttackNotice = Boolean(
+    attackNotice && ownAttackActive && !drawnCardNotice && !placeArrival && !busy && !rolling,
+  );
+  const phasePassAction = mine?.table.find((action) => action.visual === "pass") ?? null;
+  const noticeDimActive = showDrawnCardNotice || showPlaceArrival || showAttackNotice;
   const guideKind = placeChoices?.length ? "places" : mine?.decks.size ? "decks" : mine?.players.size ? "players" : null;
   const roll = ownDicePresented ? null : rollRequest ?? (diceAction && !busy ? {
     playerName: state?.players.find((player) => player.id === me?.player_id)?.name ?? me?.name ?? "",
@@ -222,6 +315,20 @@ export function App() {
   useEffect(() => {
     if (eienteiTarget && !eienteiChoices.length) setEienteiTarget(null);
   }, [eienteiTarget, eienteiChoices.length]);
+  useEffect(() => {
+    if (!placeArrival || live.seq <= placeArrival.sourceSeq || arrivalFlowActive) return;
+    setPlaceArrival(null);
+  }, [arrivalFlowActive, live.seq, placeArrival]);
+  useEffect(() => {
+    if (!ownAttackActive) {
+      attackPhaseActiveRef.current = false;
+      setAttackNotice(false);
+      return;
+    }
+    if (attackPhaseActiveRef.current) return;
+    attackPhaseActiveRef.current = true;
+    setAttackNotice(true);
+  }, [ownAttackActive]);
   const selfIndex = state && me
     ? state.players.findIndex((player) => player.id === me.player_id)
     : 0;
@@ -237,8 +344,14 @@ export function App() {
 
 
 
-  const dragStart = (event: React.PointerEvent, payload: DropPayload): void =>
+  const dragStart = (event: React.PointerEvent, payload: DropPayload): void => {
+    if (interactionLocked) return;
     startDrag(event, payload);
+  };
+  const dropObject = (id: string): void => {
+    if (interactionLocked) return;
+    dropTap(id);
+  };
   const sendObject = (object: ObjectAction): void => {
     if (interactionLocked) return;
     if (object.action.type === "area" && object.action.place === "eientei" && object.action.target) {
@@ -268,7 +381,7 @@ export function App() {
         isTurn={state.turn.player === player.id}
         privateRole={isMe ? snap.priv?.role_card ?? null : null}
         isMe={isMe}
-        onDropTap={dropTap}
+        onDropTap={dropObject}
         onDragStart={dragStart}
         sealPayload={mine.ownSeal}
         actions={mine.players.get(player.id) ?? []}
@@ -384,12 +497,41 @@ export function App() {
               room={room}
               notice={pendingForMe?.text ?? waiting}
             />
-            <section className="table-arena" inert={interactionLocked}>
+            {!showDrawnCardNotice && showPlaceArrival && arrivalPlace && (
+              <PlaceArrivalNotice
+                place={arrivalPlace}
+                requiresAction={arrivalFlowActive}
+                onDismiss={dismissPlaceArrival}
+                phaseAction={phasePassAction ? {
+                  label: phasePassAction.label,
+                  onActivate: () => sendObject(phasePassAction),
+                } : undefined}
+              />
+            )}
+            {!showDrawnCardNotice && !showPlaceArrival && showAttackNotice && (
+              <AttackPhaseNotice
+                onDismiss={dismissAttackNotice}
+                phaseAction={phasePassAction ? {
+                  label: phasePassAction.label,
+                  onActivate: () => sendObject(phasePassAction),
+                } : undefined}
+              />
+            )}
+            {!noticeDimActive && phasePassAction && (
+              <PhasePassControl action={{
+                label: phasePassAction.label,
+                onActivate: () => sendObject(phasePassAction),
+              }} />
+            )}
+
+            <section className="table-arena" data-interaction-locked={interactionLocked || undefined}>
               <div className="player-dock" aria-label="玩家座席">
                 {opponentSeats(state.players, me.player_id).map(({ player, themeIndex, position, fraction }) =>
                   playerPanel(player, themeIndex, position, fraction)
                 )}
               </div>
+
+              <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
 
             <Board
               state={state}
@@ -399,21 +541,21 @@ export function App() {
               playerActions={mine.players}
               onObjectAction={sendObject}
               onPickSlot={placeChoices ? respond : undefined}
-              onDropTap={dropTap}
+              onDropTap={dropObject}
               onPlayerPick={(playerId) => setPinned(playerId)}
             />
             </section>
 
-            <section className="table-console" inert={interactionLocked}>
-              <DeckRow decks={state.decks} payloads={mine.decks} onDragStart={dragStart} />
+            <section className="table-console" data-interaction-locked={interactionLocked || undefined}>
               <PlayerHUD
                 state={state}
                 priv={snap.priv}
                 me={me.player_id}
-                equipmentPayloads={mine.equipment}
                 abilityActions={mine.abilities}
                 abilityPayloads={mine.abilityDrags}
-                tableActions={mine.table.filter((action) => action.visual !== "dice")}
+                tableActions={mine.table.filter((action) =>
+                  action.visual !== "dice" && action.visual !== "pass"
+                )}
                 pending={pendingForMe}
                 onRespond={respond}
                 onAction={sendObject}
@@ -423,16 +565,25 @@ export function App() {
               >
                 {selfIndex >= 0 && playerPanel(state.players[selfIndex]!, selfIndex)}
               </PlayerHUD>
-              <HandFan
-                me={me.player_id}
-                handCard={pendingCard}
-                handPayload={mine.prompt}
-                pending={pendingForMe}
-                onRespond={respond}
-                onDragStart={dragStart}
-                labelOf={cardName}
-              />
             </section>
+            <HandFan
+              me={me.player_id}
+              handCards={handCards}
+              equipmentCards={state.players[selfIndex]?.equipment ?? []}
+              equipmentPayloads={mine.equipment}
+              activeProtection={Boolean(state.players[selfIndex]?.attack_immune_until_move)}
+              memory={snap.priv?.klein_memory ?? []}
+              players={state.players}
+              pendingCard={pendingCard}
+              pendingInHand={pendingInHand}
+              handPayload={mine.prompt}
+              playActions={mine.hand}
+              pending={pendingForMe}
+              onRespond={respond}
+              onAction={sendObject}
+              onDragStart={dragStart}
+              labelOf={cardName}
+            />
           </section>
 
 
@@ -454,7 +605,8 @@ export function App() {
           <ActionGuide
             kind={guideKind}
             targetsKey={guideKind === "places" ? (placeChoices ?? []).join(",") : [...(guideKind === "decks" ? mine.decks : mine.players).keys()].join(",")}
-            enabled={(state.turn.step === "area" || state.turn.step === "attack") && !interactionLocked && !pinned && !(settlementOpen && resultKey)}
+            enabled={Boolean(guideKind || phasePassAction || noticeDimActive) && (!interactionLocked || noticeDimActive) && !pinned && !(settlementOpen && resultKey)}
+            forceDim={noticeDimActive}
           />
           <TableEffects
             event={rolling ? null : event}
@@ -462,7 +614,16 @@ export function App() {
             diceOutcomes={diceOutcomes}
             roll={roll ? { ...roll, rolling, onRoll: () => { if (diceAction) sendObject(diceAction); } } : null}
           />
-          <CardMotionLayer key={room?.game_id ?? snap.roomId} events={cardEvents} state={motionState ?? state} me={me.player_id} sceneKey={motionKey} onComplete={finishCards} />
+          {showDrawnCardNotice && drawnCardNotice && (
+            <DrawnCardNotice
+              card={drawnCardNotice.card}
+              deck={drawnCardNotice.deck}
+              owner={me.player_id}
+              ready={drawNoticeReady}
+              onDismiss={dismissDrawNotice}
+            />
+          )}
+          <CardMotionLayer key={room?.game_id ?? snap.roomId} events={cardEvents} state={motionState ?? state} me={me.player_id} sceneKey={motionKey} stage={cardStage} onComplete={finishCards} />
           {eienteiTarget && eienteiChoices.length > 0 && (
             <EienteiChoice
               target={state.players.find((player) => player.id === eienteiTarget)?.name ?? eienteiTarget}

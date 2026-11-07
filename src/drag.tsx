@@ -32,9 +32,11 @@ export interface DragState {
   grabX: number;
   grabY: number;
   source: HTMLElement | null;
+  isCurrent: () => boolean;
 }
 
 let state: DragState | null = null;
+let stopPointerDrag: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -77,6 +79,7 @@ function clearDrag(): void {
 
 /** dropTap 供落点在「持牌待放」状态下被点击时调用。 */
 export function dropTap(id: string): void {
+  if (state && !state.isCurrent()) { cancelDrag(); return; }
   const payload = state?.payload;
   if (!payload) return;
   const action = payload.actions.get(id);
@@ -86,12 +89,20 @@ export function dropTap(id: string): void {
 }
 
 export function cancelDrag(): void {
+  stopPointerDrag?.();
   clearDrag();
 }
 
 export function startDrag(event: React.PointerEvent, payload: DropPayload): void {
   if (event.button !== 0 || payload.actions.size === 0) return;
+  if (stopPointerDrag) cancelDrag();
   event.preventDefault();
+  const origin = table.getSnapshot();
+  const isCurrent = () => {
+    const latest = table.getSnapshot();
+    return latest.seq === origin.seq && latest.roomId === origin.roomId && latest.me === origin.me;
+  };
+  const pointerId = event.pointerId;
   const startX = event.clientX;
   const startY = event.clientY;
   const host = event.currentTarget as HTMLElement;
@@ -104,6 +115,8 @@ export function startDrag(event: React.PointerEvent, payload: DropPayload): void
   let moved = false;
 
   const onMove = (moveEvent: PointerEvent): void => {
+    if (moveEvent.pointerId !== pointerId) return;
+    if (!isCurrent()) { cancelDrag(); return; }
     if (!moved && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 6) return;
     if (!moved) source.classList.add("is-drag-source");
     moved = true;
@@ -117,14 +130,15 @@ export function startDrag(event: React.PointerEvent, payload: DropPayload): void
       grabX,
       grabY,
       source,
+      isCurrent,
     };
     emit();
   };
 
   const onUp = (upEvent: PointerEvent): void => {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onUp);
+    if (upEvent.pointerId !== pointerId) return;
+    detach();
+    if (!isCurrent()) { clearDrag(); return; }
 
     if (moved) {
       const id = dropIdAt(upEvent.clientX, upEvent.clientY);
@@ -156,13 +170,25 @@ export function startDrag(event: React.PointerEvent, payload: DropPayload): void
       grabX,
       grabY,
       source: null,
+      isCurrent,
     };
     emit();
   };
 
+  const onCancel = (cancelEvent: PointerEvent): void => {
+    if (cancelEvent.pointerId === pointerId) cancelDrag();
+  };
+  const detach = (): void => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onCancel);
+    stopPointerDrag = null;
+  };
+  stopPointerDrag = detach;
+
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onUp);
+  window.addEventListener("pointercancel", onCancel);
 }
 
 /** DragGhost 按被拿起的实体牌尺寸跟随指针；非卡牌对象才回退为文字筹码。 */

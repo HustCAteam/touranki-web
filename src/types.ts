@@ -131,6 +131,7 @@ export interface KleinMemoryEntry {
   direction: string;
   card_id: string;
   text: string;
+  held?: boolean;
   judgment?: {
     seq: number;
     giver: string;
@@ -149,6 +150,7 @@ export interface AbilityState {
 
 export interface Private {
   role_card?: RoleCard;
+  hand?: CardBrief[];
   klein_memory?: KleinMemoryEntry[];
   abilities?: AbilityState[];
 }
@@ -196,7 +198,7 @@ export interface Pending {
   options: PromptOption[];
   allow_pass: boolean;
   context?: PromptContext;
-  private_info?: { card?: CardBrief };
+  private_info?: { card?: CardBrief; held?: boolean };
 }
 
 export interface GameEvent {

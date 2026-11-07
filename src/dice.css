@@ -13,12 +13,13 @@
   cursor: default;
   opacity: 1;
   transition: border-color 180ms ease;
-  pointer-events: none;
+  /* The disabled rolling/result tray still owns its screen area. Otherwise
+     hover hit-testing falls through to the place card directly underneath. */
+  pointer-events: auto;
 }
 
 .sequence-dice.continuous-dice.is-ready .dice-tray {
   cursor: pointer;
-  pointer-events: auto;
 }
 
 .sequence-dice.continuous-dice.is-ready .dice-tray:hover {

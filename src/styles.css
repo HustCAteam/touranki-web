@@ -1085,6 +1085,47 @@ select:focus {
   align-items: start;
 }
 
+.lobby-room-browser {
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+}
+
+.lobby-tabs {
+  display: flex;
+  margin: -9px -10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lobby-tabs button {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.lobby-tabs button:last-child {
+  border-right: 0;
+}
+
+.lobby-tabs button[aria-selected="true"] {
+  color: var(--kin);
+  background: rgba(201, 162, 39, 0.08);
+  box-shadow: inset 0 -2px 0 var(--kin);
+}
+
+.lobby-tabs button:focus-visible {
+  outline: 2px solid var(--kin);
+  outline-offset: -3px;
+}
+
+.lobby-panel[hidden] {
+  display: none;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
@@ -2167,9 +2208,9 @@ button.is-danger {
   }
 }
 
-/* 底部为实体牌堆、弃牌堆和自己的游戏对象；不设 Actions 面板。 */
+/* 实体牌堆与弃牌堆由桌面布局放到地点牌上方；不设 Actions 面板。 */
 
-.table-console > .decks {
+.table-arena > .decks {
   min-width: 0;
   min-height: 0;
   border: 0;
@@ -2577,6 +2618,243 @@ button.is-danger {
 .player-drawer.is-open ~ .log-drawer {
   visibility: hidden;
   pointer-events: none;
+}
+
+/* 移动结算后的落点提示：效果位于场地上方，实体场地卡落在牌桌下方空区。 */
+.place-arrival {
+  position: fixed;
+  z-index: 185;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: place-arrival-in 220ms ease-out both;
+}
+
+.place-arrival-effect,
+.place-arrival-card {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.place-arrival.is-action-required .place-arrival-effect-panel {
+  pointer-events: none;
+}
+
+.place-arrival-effect {
+  top: var(--arrival-main-bottom, 66vh);
+  left: var(--arrival-main-center, 50%);
+  display: grid;
+  gap: 8px;
+  width: min(520px, calc(100vw - 32px));
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.place-arrival-effect-panel {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px 15px;
+  border: 1px solid color-mix(in srgb, var(--arrival-accent) 76%, #d9c58f);
+  border-left-width: 4px;
+  border-radius: 7px;
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--arrival-accent) 18%, transparent), transparent 56%),
+    rgba(8, 13, 21, 0.96);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52);
+  color: #f5ecd9;
+  pointer-events: auto;
+}
+
+.place-arrival.is-passive .place-arrival-effect-panel,
+.place-arrival.is-passive .place-arrival-card {
+  cursor: pointer;
+}
+
+.drawn-card-notice.is-arriving .place-arrival-effect,
+.drawn-card-notice.is-arriving .place-arrival-card {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The reveal card is a real animation endpoint, so its geometry must not drift
+   under the generic notice entrance transform while the card is in flight. */
+.drawn-card-notice {
+  animation: none;
+}
+
+.place-arrival-effect-panel > small:first-child {
+  color: color-mix(in srgb, var(--arrival-accent) 62%, #f0dcae);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.place-arrival-effect h2 {
+  margin: 0;
+  color: #fff8e8;
+  font: 600 clamp(23px, 2.5vw, 34px)/1.1 serif;
+  letter-spacing: 0.09em;
+}
+
+.place-arrival-effect-copy {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: baseline;
+  margin: 2px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid rgba(238, 222, 187, 0.16);
+}
+
+.place-arrival-effect-copy b {
+  color: color-mix(in srgb, var(--arrival-accent) 64%, #f1ddb1);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.place-arrival-effect-copy span {
+  font-size: clamp(13px, 1.15vw, 16px);
+  line-height: 1.55;
+}
+
+.place-arrival-guidance {
+  color: #ecd28e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.place-arrival-lifecycle {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.place-arrival-skip {
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--arrival-accent) 68%, #d8bd7d);
+  border-radius: 5px;
+  background: rgba(46, 39, 29, 0.97);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+  color: #f3dfb4;
+  font: 600 13px/1.2 var(--serif);
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+
+.place-arrival-skip:hover {
+  background: rgba(70, 57, 38, 0.98);
+}
+
+.place-arrival-card {
+  top: var(--arrival-main-bottom, 66vh);
+  left: var(--arrival-card-center, 18vw);
+  width: min(clamp(150px, 14vw, 220px), calc(var(--arrival-room-below, 320px) * 5 / 7));
+  transform: translateX(-50%);
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.58));
+}
+
+.place-arrival-card .place-card {
+  width: 100%;
+  height: auto;
+  transform: none;
+  border-color: color-mix(in srgb, var(--arrival-accent) 72%, #f2dfb1);
+  box-shadow: 0 0 0 1px rgba(238, 220, 180, 0.15), 0 18px 38px rgba(0, 0, 0, 0.62);
+}
+
+.place-arrival-card .place-card:hover {
+  transform: none;
+}
+
+.drawn-card-preview .card-face {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 560 / 806;
+  border: 1px solid color-mix(in srgb, var(--arrival-accent) 72%, #f2dfb1);
+  border-radius: 7px;
+  object-fit: contain;
+  box-shadow: 0 0 0 1px rgba(238, 220, 180, 0.15), 0 18px 38px rgba(0, 0, 0, 0.62);
+}
+
+@keyframes place-arrival-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 700px) {
+  .place-arrival-effect {
+    top: var(--arrival-main-bottom, 64vh);
+    right: 10px;
+    left: 112px;
+    gap: 5px;
+    width: auto;
+    transform: none;
+  }
+
+  .place-arrival-effect-panel {
+    gap: 3px;
+    padding: 8px 9px 9px;
+  }
+
+  .place-arrival-effect h2 {
+    font-size: 20px;
+  }
+
+  .place-arrival-effect-copy {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-top: 4px;
+  }
+
+  .place-arrival-effect-copy span {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .place-arrival-guidance {
+    font-size: 10px;
+  }
+
+  .place-arrival-lifecycle {
+    font-size: 8px;
+  }
+
+  .place-arrival-skip {
+    min-height: 28px;
+    font-size: 10px;
+  }
+
+  .place-arrival-card {
+    top: var(--arrival-main-bottom, 64vh);
+    bottom: auto;
+    left: 8px;
+    width: 96px;
+    transform: none;
+  }
+
+  .attack-phase-notice .place-arrival-effect {
+    right: 10px;
+    left: 10px;
+  }
+}
+
+@media (max-height: 700px) and (orientation: landscape) {
+  .place-arrival-effect {
+    width: min(430px, 48vw);
+  }
+
+  .place-arrival-effect-panel {
+    padding: 9px 12px;
+  }
+
+  .place-arrival-effect h2 {
+    font-size: 21px;
+  }
+
+  .place-arrival-card {
+    width: min(13vw, 112px, calc(var(--arrival-room-below, 170px) * 5 / 7));
+  }
 }
 
 /* 事件按服务端顺序播放：开局发牌、回合切换、骰子与抽卡互不吞并。 */

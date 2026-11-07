@@ -62,6 +62,8 @@ export interface DragSources {
   equipment: Map<string, DropPayload>;
   /** 点击或拖动实体牌堆抽牌。 */
   decks: Map<string, DropPayload>;
+  /** 持久手牌上的主动打出动作。 */
+  hand: Map<string, ObjectAction>;
   /** 询问里若选项值是玩家，可把中央卡牌拖到对应玩家。 */
   prompt: DropPayload | null;
 }
@@ -144,6 +146,7 @@ export function buildDragSources(
   const abilityDrags = new Map<string, DropPayload>();
   const equipment = new Map<string, DropPayload>();
   const decks = new Map<string, DropPayload>();
+  const hand = new Map<string, ObjectAction>();
   const adjacent = new Map<string, Record<string, unknown>>();
   let role: ObjectAction | null = null;
 
@@ -230,6 +233,16 @@ export function buildDragSources(
         }
         break;
       }
+      case "play_card":
+        if (action.card) {
+          hand.set(action.card, {
+            label: `打出 ${label(action.card)}`,
+            action,
+            kind: "primary",
+            visual: "action",
+          });
+        }
+        break;
       case "ability": {
         const target = action.params?.["target"];
         const ability = action.ability ?? "";
@@ -343,6 +356,7 @@ export function buildDragSources(
         : null,
     equipment,
     decks,
+    hand,
     prompt: promptPayload,
   };
 }

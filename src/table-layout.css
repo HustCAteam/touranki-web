@@ -113,7 +113,7 @@
     /* Center inside the actual free band, not a fixed viewport percentage.
        The conservative 4.1 ratio leaves gutters around six 5:7 field cards. */
     width: min(
-      calc(100% - 2 * max(var(--deck-rail-width), var(--side-rail-width))),
+      calc(100% - 2 * var(--side-rail-width)),
       calc(var(--field-band) * 4.1),
       1500px
     );
@@ -126,25 +126,43 @@
     min-height: 0;
   }
 
-  .table-console > .decks {
+  .table-arena > .decks {
     position: absolute;
-    left: 0;
-    bottom: 8px;
-    width: var(--deck-rail-width);
-    height: auto;
+    z-index: 8;
+    top: calc(var(--upper-inset) + 4px);
+    left: 50%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(10px, 1.2vw, 24px);
+    width: min(680px, calc(100% - 2 * var(--side-rail-width)));
+    height: clamp(96px, calc(var(--field-band) * 0.24), 150px);
+    padding: 0;
+    transform: translateX(-50%);
   }
 
-  .table-console .deck-slot {
-    grid-template-columns: minmax(0, 1fr) 34px;
-    gap: 6px;
+  .table-arena > .decks .deck-slot {
+    grid-template-columns: minmax(0, 104px) minmax(26px, 40px);
+    justify-content: center;
+    align-items: end;
+    gap: 8px;
+    height: 100%;
+  }
+
+  .table-arena > .decks .deck {
+    width: auto;
+    height: 100%;
+  }
+
+  .table-arena > .decks .discard-pile {
+    width: auto;
+    height: min(72%, 96px);
   }
 }
 
 
 @media (orientation: portrait) and (max-width: 959px) {
   .app.is-playing .table-layout {
-    --portrait-console-height: clamp(160px, calc(var(--viewport-height) * .26), 200px);
-    --portrait-object-height: 44px;
+    --portrait-console-height: clamp(116px, calc(var(--viewport-height) * .20), 156px);
+    --portrait-deck-height: 44px;
     --portrait-seat-height: clamp(76px, calc((var(--viewport-height) - var(--safe-top) - var(--safe-bottom)) * .17), 116px);
     display: block;
     flex: 1;
@@ -185,7 +203,7 @@
   .app.is-playing .table-arena {
     position: relative;
     display: grid;
-    grid-template-rows: var(--portrait-seat-height) minmax(0, 1fr);
+    grid-template-rows: var(--portrait-seat-height) var(--portrait-deck-height) minmax(0, 1fr);
     gap: 4px;
     min-width: 0;
     min-height: 0;
@@ -205,6 +223,7 @@
     padding: 0;
     overflow: visible;
     pointer-events: auto;
+    grid-row: 1;
   }
 
   .app.is-playing .player-dock > .player-panel {
@@ -318,6 +337,7 @@
     min-height: 0;
     margin: 0;
     transform: none;
+    grid-row: 3;
   }
 
   .app.is-playing .table-arena > .board > .area {
@@ -424,19 +444,20 @@
   .app.is-playing .table-console {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, .58fr) minmax(0, .42fr);
-    grid-template-rows: var(--portrait-object-height) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 4px;
     min-width: 0;
     min-height: 0;
     height: var(--portrait-console-height);
   }
 
-  .app.is-playing .table-console > .decks {
+  .app.is-playing .table-arena > .decks {
     position: relative;
+    z-index: 8;
     inset: auto;
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     gap: 4px;
@@ -446,15 +467,15 @@
     padding: 0;
   }
 
-  .app.is-playing .table-console .deck-slot {
+  .app.is-playing .table-arena > .decks .deck-slot {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) 12px;
     align-items: stretch;
     gap: 2px;
   }
 
-  .app.is-playing .table-console .deck,
-  .app.is-playing .table-console .discard-pile {
+  .app.is-playing .table-arena > .decks .deck,
+  .app.is-playing .table-arena > .decks .discard-pile {
     width: 100%;
     height: 100%;
     min-height: 0;
@@ -463,17 +484,17 @@
     transform: none;
   }
 
-  .app.is-playing .table-console .deck-edge {
+  .app.is-playing .table-arena > .decks .deck-edge {
     inset: 0;
     transform: none;
   }
 
-  .app.is-playing .table-console .decks .card-back-image {
+  .app.is-playing .table-arena > .decks .card-back-image {
     object-fit: cover;
     object-position: center 35%;
   }
 
-  .app.is-playing .table-console .deck-count {
+  .app.is-playing .table-arena > .decks .deck-count {
     top: 1px;
     right: 1px;
     width: 15px;
@@ -481,7 +502,7 @@
     font-size: 11px;
   }
 
-  .app.is-playing .table-console .deck-name {
+  .app.is-playing .table-arena > .decks .deck-name {
     right: 0;
     bottom: 0;
     left: 0;
@@ -491,7 +512,7 @@
     letter-spacing: 0;
   }
 
-  .app.is-playing .table-console .discard-pile {
+  .app.is-playing .table-arena > .decks .discard-pile {
     display: flex;
     justify-content: space-between;
     overflow: hidden;
@@ -500,15 +521,19 @@
     line-height: 10px;
   }
 
-  .app.is-playing .table-console .discard-pile i {
+  .app.is-playing .table-arena > .decks .discard-pile i {
     padding: 0 1px;
   }
 
-  .app.is-playing .table-console .discard-pile b {
+  .app.is-playing .table-arena > .decks .discard-pile b {
     position: relative;
     right: auto;
     bottom: auto;
     font-size: 10px;
+  }
+
+  .app.is-playing .table-console > .player-hud {
+    grid-row: 1;
   }
 
   .app.is-playing .table-arena .object-choices {
@@ -585,6 +610,7 @@
   .app.is-playing .table-arena {
     --upper-inset: calc(var(--opponent-width) * 806 / 560 + 20px);
     --lower-inset: 0px;
+    --compact-deck-width: clamp(96px, 15vw, 150px);
     --field-band: max(0px, calc(100cqh - var(--upper-inset)));
   }
 
@@ -653,7 +679,9 @@
   .app.is-playing .table-arena > .board {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    width: min(calc(100% - 2 * var(--side-rail-width)), calc(var(--field-band) * 4.1));
+    /* Keep the deck rail beside the six places, inside the side seats. */
+    left: calc(50% + (var(--compact-deck-width) + 4px) / 2);
+    width: min(calc(100% - 2 * var(--side-rail-width) - var(--compact-deck-width) - 4px), calc(var(--field-band) * 4.1));
   }
 
   .app.is-playing .table-arena > .board > .area {
@@ -720,21 +748,29 @@
     font-size: clamp(5px, 10cqw, 11px);
   }
 
-  .app.is-playing .table-console > .decks {
-    bottom: 4px;
+  .app.is-playing .table-arena > .decks {
+    top: calc(var(--upper-inset) + var(--field-band) / 2);
+    left: var(--side-rail-width);
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: end;
-    gap: 7px;
-    padding: 0 6px 6px 0;
-  }
-
-  .app.is-playing .table-console .deck-slot {
-    grid-template-columns: minmax(0, 1fr) minmax(10px, 0.4fr);
-    align-items: end;
     gap: 3px;
+    width: var(--compact-deck-width);
+    height: min(var(--field-band), 78px);
+    transform: translateY(-50%);
   }
 
-  .app.is-playing .table-console .deck-count {
+  .app.is-playing .table-arena > .decks .deck-slot {
+    grid-template: minmax(0, 1fr) 12px / minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .app.is-playing .table-arena > .decks .deck,
+  .app.is-playing .table-arena > .decks .discard-pile {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .app.is-playing .table-arena > .decks .deck-count {
     top: 1px;
     right: 1px;
     width: 16px;
@@ -742,7 +778,7 @@
     font-size: 12px;
   }
 
-  .app.is-playing .table-console .deck-name {
+  .app.is-playing .table-arena > .decks .deck-name {
     right: 1px;
     bottom: 1px;
     left: 1px;
@@ -768,5 +804,219 @@
     max-width: 100%;
     padding: 2px;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Compact tables give phase actions their own row. The explanation can scroll
+   within that row; the skip button, board targets and hand stay independently usable. */
+@media (max-width: 959px), (orientation: landscape) and (max-height: 639px) {
+  .app.is-playing .table-stage:has(> .place-arrival) {
+    --compact-notice-height: var(--notice-band, clamp(58px, 13vh, 84px));
+    grid-template-rows: 20px var(--compact-notice-height) minmax(0, 1fr) var(--portrait-console-height, var(--console-height));
+  }
+
+  .app.is-playing .table-stage:has(> .phase-pass-control) {
+    --compact-notice-height: 30px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival {
+    position: relative;
+    inset: auto;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-card,
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect {
+    position: static;
+    min-height: 0;
+    transform: none;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-card {
+    order: -1;
+    align-self: center;
+    width: calc((var(--compact-notice-height) - 4px) * 5 / 7);
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-panel {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 4px 6px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-panel > small {
+    display: none;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect h2 {
+    font-size: 14px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-copy {
+    display: block;
+    margin: 2px 0;
+    padding: 0;
+    border: 0;
+    line-height: 1.25;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-copy b {
+    margin-right: 4px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-skip {
+    width: auto;
+    min-width: 64px;
+    min-height: 28px;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 959px), (orientation: landscape) and (max-height: 639px) {
+  .app.is-playing .table-stage {
+    --notice-band: 40px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: baseline;
+    gap: 0 6px;
+    padding: 2px 6px;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-effect-copy {
+    margin: 0;
+  }
+
+  .app.is-playing .table-stage > .place-arrival .place-arrival-guidance {
+    grid-column: 2;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+}
+
+/* 宽屏牌桌：三组场地按蓝上、红左下、绿右下排成三角，
+   三副牌堆则在右侧按红、绿、蓝纵向排列。紧凑横屏与竖屏沿用原布局。 */
+@media (min-width: 960px) and (min-height: 640px) {
+  .app.is-playing .table-arena > .board {
+    left: calc(50% - clamp(28px, 4.8vw, 100px));
+    bottom: 0;
+    display: block;
+    width: min(
+      calc(100% - 2 * var(--side-rail-width) - clamp(120px, 10vw, 160px)),
+      1120px
+    );
+    transform: translateX(-50%);
+  }
+
+  .app.is-playing .table-arena > .board > .area {
+    position: absolute;
+    width: min(46%, calc((var(--field-band) + var(--lower-inset)) * 0.70));
+    transform: translateX(-50%);
+  }
+
+  .app.is-playing .table-arena > .board > .area-0 {
+    bottom: 0;
+    left: 24%;
+  }
+
+  .app.is-playing .table-arena > .board > .area-1 {
+    top: 0;
+    left: 45%;
+  }
+
+  .app.is-playing .table-arena > .board > .area-2 {
+    right: auto;
+    bottom: 0;
+    left: 70%;
+  }
+
+  .app.is-playing .table-arena > .decks {
+    top: var(--upper-inset);
+    left: calc(50% + min(23vw, 470px));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(8px, 1.2vh, 14px);
+    width: clamp(108px, 8.5vw, 138px);
+    height: var(--field-band);
+    transform: none;
+  }
+
+  .app.is-playing .table-arena > .decks .deck-slot {
+    grid-template-columns: minmax(0, 1fr) clamp(20px, 1.7vw, 28px);
+    align-items: end;
+    gap: 5px;
+    height: 100%;
+  }
+
+  .app.is-playing .table-arena > .decks .deck {
+    align-self: end;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
+
+  .app.is-playing .table-arena > .decks .discard-pile {
+    width: 100%;
+    height: min(72%, 96px);
+  }
+
+  /* 宽屏提示回到牌桌中央：卡牌并入横向说明框，整体避开棋子所在高度。 */
+  .app.is-playing .place-arrival {
+    --center-notice-width: min(780px, calc(100vw - 64px));
+  }
+
+  .app.is-playing .place-arrival > .place-arrival-effect {
+    top: 53%;
+    left: 50%;
+    width: var(--center-notice-width);
+    transform: translate(-50%, -50%);
+  }
+
+  .app.is-playing .place-arrival > .place-arrival-card {
+    z-index: 1;
+    top: 53%;
+    bottom: auto;
+    left: calc(50% - var(--center-notice-width) / 2 + clamp(88px, 7vw, 108px));
+    width: clamp(145px, 11vw, 180px);
+    transform: translate(-50%, -50%);
+  }
+
+  .app.is-playing .place-arrival:has(> .place-arrival-card) .place-arrival-effect-panel {
+    min-height: clamp(210px, 21vh, 240px);
+    padding-left: clamp(205px, 16vw, 250px);
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1600px) and (min-height: 640px) {
+  .app.is-playing .table-arena > .board {
+    left: calc(50% + clamp(12px, 2vw, 28px));
+  }
+
+  .app.is-playing .table-arena > .decks {
+    left: calc(50% + min(32vw, 500px));
   }
 }

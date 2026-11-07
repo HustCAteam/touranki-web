@@ -13,9 +13,27 @@ async function seatPlayer(context: BrowserContext, name: string): Promise<Page> 
   await page.goto("/");
   await page.getByPlaceholder("名号").fill(name);
   await page.getByRole("button", { name: "入席" }).click();
-  await expect(page.getByRole("heading", { name: "開宴" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "開宴" })).toHaveAttribute("aria-selected", "true");
   return page;
 }
+
+test("大厅在同一面板切换開宴与入席，并保留表单输入", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await seatPlayer(context, `切替${stamp}`);
+  const createTab = page.getByRole("tab", { name: "開宴" });
+  const joinTab = page.getByRole("tab", { name: "入席" });
+  await expect(page.locator(".lobby-room-browser .lobby-block")).toHaveCount(1);
+  await expect(createTab).toHaveAttribute("aria-selected", "true");
+  await page.getByLabel("宴席之名").fill("保留的宴席名");
+  await joinTab.click();
+  await expect(page.getByRole("tabpanel", { name: "入席" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "開宴" })).toBeHidden();
+  await expect(page.getByPlaceholder("房间号 r-…")).toBeVisible();
+  await joinTab.press("ArrowLeft");
+  await expect(createTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("宴席之名")).toHaveValue("保留的宴席名");
+  await context.close();
+});
 
 test("三名玩家完成一回合", async ({ browser }) => {
   const names = [`検証甲${stamp}`, `検証乙${stamp}`, `検証丙${stamp}`];
@@ -35,6 +53,7 @@ test("三名玩家完成一回合", async ({ browser }) => {
 
   // 乙、丙按房间号入席
   for (const page of pages.slice(1)) {
+    await page.getByRole("tab", { name: "入席" }).click();
     await page.getByPlaceholder("房间号 r-…").fill(roomCode);
     await page.getByRole("button", { name: "参加", exact: true }).click();
     await expect(page.locator(".seat-list")).toBeVisible();
@@ -101,21 +120,153 @@ test("三名玩家完成一回合", async ({ browser }) => {
   const roll = actor.locator(".sequence-dice.is-ready").getByRole("button", { name: "掷 D4 + D6 移动" });
   await expect(roll).toHaveCSS("animation-name", "none");
   await expect(roll.locator(".effect-die").first()).toHaveCSS("animation-name", "none");
+  const diceRailLayout = await actor.evaluate(() => {
+    const tray = document.querySelector<HTMLElement>(".sequence-dice .dice-tray")!.getBoundingClientRect();
+    const pieces = [...document.querySelectorAll<HTMLElement>(".table-arena > .board .player-piece")]
+      .map((piece) => piece.getBoundingClientRect());
+    const otherPrompts = [...document.querySelectorAll<HTMLElement>(".place-arrival-effect, .place-arrival-card")]
+      .map((prompt) => prompt.getBoundingClientRect());
+    const overlaps = (left: DOMRect, right: DOMRect) =>
+      left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
+    return {
+      centered: Math.abs(tray.left + tray.width / 2 - window.innerWidth / 2) < 3,
+      originalShape: tray.width < 440 && tray.height >= 160,
+      clearPieces: pieces.every((piece) => !overlaps(tray, piece)),
+      clearOtherPrompts: otherPrompts.every((prompt) => !overlaps(tray, prompt)),
+    };
+  });
+  expect(diceRailLayout).toEqual({ centered: true, originalShape: true, clearPieces: true, clearOtherPrompts: true });
   await roll.click();
   await expect(actor.locator(".sequence-dice.is-ready")).toHaveCount(0);
   await expect(actor.locator(".sequence-dice .dice-pair")).toHaveAttribute("aria-label", /^四面骰 [1-4]，六面骰 [1-6]$/);
+  const resultTray = actor.locator(".sequence-dice .dice-tray");
+  await expect(resultTray).toHaveCSS("pointer-events", "auto");
+  const resultTrayBox = await resultTray.boundingBox();
+  expect(resultTrayBox).not.toBeNull();
+  const resultTrayCenter = {
+    x: resultTrayBox!.x + resultTrayBox!.width / 2,
+    y: resultTrayBox!.y + resultTrayBox!.height / 2,
+  };
+  await actor.mouse.move(resultTrayCenter.x, resultTrayCenter.y);
+  await expect.poll(() => actor.evaluate(({ x, y }) =>
+    Boolean(document.elementFromPoint(x, y)?.closest(".dice-tray")), resultTrayCenter,
+  )).toBe(true);
+  await expect(actor.locator(".tip-panel")).toHaveCount(0);
   await expect(actor.locator(".table-layout")).toHaveAttribute("aria-busy", "true");
   await expect(actor.locator(".player-panel.is-me.is-turn")).toBeVisible();
+  const placeArrival = actor.locator(".place-arrival[data-place]");
+  await expect(placeArrival).toBeVisible({ timeout: 10_000 });
+  await expect(placeArrival.locator(".place-arrival-card .place-card")).toHaveCount(1);
+  await expect(placeArrival.locator(".place-arrival-effect-copy")).toContainText("场所效果");
+  await expect(placeArrival.locator(".place-arrival-effect-copy span")).not.toHaveText("");
+  const spatialLayout = await actor.evaluate(() => {
+    const rect = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+    const placeRects = [...document.querySelectorAll<HTMLElement>(".table-arena > .board .place-card")]
+      .map((card) => card.getBoundingClientRect());
+    const deckRects = [...document.querySelectorAll<HTMLElement>(".table-arena > .decks .deck-slot")]
+      .map((slot) => slot.getBoundingClientRect());
+    const placeTop = Math.min(...placeRects.map((box) => box.top));
+    const placeBottom = Math.max(...placeRects.map((box) => box.bottom));
+    const placeLeft = Math.min(...placeRects.map((box) => box.left));
+    const placeRight = Math.max(...placeRects.map((box) => box.right));
+    const areaRects = [...document.querySelectorAll<HTMLElement>(".table-arena > .board > .area")]
+      .map((area) => area.getBoundingClientRect());
+    const overlaps = (left: DOMRect, right: DOMRect) =>
+      left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
+    return {
+      decksClearPlaces: deckRects.every((deck) => placeRects.every((place) => !overlaps(deck, place))),
+      decksVertical: deckRects[0]!.top < deckRects[1]!.top && deckRects[1]!.top < deckRects[2]!.top,
+      decksAligned: Math.max(...deckRects.map((box) => box.left)) - Math.min(...deckRects.map((box) => box.left)) < 3,
+      triangle: areaRects[1]!.top + 20 < areaRects[0]!.top &&
+        areaRects[1]!.top + 20 < areaRects[2]!.top &&
+        areaRects[0]!.left < areaRects[1]!.left && areaRects[1]!.left < areaRects[2]!.left,
+      areasClear: areaRects.every((area, index) =>
+        areaRects.every((other, otherIndex) => index === otherIndex || !overlaps(area, other))),
+      lowerAligned: Math.abs(areaRects[0]!.top - areaRects[2]!.top) < 3,
+      lowerLeftCenter: areaRects[0]!.left + areaRects[0]!.width / 2,
+      lowerRowTop: Math.min(areaRects[0]!.top, areaRects[2]!.top),
+      lowerRowBottom: Math.max(areaRects[0]!.bottom, areaRects[2]!.bottom),
+      minPlaceWidth: Math.min(...placeRects.map((place) => place.width)),
+      placeTop,
+      placeBottom,
+      placeCenter: (placeLeft + placeRight) / 2,
+      piecesClearPreview: [...document.querySelectorAll<HTMLElement>(".table-arena > .board .player-piece")]
+        .map((piece) => piece.getBoundingClientRect())
+        .every((piece) => !overlaps(piece, rect(".place-arrival-card"))),
+      piecesClearGuidance: [...document.querySelectorAll<HTMLElement>(".table-arena > .board .player-piece")]
+        .map((piece) => piece.getBoundingClientRect())
+        .every((piece) => !overlaps(piece, rect(".place-arrival-effect"))),
+      preview: rect(".place-arrival-card"),
+      guidance: rect(".place-arrival-effect"),
+    };
+  });
+  expect(spatialLayout.decksClearPlaces).toBe(true);
+  expect(spatialLayout.decksVertical).toBe(true);
+  expect(spatialLayout.decksAligned).toBe(true);
+  expect(spatialLayout.triangle).toBe(true);
+  expect(spatialLayout.areasClear).toBe(true);
+  expect(spatialLayout.lowerAligned).toBe(true);
+  expect(spatialLayout.minPlaceWidth).toBeGreaterThan(180);
+  expect(spatialLayout.piecesClearPreview).toBe(true);
+  expect(spatialLayout.piecesClearGuidance).toBe(true);
+  expect(spatialLayout.guidance.width).toBeGreaterThan(700);
+  expect(Math.abs(spatialLayout.guidance.x + spatialLayout.guidance.width / 2 - 720)).toBeLessThan(3);
+  expect(spatialLayout.preview.width).toBeGreaterThan(150);
+  expect(spatialLayout.preview.left).toBeGreaterThan(spatialLayout.guidance.left);
+  expect(spatialLayout.preview.right).toBeLessThan(spatialLayout.guidance.right);
+  await actor.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => actor.evaluate(() => {
+    const boardCards = [...document.querySelectorAll<HTMLElement>(".table-arena > .board .place-card")]
+      .map((card) => card.getBoundingClientRect());
+    const deckSlots = [...document.querySelectorAll<HTMLElement>(".table-arena > .decks .deck-slot")]
+      .map((slot) => slot.getBoundingClientRect());
+    const preview = document.querySelector<HTMLElement>(".place-arrival-card")!.getBoundingClientRect();
+    const guidance = document.querySelector<HTMLElement>(".place-arrival-effect")!.getBoundingClientRect();
+    const overlaps = (left: DOMRect, right: DOMRect) =>
+      left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
+    return {
+      decksClearPlaces: deckSlots.every((deck) => boardCards.every((place) => !overlaps(deck, place))),
+      previewClearPlaces: boardCards.every((place) => !overlaps(preview, place)),
+      guidanceClearPlaces: boardCards.every((place) => !overlaps(guidance, place)),
+      sideBySide: preview.right <= guidance.left,
+      insideViewport: preview.left >= 0 && guidance.right <= window.innerWidth && guidance.bottom <= window.innerHeight,
+    };
+  })).toEqual({
+    decksClearPlaces: true,
+    previewClearPlaces: true,
+    guidanceClearPlaces: true,
+    sideBySide: true,
+    insideViewport: true,
+  });
+  await actor.setViewportSize({ width: 1440, height: 1100 });
+  for (const [index, page] of pages.entries()) {
+    if (index !== actorIndex) await expect(page.locator(".place-arrival[data-place]")).toHaveCount(0);
+  }
   const skipArea = actor.getByRole("button", { name: "跳过场所行动", exact: true });
   await skipArea.click();
+  await expect(placeArrival).toHaveCount(0);
   await expect(actor.locator(".status-phase")).toContainText("攻击");
-  const endTurn = actor.getByRole("button", { name: "不攻击 · 结束回合", exact: true });
+  const attackNotice = actor.locator(".attack-phase-notice");
+  await expect(attackNotice).toBeVisible();
+  await expect(attackNotice.locator(".place-arrival-effect-copy")).toContainText("攻击方法");
+  await expect(actor.locator(".action-guide")).toHaveClass(/is-active/);
+  await expect(actor.locator(".action-guide")).toHaveCSS("opacity", "1");
+  await expect(attackNotice.getByRole("button", { name: "不攻击 · 结束回合", exact: true })).toBeVisible();
+  await expect(actor.locator(".player-hud").getByRole("button", { name: "不攻击 · 结束回合", exact: true })).toHaveCount(0);
+  for (const [index, page] of pages.entries()) {
+    if (index !== actorIndex) await expect(page.locator(".attack-phase-notice")).toHaveCount(0);
+  }
+  await attackNotice.locator(".place-arrival-effect-panel").click();
+  await expect(attackNotice).toHaveCount(0);
+  const endTurn = actor.locator(".phase-pass-control").getByRole("button", { name: "不攻击 · 结束回合", exact: true });
+  await expect(endTurn).toBeVisible();
+  await expect(actor.locator(".player-hud").getByRole("button", { name: "不攻击 · 结束回合", exact: true })).toHaveCount(0);
   await endTurn.click();
   await expect(actor.locator(".player-panel.is-me.is-turn")).toHaveCount(0);
 
   // 离席后同一会话能创建新房、刷新不会恢复旧局；另一名玩家可离席后加入新房。
   await actor.getByRole("button", { name: "離席" }).click();
-  await expect(actor.getByRole("heading", { name: "開宴" })).toBeVisible();
+  await expect(actor.getByRole("tab", { name: "開宴" })).toHaveAttribute("aria-selected", "true");
   await actor.getByLabel("宴席之名").fill(`新宴${stamp}`);
   await actor.getByRole("button", { name: "開宴" }).click();
   const nextRoom = await actor.locator(".room-head code").innerText();
@@ -124,7 +275,8 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(actor.locator(".room-head code")).toHaveText(nextRoom);
   const guest = pages[(actorIndex + 1) % pages.length]!;
   await guest.getByRole("button", { name: "離席" }).click();
-  await expect(guest.getByRole("heading", { name: "開宴" })).toBeVisible();
+  await expect(guest.getByRole("tab", { name: "開宴" })).toHaveAttribute("aria-selected", "true");
+  await guest.getByRole("tab", { name: "入席" }).click();
   await guest.getByPlaceholder("房间号 r-…").fill(nextRoom);
   await guest.getByRole("button", { name: "参加", exact: true }).click();
   await expect(actor.locator(".seat-list li")).toHaveCount(2);
@@ -245,7 +397,7 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
   await context.close();
 });
 
-test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async ({ browser }) => {
+test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", async ({ browser }) => {
   const names = [`手牌甲${stamp}`, `手牌乙${stamp}`, `手牌丙${stamp}`];
   const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext()));
   const pages: Page[] = [];
@@ -260,6 +412,7 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
   await host.getByRole("button", { name: "開宴" }).click();
   const roomCode = await host.locator(".room-head code").innerText();
   for (const page of pages.slice(1)) {
+    await page.getByRole("tab", { name: "入席" }).click();
     await page.getByPlaceholder("房间号 r-…").fill(roomCode);
     await page.getByRole("button", { name: "参加", exact: true }).click();
   }
@@ -280,6 +433,16 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
 
   const draw = host.locator("[data-card-flight]");
   await expect(draw).toBeVisible();
+  const drawnId = await draw.getAttribute("data-card-flight");
+  expect(drawnId).toMatch(/^kleinji_[a-z0-9_-]+$/);
+  const drawnNotice = host.locator(".drawn-card-notice");
+  await expect(drawnNotice).toHaveClass(/is-arriving/);
+  await expect(drawnNotice).toHaveAttribute("data-card-notice", drawnId!);
+  await expect(drawnNotice.locator(".drawn-card-preview .card-face")).toHaveAttribute(
+    "src",
+    new RegExp(`/cards/${drawnId}\\.webp$`),
+  );
+  await expect(host.locator(".hand-card")).toHaveCount(0);
   const travel = await draw.evaluate((node) => {
     const animation = node.getAnimations()[0]!;
     animation.pause();
@@ -292,12 +455,12 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
     const deck = box(document.querySelector('.deck[data-deck="kleinji"] .card-back-art')!);
     animation.currentTime = Number(animation.effect!.getTiming().duration);
     const landing = box(node);
-    const hand = box(document.querySelector(".hand-card img")!);
-    return { source, deck, landing, hand };
+    const display = box(document.querySelector(".drawn-card-preview .card-face")!);
+    return { source, deck, landing, display };
   });
   for (const dimension of ["x", "y", "width", "height"] as const) {
     expect(Math.abs(travel.source[dimension] - travel.deck[dimension])).toBeLessThan(1);
-    expect(Math.abs(travel.landing[dimension] - travel.hand[dimension])).toBeLessThan(1);
+    expect(Math.abs(travel.landing[dimension] - travel.display[dimension])).toBeLessThan(1);
   }
   // A suspended animation (e.g. a background tab) must not release the next action.
   await host.waitForTimeout(1200);
@@ -307,17 +470,82 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
   await expect
     .poll(async () => Number(await kleinDeck.locator(".deck-count").innerText()))
     .toBe(kleinBefore - 1);
+  await expect(drawnNotice).toHaveClass(/is-ready/);
+  await expect(drawnNotice).toHaveAttribute("data-ready", "true");
+  await expect(host.locator(".hand-card")).toHaveCount(0);
+  const displayBox = await drawnNotice.locator(".drawn-card-preview .card-face").boundingBox();
+  expect(displayBox).not.toBeNull();
+  await drawnNotice.locator(".place-arrival-effect-panel").click();
+  await expect(drawnNotice).toHaveCount(0);
 
-  const handCard = host.locator(".hand-card.is-playable");
+  const delivery = host.locator(`[data-card-flight="${drawnId}"]`);
+  await expect(delivery).toBeVisible();
+  const handCard = host.locator(`.hand-card[data-hand-card="${drawnId}"]`);
+  const deliveryTravel = await delivery.evaluate((node, source) => {
+    const animation = node.getAnimations()[0]!;
+    animation.pause();
+    const box = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    animation.currentTime = 0;
+    const start = box(node);
+    animation.currentTime = Number(animation.effect!.getTiming().duration);
+    const landing = box(node);
+    const hand = box(document.querySelector(`[data-hand-card="${node.getAttribute("data-card-flight")}"] img`)!);
+    return { start, source, landing, hand };
+  }, displayBox!);
+  for (const dimension of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs(deliveryTravel.start[dimension] - deliveryTravel.source[dimension])).toBeLessThan(1);
+    expect(Math.abs(deliveryTravel.landing[dimension] - deliveryTravel.hand[dimension])).toBeLessThan(1);
+  }
+  await delivery.evaluate((node) => node.getAnimations()[0]!.finish());
   await expect(handCard).toBeVisible();
-  await expect(handCard.locator("img")).toHaveAttribute(
-    "src",
-    /\/cards\/kleinji_[a-z0-9_-]+\.webp$/,
-  );
-  await expect(draw).toBeHidden({ timeout: 10_000 });
+  await expect(handCard.locator("img")).toHaveAttribute("src", new RegExp(`/cards/${drawnId}\\.webp$`));
+  await expect(delivery).toBeHidden({ timeout: 10_000 });
+
+  const handZone = host.locator(".table-stage > .player-hand-fan");
+  await expect(handZone).toBeVisible();
+  await expect(handZone.getByRole("button", { name: "展开自己的手牌" })).toContainText("手 1");
+  const collapsedHand = await handCard.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return { visibleHeight: Math.max(0, innerHeight - rect.top), fullHeight: rect.height };
+  });
+  expect(collapsedHand.visibleHeight).toBeGreaterThan(20);
+  expect(collapsedHand.visibleHeight).toBeLessThan(70);
+  expect(collapsedHand.fullHeight).toBeGreaterThan(170);
+  await handZone.hover({ position: { x: 8, y: 8 } });
+  await expect.poll(() => handCard.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return {
+      expanded: Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top) > 170,
+      clearBottom: rect.bottom <= innerHeight + 1,
+    };
+  })).toEqual({ expanded: true, clearBottom: true });
+  await host.mouse.move(4, 4);
+  await expect.poll(() => handCard.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return Math.max(0, innerHeight - rect.top) < 70;
+  })).toBe(true);
+  await host.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => host.evaluate(() => {
+    const hand = document.querySelector<HTMLElement>(".table-stage > .player-hand-fan")!.getBoundingClientRect();
+    const hud = document.querySelector<HTMLElement>(".table-console > .player-hud")!.getBoundingClientRect();
+    return {
+      aboveHud: hand.bottom <= hud.top + 5,
+      insideViewport: hand.left >= 0 && hand.right <= innerWidth,
+    };
+  })).toEqual({ aboveHud: true, insideViewport: true });
+  await host.setViewportSize({ width: 1440, height: 1100 });
+  await handZone.hover({ position: { x: 8, y: 8 } });
 
   await handCard.hover();
 
+  // 抽到白牌只收进手牌，不应立即强制选择收卡者；玩家主动点击打出后才进入交付询问。
+  await expect(host.locator(".status-guidance")).not.toContainText("拖给一名其他玩家");
+  await handCard.click();
+  await expect(host.locator(".status-guidance")).toContainText("拖给一名其他玩家");
+  await handCard.hover();
 
   const target = host.locator(".player-panel").filter({ hasText: names[1]! }).locator(".player-seal");
   const sourceBox = await handCard.boundingBox();
@@ -349,21 +577,23 @@ test("命莲寺卡进入弧形手牌并可拖出，第一回合可攻击", async
     /\/cards\/kleinji_[a-z0-9_-]+\.webp$/,
   );
   await expect(receiver.locator(".prompt-panel")).toHaveCount(0);
+  // 卡牌说明可在飞行动画中查看，但响应提交仍需等待动作锁解除。
+  await expect(receiver.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
   await receiver.getByRole("button", { name: /什么都不会发生/ }).click();
 
   await expect(host.locator(".status-phase")).toContainText("攻击");
   for (const participant of [host, receiver]) {
     await expect(participant.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
-    await participant.locator(".hud-record-card").last().hover();
+    await participant.locator(".hand-memory-card").last().hover();
     const history = participant.locator(".tip-panel");
     await expect(history).toContainText(names[0]!);
     await expect(history).toContainText(names[1]!);
     await expect(history).toContainText("什么都不会发生");
     await participant.mouse.move(4, 4);
   }
-  await expect(pages[2]!.locator(".hud-record-card")).toHaveCount(0);
+  await expect(pages[2]!.locator(".hand-memory-card")).toHaveCount(0);
   await host.reload();
-  await host.locator(".hud-record-card").last().focus();
+  await host.locator(".hand-memory-card").last().focus();
   await expect(host.locator(".tip-panel")).toContainText("什么都不会发生");
   await host.keyboard.press("Escape");
   await expect(host.locator(".tip-panel")).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { DieShape } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
@@ -11,20 +11,29 @@ import { GLOSSARY, abilityName, abilityTip, cardCopy, cardEffect, roleCopy } fro
 import { KleinMemoryCard } from "./klein-memory.tsx";
 import { cardAccent } from "./themes.ts";
 import { campLabel } from "./types.ts";
-import type { CardBrief, Pending, Private, State } from "./types.ts";
+import type { CardBrief, KleinMemoryEntry, Pending, PlayerState, Private, State } from "./types.ts";
 import "./player-hud.css";
 
 type DragStart = (event: PointerEvent, payload: DropPayload) => void;
 
+function fanStyle(index: number, total: number): CSSProperties {
+  const centered = index - (total - 1) / 2;
+  const fanGaps = Math.max(1, total - 1);
+  return {
+    "--fan-angle": `${centered * Math.min(5, 18 / fanGaps)}deg`,
+    "--fan-offset": `calc(${centered} * var(--hand-spacing))`,
+    "--fan-depth": `${Math.min(10, Math.abs(centered) * 5)}px`,
+    "--fan-index": index,
+  } as CSSProperties;
+}
 
 export function PlayerHUD({
-  state, priv, me, equipmentPayloads, abilityActions, abilityPayloads, tableActions, pending,
+  state, priv, me, abilityActions, abilityPayloads, tableActions, pending,
   onRespond, onAction, onDragStart, onInspect, labelOf, children,
 }: {
   state: State;
   priv: Private | null;
   me: string;
-  equipmentPayloads: Map<string, DropPayload>;
   abilityActions: ReadonlyMap<string, ObjectAction[]>;
   abilityPayloads: ReadonlyMap<string, DropPayload>;
   tableActions: ObjectAction[];
@@ -41,7 +50,6 @@ export function PlayerHUD({
   const role = priv?.role_card;
   const hp = role?.hp ?? mine.hp;
   const roleName = role ? roleCopy(role.id)?.name ?? role.name : "身份未明";
-  const memory = priv?.klein_memory ?? [];
   const card = pending?.private_info?.card ?? pending?.context?.card;
   // Only move acceptance out of the prompt when a rendered physical object owns it.
   // Reactive abilities may be offered even though their ordinary active-use flag is false.
@@ -117,29 +125,6 @@ export function PlayerHUD({
           );
         })}
       </div>
-          <div className="hud-card-tray" aria-label="装备与作用记录">
-            <div className="hud-equipment-cards" data-equipment-zone={me}>
-              {mine.equipment.map((id) => {
-                const payload = equipmentPayloads.get(id);
-                return <EquipmentCard key={id} id={id} label={labelOf(id)} owner={me} onDragStart={payload ? (event) => onDragStart(event, payload) : undefined} />;
-              })}
-            </div>
-            {mine.attack_immune_until_move && (
-              <figure className="hud-record-card is-active" {...tip({ title: labelOf("hakurei_sangetsu_hideout"), kicker: "生效中", summary: "不受攻击伤害，直到本人下次开始移动。", image: cardImage("hakurei_sangetsu_hideout") ?? undefined, color: cardAccent("hakurei_sangetsu_hideout") })}>
-                <CardFace id="hakurei_sangetsu_hideout" alt={labelOf("hakurei_sangetsu_hideout")} />
-                <figcaption>攻击免疫</figcaption>
-              </figure>
-            )}
-            {memory.map((entry, index) => (
-              <KleinMemoryCard
-                className="hud-record-card"
-                key={`${entry.seq}-${index}`}
-                entry={entry}
-                players={state.players}
-                labelOf={labelOf}
-              />
-            ))}
-          </div>
           {pending?.kind === "choose_equipment" && <div className="hud-equipment-choices" aria-label={pending.text}>
             {pending.options.map((option, index) => (
               <button type="button" className="equipment-choice" key={`${pending.prompt_id}-${index}`} onClick={() => onRespond(option.value)} aria-label={option.label}>
@@ -188,53 +173,194 @@ export function PlayerHUD({
   );
 }
 
-export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragStart, labelOf }: {
+export function HandFan({
+  me, handCards, equipmentCards, equipmentPayloads, activeProtection, memory, players,
+  pendingCard, pendingInHand, handPayload, playActions, pending, onRespond, onAction, onDragStart, labelOf,
+}: {
   me: string;
-  handCard: CardBrief | null;
+  handCards: CardBrief[];
+  equipmentCards: string[];
+  equipmentPayloads: ReadonlyMap<string, DropPayload>;
+  activeProtection: boolean;
+  memory: readonly KleinMemoryEntry[];
+  players: readonly PlayerState[];
+  pendingCard: CardBrief | null;
+  pendingInHand: boolean;
   handPayload: DropPayload | null;
+  playActions: ReadonlyMap<string, ObjectAction>;
   pending: Pending | null;
   onRespond: (value: unknown) => void;
+  onAction: (action: ObjectAction) => void;
   onDragStart: DragStart;
   labelOf: (id: string) => string;
 }) {
-  const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && handCard && pending.options.some((option) => option.value === true);
-  const reviewed = handCard ? cardCopy(handCard.id) : undefined;
+  const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && pendingCard && pending.options.some((option) => option.value === true);
+  const transient = pendingCard && !pendingInHand;
+  const visibleHand = transient ? [...handCards, pendingCard] : handCards;
+  const [selection, setSelection] = useState<{ index: number; id: string } | null>(null);
+  const activeIndex = selection && visibleHand[selection.index]?.id === selection.id ? selection.index : 0;
+  const detailCard = visibleHand[activeIndex];
+  const selectCard = (index: number) => {
+    const card = visibleHand[index];
+    if (card) setSelection({ index, id: card.id });
+  };
+  const reviewed = detailCard ? cardCopy(detailCard.id) : undefined;
   const detailDialog = useRef<HTMLDialogElement>(null);
   const detailTitle = useId();
   useLayoutEffect(() => {
     detailDialog.current?.close();
-  }, [handCard?.id, handCard?.text]);
+  }, [activeIndex, detailCard?.id, detailCard?.text, me]);
+  // 抽到的命莲寺牌会同时进入实体手牌与私有记忆。持有期间只展示实体牌，
+  // 避免同一卡面在扇区重叠并拦截点击；牌离手后再显示对应记录。
+  const heldCounts = new Map<string, number>();
+  for (const card of handCards) heldCounts.set(card.id, (heldCounts.get(card.id) ?? 0) + 1);
+  const hiddenMemory = new Set<number>();
+  const hideHeldRecord = (entry: KleinMemoryEntry, index: number) => {
+    const held = heldCounts.get(entry.card_id) ?? 0;
+    if (held <= 0) return;
+    heldCounts.set(entry.card_id, held - 1);
+    hiddenMemory.add(index);
+  };
+  // Held records follow hand order. During draw-display the newest physical card
+  // is still absent, so only consume records represented by the visible hand.
+  memory.forEach((entry, index) => {
+    if (entry.direction === "drawn" && entry.held === true) hideHeldRecord(entry, index);
+  });
+  // Older servers lack the occurrence marker: retain received/resolved history,
+  // and match the most recent unresolved draws instead of the oldest same ID.
+  for (let index = memory.length - 1; index >= 0; index--) {
+    const entry = memory[index]!;
+    if (entry.direction === "drawn" && entry.held === undefined && !entry.judgment) hideHeldRecord(entry, index);
+  }
+  const visibleMemory = memory.filter((_, index) => !hiddenMemory.has(index));
+  const recordCount = visibleMemory.length + (activeProtection ? 1 : 0);
+  const itemCount = visibleHand.length + equipmentCards.length + recordCount;
+  if (itemCount === 0) return null;
+  const pendingIndex = transient ? handCards.length : pendingCard
+    ? handCards.findIndex((card) => card.id === pendingCard.id)
+    : -1;
+  const fanGaps = Math.max(1, itemCount - 1);
   return (
-    <div className="player-hand-fan hand-arc" data-hand-zone={me} aria-label="自己的手牌">
-      {handCard && <figure
-        className={`hand-card${handPayload || showCardUse ? " is-playable" : ""}`}
-        data-hand-card={handCard.id}
-        data-card-owner={me}
-        key={handCard.id}
-        style={{ "--fan-angle": "-4deg", "--fan-offset": "0px", "--fan-depth": "0px", "--fan-index": 0 } as CSSProperties}
-        onPointerDown={handPayload ? (event) => onDragStart(event, handPayload) : undefined}
-        onClick={showCardUse ? () => onRespond(true) : undefined}
-        role={showCardUse ? "button" : undefined}
-        tabIndex={showCardUse ? 0 : undefined}
-        onKeyDown={showCardUse ? (event) => {
-          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRespond(true); }
-        } : undefined}
-        {...tip({
-          title: labelOf(handCard.id),
-          kicker: "手牌",
-          summary: reviewed ? undefined : cardEffect(handCard.id, handCard.text),
-          detail: handPayload?.label ?? (showCardUse ? "点击使用这张卡。" : "当前正在等待这张卡结算。"),
-          titleRuns: reviewed?.nameRuns,
-          reviewLines: reviewed?.lines,
-          image: cardImage(handCard.id) ?? undefined,
-          color: cardAccent(handCard.id),
-          layout: "card",
-        })}
-      >
-        <img src={cardImage(handCard.id) ?? ""} alt={`${labelOf(handCard.id)}卡面`} onError={cardFallback} draggable={false} />
-        <figcaption>{labelOf(handCard.id)}</figcaption>
-      </figure>}
-      {handCard && <>
+    <div
+      className={`player-hand-fan hand-arc${itemCount > 1 ? " has-multiple" : ""}`}
+      data-hand-zone={me}
+      data-equipment-zone={me}
+      tabIndex={0}
+      aria-label="自己的手牌、装备与状态牌区"
+      style={{ "--fan-gaps": fanGaps } as CSSProperties}
+    >
+      <button type="button" className="hand-zone-handle" aria-label="展开自己的手牌">
+        <span>牌区</span><b>{itemCount}</b>
+        <small>手 {visibleHand.length} · 装 {equipmentCards.length} · 状 {recordCount}</small>
+      </button>
+      {detailCard && <div className="hand-tools">
+        {visibleHand.length > 1 && (
+          <select aria-label="选择手牌" value={activeIndex} onChange={(event) => selectCard(Number(event.currentTarget.value))}>
+            {visibleHand.map((card, index) => (
+              <option key={`${card.id}-${index}`} value={index}>{index + 1} · {labelOf(card.id)}</option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          className="hand-details"
+          aria-haspopup="dialog"
+          onClick={() => detailDialog.current?.showModal()}
+        >手牌详情</button>
+      </div>}
+      {visibleHand.map((card, index) => {
+        const isPendingCard = index === pendingIndex;
+        const payload = isPendingCard ? handPayload : null;
+        const canConfirm = Boolean(isPendingCard && showCardUse);
+        const playAction = transient && isPendingCard ? null : playActions.get(card.id) ?? null;
+        const cardReviewed = cardCopy(card.id);
+        const activate = canConfirm
+          ? () => onRespond(true)
+          : playAction
+            ? () => onAction(playAction)
+            : undefined;
+        return (
+          <figure
+            className={`fan-card hand-card${payload || activate ? " is-playable" : ""}`}
+            data-hand-card={card.id}
+            data-transient-card={transient && isPendingCard ? card.id : undefined}
+            data-hand-index={index}
+            data-selected={selection && activeIndex === index ? true : undefined}
+            data-card-owner={me}
+            key={transient && isPendingCard ? `pending-${card.id}` : `${card.id}-${index}`}
+            style={fanStyle(index, itemCount)}
+            onFocus={() => selectCard(index)}
+            onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
+            onClick={activate}
+            role={activate ? "button" : undefined}
+            tabIndex={0}
+            onKeyDown={activate ? (event) => {
+              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); }
+            } : undefined}
+            {...tip({
+              title: labelOf(card.id),
+              kicker: "手牌",
+              summary: cardReviewed ? undefined : cardEffect(card.id, card.text),
+              detail: payload?.label ?? (canConfirm ? "点击使用这张卡。" : playAction?.label ?? "这张牌可以保留，等轮到自己时再打出。"),
+              titleRuns: cardReviewed?.nameRuns,
+              reviewLines: cardReviewed?.lines,
+              image: cardImage(card.id) ?? undefined,
+              color: cardAccent(card.id),
+              layout: "card",
+            })}
+          >
+            <img src={cardImage(card.id) ?? ""} alt={`${labelOf(card.id)}卡面`} onError={cardFallback} draggable={false} />
+            <figcaption>{labelOf(card.id)}</figcaption>
+          </figure>
+        );
+      })}
+      {equipmentCards.map((id, equipmentIndex) => {
+        const index = visibleHand.length + equipmentIndex;
+        const payload = equipmentPayloads.get(id);
+        return (
+          <div
+            className={`fan-card hand-equipment-card${payload ? " is-playable" : ""}`}
+            data-hand-equipment={id}
+            key={`equipment-${id}-${equipmentIndex}`}
+            style={fanStyle(index, itemCount)}
+          >
+            <span className="fan-card-kind">装备</span>
+            <EquipmentCard
+              id={id}
+              label={labelOf(id)}
+              owner={me}
+              onDragStart={payload ? (event) => onDragStart(event, payload) : undefined}
+            />
+          </div>
+        );
+      })}
+      {activeProtection && (
+        <figure
+          className="fan-card hand-status-card"
+          data-hand-status="hakurei_sangetsu_hideout"
+          style={fanStyle(visibleHand.length + equipmentCards.length, itemCount)}
+          tabIndex={0}
+          {...tip({ title: labelOf("hakurei_sangetsu_hideout"), kicker: "持续生效中", summary: "不受攻击伤害，直到本人下次开始移动。", image: cardImage("hakurei_sangetsu_hideout") ?? undefined, color: cardAccent("hakurei_sangetsu_hideout"), layout: "card" })}
+        >
+          <span className="fan-card-kind">状态</span>
+          <CardFace id="hakurei_sangetsu_hideout" alt={labelOf("hakurei_sangetsu_hideout")} />
+          <figcaption>攻击免疫</figcaption>
+        </figure>
+      )}
+      {visibleMemory.map((entry, memoryIndex) => {
+        const index = visibleHand.length + equipmentCards.length + (activeProtection ? 1 : 0) + memoryIndex;
+        return (
+          <KleinMemoryCard
+            className="fan-card hand-memory-card"
+            style={fanStyle(index, itemCount)}
+            key={`${entry.seq}-${memoryIndex}`}
+            entry={entry}
+            players={players}
+            labelOf={labelOf}
+          />
+        );
+      })}
+      {detailCard && <>
         <button
           type="button"
           className="hand-details portrait-detail-trigger"
@@ -248,11 +374,11 @@ export function HandFan({ me, handCard, handPayload, pending, onRespond, onDragS
           onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
         >
           <header>
-            <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(handCard.id)}</h2>
+            <h2 id={detailTitle}>{reviewed ? <ReviewedText lines={[reviewed.nameRuns]} /> : labelOf(detailCard!.id)}</h2>
             <button type="button" autoFocus onClick={() => detailDialog.current?.close()}>关闭</button>
           </header>
-          <CardFace id={handCard.id} alt={labelOf(handCard.id)} />
-          {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(handCard.id, handCard.text)}</p>}
+          <CardFace id={detailCard!.id} alt={labelOf(detailCard!.id)} />
+          {reviewed ? <ReviewedText lines={reviewed.lines} className="hand-detail-copy" /> : <p>{cardEffect(detailCard!.id, detailCard!.text)}</p>}
         </dialog>
       </>}
     </div>

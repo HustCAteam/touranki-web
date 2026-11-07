@@ -1,6 +1,6 @@
 // 入席与房间大厅：创建会话 → 创建/加入房间 → 准备 → 开局。
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { tip } from "./assets.tsx";
 import { MODE_LABEL } from "./glossary.ts";
@@ -22,6 +22,11 @@ function RoomBrowser({ me }: { me: Session }) {
   const [abilities, setAbilities] = useState(true);
   const [seed, setSeed] = useState("");
   const [joinId, setJoinId] = useState("");
+  const [activeTab, setActiveTab] = useState<"create" | "join">("create");
+  const createTabId = useId();
+  const joinTabId = useId();
+  const createPanelId = useId();
+  const joinPanelId = useId();
   const [busy, setBusy] = useState(false);
 
   const refresh = async () => {
@@ -51,9 +56,29 @@ function RoomBrowser({ me }: { me: Session }) {
   };
 
   return (
-    <div className="lobby">
+    <div className="lobby lobby-room-browser">
       <section className="lobby-block">
-        <h2 className="section-title">開宴</h2>
+        <div className="lobby-tabs" role="tablist" aria-label="宴席操作" onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const next = event.key === "Home" ? "create" : event.key === "End" ? "join"
+            : activeTab === "create" ? "join" : "create";
+          setActiveTab(next);
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next === "create" ? 0 : 1]?.focus();
+        }}>
+          <button type="button" role="tab" id={createTabId} aria-controls={createPanelId}
+            aria-selected={activeTab === "create"} tabIndex={activeTab === "create" ? 0 : -1}
+            onClick={() => setActiveTab("create")}>
+            開宴
+          </button>
+          <button type="button" role="tab" id={joinTabId} aria-controls={joinPanelId}
+            aria-selected={activeTab === "join"} tabIndex={activeTab === "join" ? 0 : -1}
+            onClick={() => setActiveTab("join")}>
+            入席
+          </button>
+        </div>
+        <div className="lobby-panel" id={createPanelId} role="tabpanel"
+          aria-labelledby={createTabId} hidden={activeTab !== "create"}>
         <form
           className="form-grid"
           onSubmit={(event) => {
@@ -125,10 +150,10 @@ function RoomBrowser({ me }: { me: Session }) {
             開宴
           </button>
         </form>
-      </section>
+        </div>
 
-      <section className="lobby-block">
-        <h2 className="section-title">入席</h2>
+        <div className="lobby-panel" id={joinPanelId} role="tabpanel"
+          aria-labelledby={joinTabId} hidden={activeTab !== "join"}>
         <form
           className="join-row"
           onSubmit={(event) => {
@@ -163,6 +188,7 @@ function RoomBrowser({ me }: { me: Session }) {
           ))}
           {rooms.length === 0 && <li className="is-empty">暂无公开的宴席</li>}
         </ul>
+        </div>
       </section>
     </div>
   );

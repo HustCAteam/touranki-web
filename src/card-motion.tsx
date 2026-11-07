@@ -1,16 +1,18 @@
-import { useLayoutEffect, useRef } from "react";
+import { Component, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cardImage } from "./assets.tsx";
 import type { GameEvent, State } from "./types.ts";
+import type { CardStage } from "./presentation.ts";
 
-type Endpoint = { kind: "deck" | "discard" | "hand" | "equipment"; owner: string; card: string };
+type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "transient" | "equipment"; owner: string; card: string; newestInHand?: boolean };
 type Geometry = { x: number; y: number; width: number; height: number; a: number; b: number; c: number; d: number };
 type Surface = { node: HTMLElement; hide?: HTMLElement | undefined; geometry: Geometry };
-type Move = { card: string; face: string; deck: string; from: Endpoint; to: Endpoint; equipment: boolean };
+type Move = { card: string; face: string; deck: string; from: Endpoint; to: Endpoint; equipment: boolean; source?: Geometry | undefined };
+type QueuedEvent = { event: GameEvent; sources: ReadonlyMap<string, Geometry> };
 type Flight = { node: HTMLElement; animation: Animation; move: Move; destination: Surface; restore: () => void };
 
 const endpoint = (kind: Endpoint["kind"], owner: string, card = ""): Endpoint => ({ kind, owner, card });
-const endpointKey = (value: Endpoint) => JSON.stringify([value.kind, value.owner, value.card]);
+const endpointKey = (value: Endpoint) => JSON.stringify([value.kind, value.owner, value.card, Boolean(value.newestInHand)]);
 const text = (value: unknown): string => typeof value === "string" ? value : "";
 const deckOf = (id: string): string => ["hakurei", "moriya", "kleinji"].find((deck) => id.startsWith(`${deck}_`)) ?? "";
 const eventKey = (event: GameEvent) => `${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
@@ -59,9 +61,16 @@ function surface(value: Endpoint): Surface | null {
     node = document.querySelector(`.deck[data-deck="${owner}"] .card-back-art`);
   } else if (value.kind === "discard") {
     node = document.querySelector(`[data-discard-deck="${owner}"]`);
+  } else if (value.kind === "display") {
+    const figure = document.querySelector<HTMLElement>(`[data-display-card="${card}"][data-card-owner="${owner}"]`);
+    node = figure?.querySelector<HTMLElement>(".card-face") ?? figure;
+    if (figure) hide = figure;
   } else {
-    const attr = value.kind === "hand" ? "data-hand-card" : "data-equipment-card";
-    const figure = document.querySelector<HTMLElement>(`[${attr}="${card}"][data-card-owner="${owner}"]`);
+    const attr = value.kind === "hand" ? "data-hand-card" : value.kind === "transient" ? "data-transient-card" : "data-equipment-card";
+    const selector = `[${attr}="${card}"][data-card-owner="${owner}"]${value.kind === "hand" ? ":not([data-transient-card])" : ""}`;
+    const figure = value.newestInHand
+      ? Array.from(document.querySelectorAll<HTMLElement>(selector)).at(-1) ?? null
+      : document.querySelector<HTMLElement>(selector);
     node = figure?.querySelector<HTMLElement>("img, .card-back-art") ?? figure;
     if (figure) hide = figure;
     // Other players' private hand is represented by their seated card, never by
@@ -81,9 +90,12 @@ function transform(rect: Geometry, width: number, height: number): string {
 }
 
 function rememberSurfaces(cache: Map<string, Geometry>): void {
+  // Transient endpoints belong to this commit, not to a later same-ID card.
+  // Queued events keep their own pre-mutation copy when the endpoint disappears.
+  for (const key of cache.keys()) if (key.startsWith('["transient",')) cache.delete(key);
   const next = new Map<string, Geometry>();
-  for (const node of document.querySelectorAll<HTMLElement>("[data-hand-card][data-card-owner], [data-equipment-card][data-card-owner]")) {
-    const kind = node.hasAttribute("data-hand-card") ? "hand" : "equipment";
+  for (const node of document.querySelectorAll<HTMLElement>("[data-hand-card][data-card-owner], [data-equipment-card][data-card-owner], [data-display-card][data-card-owner]")) {
+    const kind = node.hasAttribute("data-transient-card") ? "transient" : node.hasAttribute("data-hand-card") ? "hand" : node.hasAttribute("data-equipment-card") ? "equipment" : "display";
     const value = endpoint(kind, node.dataset.cardOwner!, node.getAttribute(`data-${kind}-card`)!);
     const measured = surface(value);
     if (measured) next.set(endpointKey(value), measured.geometry);
@@ -108,9 +120,20 @@ function rememberSurfaces(cache: Map<string, Geometry>): void {
   while (cache.size > 128) cache.delete(cache.keys().next().value!);
 }
 
+// A layout effect runs after React has removed/reordered the outgoing hand.
+// Capture its actual pose before DOM mutation, including local focus/hover changes.
+class SourceSnapshot extends Component<{ capture: () => void; children: ReactNode }> {
+  getSnapshotBeforeUpdate() {
+    this.props.capture();
+    return null;
+  }
+  componentDidUpdate() {}
+  render() { return this.props.children; }
+}
+
 /** Moves visual cards between real endpoints of the currently presented action. */
-export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
-  events: GameEvent[]; state: State; me: string; sceneKey: string | null; onComplete: (key: string) => void;
+export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete }: {
+  events: GameEvent[]; state: State; me: string; sceneKey: string | null; stage: CardStage | null; onComplete: (key: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const schedule = useRef<() => void>(() => {});
@@ -119,16 +142,17 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
     previous: State | null;
     seen: Set<string>;
     cache: Map<string, Geometry>;
-    events: GameEvent[];
-    changes: Map<string, { from: string; to: string; deck: string }>;
+    events: QueuedEvent[];
+    changes: Map<string, { from: string; to: string; deck: string; source?: Geometry | undefined }>;
     active: Map<string, Flight>;
     landed: Map<string, { destination: string; time: number }>;
     frame: number;
     state: State;
     sceneKey: string | null;
+    stage: CardStage | null;
     completedKey: string | null;
     onComplete: (key: string) => void;
-  }>({ previous: null, seen: new Set(), cache: new Map(), events: [], changes: new Map(), active: new Map(), landed: new Map(), frame: 0, state, sceneKey: null, completedKey: null, onComplete });
+  }>({ previous: null, seen: new Set(), cache: new Map(), events: [], changes: new Map(), active: new Map(), landed: new Map(), frame: 0, state, sceneKey: null, stage: null, completedKey: null, onComplete });
 
   useLayoutEffect(() => {
     const current = runtime.current;
@@ -166,7 +190,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
 
     const flush = () => {
       current.frame = 0;
-      const batch = current.events.splice(0).sort((a, b) => a.seq - b.seq);
+      const batch = current.events.splice(0).sort((a, b) => a.event.seq - b.event.seq);
       const changes = new Map(current.changes);
       current.changes.clear();
       if (!root.current || reduced.matches || typeof Element.prototype.animate !== "function") {
@@ -175,11 +199,13 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
       }
       const owners = ownership(current.state);
       const moves = new Map<string, Move>();
-      const merge = (move: Move) => {
+      const merge = (move: Move, sources: ReadonlyMap<string, Geometry>) => {
+        move.source = sources.get(endpointKey(move.from)) ??
+          (move.from.kind === "hand" || move.from.kind === "transient" || move.from.kind === "equipment" ? sources.get(`player:${move.from.owner}`) : undefined);
         const prior = moves.get(move.card);
-        moves.set(move.card, prior ? { ...move, from: prior.from, face: move.face || prior.face } : move);
+        moves.set(move.card, prior ? { ...move, from: prior.from, source: prior.source, face: move.face || prior.face } : move);
       };
-      for (const event of batch) {
+      for (const { event, sources } of batch) {
         const data = event.data ?? {};
         const face = text(data.card && typeof data.card === "object" ? (data.card as Record<string, unknown>).id : "");
         const id = face || text(data.card_id);
@@ -187,24 +213,34 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
         const deck = text(data.deck) || (event.type.startsWith("klein_") ? "kleinji" : deckOf(id));
         const key = id || `hidden:${event.seq}:${player}:${deck}`;
         const hand = endpoint("hand", player, id);
+        const transient = endpoint("transient", player, id);
+        const sourceHand = sources.has(endpointKey(transient)) ? transient : hand;
         const draw = event.type === "card_drawn" || event.type === "klein_drawn";
         if (draw) {
           if (!deck) continue;
-          merge({ card: key, face, deck, from: endpoint("deck", deck), to: hand, equipment: false });
+          const display = endpoint("display", player, id);
+          merge({
+            card: key,
+            face,
+            deck,
+            from: current.stage === "display-hand" ? display : endpoint("deck", deck),
+            to: current.stage === "draw-display" ? display : surface(transient)?.hide ? transient : { ...hand, newestInHand: current.stage === "display-hand" },
+            equipment: false,
+          }, sources);
         } else if (event.type === "klein_given") {
-          merge({ card: key, face, deck, from: hand, to: endpoint("hand", text(data.target), id), equipment: false });
+          merge({ card: key, face, deck, from: sourceHand, to: endpoint("transient", text(data.target), id), equipment: false }, sources);
         } else if (event.type === "card_resolved" || event.type === "klein_resolved") {
-          if (deck) merge({ card: key, face, deck, from: hand, to: endpoint("discard", deck), equipment: false });
+          if (deck) merge({ card: key, face, deck, from: transient, to: endpoint("discard", deck), equipment: false }, sources);
         } else if (event.type === "equipment_gained") {
           const change = changes.get(id);
           const sourceOwner = change?.from || text(data.by);
           // Prefer a real former owner or the pending card in hand. A deck source
           // is only justified by a matching draw or a decreased deck count.
-          const cachedHand = current.cache.has(endpointKey(hand));
-          const from = sourceOwner ? endpoint("equipment", sourceOwner, id) : cachedHand ? hand : change?.deck ? endpoint("deck", change.deck) : null;
-          if (from || moves.has(key)) merge({ card: key, face: id, deck, from: from ?? moves.get(key)!.from, to: endpoint("equipment", player, id), equipment: true });
+          const cachedHand = sources.has(endpointKey(sourceHand));
+          const from = sourceOwner ? endpoint("equipment", sourceOwner, id) : cachedHand ? sourceHand : change?.deck ? endpoint("deck", change.deck) : null;
+          if (from || moves.has(key)) merge({ card: key, face: id, deck, from: from ?? moves.get(key)!.from, to: endpoint("equipment", player, id), equipment: true }, sources);
         } else if (event.type === "equipment_lost" && !owners.has(id) && deck) {
-          merge({ card: key, face: id, deck, from: endpoint("equipment", player, id), to: endpoint("discard", deck), equipment: true });
+          merge({ card: key, face: id, deck, from: endpoint("equipment", player, id), to: endpoint("discard", deck), equipment: true }, sources);
         }
       }
       // Loot and other engine paths can move equipment without an individual
@@ -216,7 +252,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
           current.cache.has(endpointKey(endpoint("hand", change.to, card))) ? endpoint("hand", change.to, card) :
           change.deck ? endpoint("deck", change.deck) : null;
         const to = change.to ? endpoint("equipment", change.to, card) : deck ? endpoint("discard", deck) : null;
-        if (to && (from || existing)) moves.set(card, { card, face: card, deck, from: existing?.from ?? from!, to, equipment: true });
+        if (to && (from || existing)) moves.set(card, { card, face: card, deck, from: existing?.from ?? from!, source: existing?.source ?? change.source, to, equipment: true });
       }
       for (const move of moves.values()) {
         const destination = surface(move.to);
@@ -225,8 +261,8 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
         if (active && endpointKey(active.move.to) === targetKey) continue;
         const landed = current.landed.get(move.card);
         if (move.equipment && landed?.destination === targetKey && performance.now() - landed.time < 1500) continue;
-        const from = active ? geometry(active.node) : current.cache.get(endpointKey(move.from)) ?? surface(move.from)?.geometry ??
-          (move.from.kind === "hand" || move.from.kind === "equipment" ? current.cache.get(`player:${move.from.owner}`) : undefined);
+        const from = active ? geometry(active.node) : move.source ?? current.cache.get(endpointKey(move.from)) ?? surface(move.from)?.geometry ??
+          (move.from.kind === "hand" || move.from.kind === "transient" || move.from.kind === "equipment" ? current.cache.get(`player:${move.from.owner}`) : undefined);
         if (active) finish(move.card, active);
         if (!from || !destination) continue;
         // A removed hand/equipment card retains its last committed source pose.
@@ -336,6 +372,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
     const current = runtime.current;
     current.state = state;
     current.sceneKey = sceneKey;
+    current.stage = stage;
     current.onComplete = onComplete;
     const before = current.previous;
     const oldOwners = before ? ownership(before) : new Map<string, string>();
@@ -348,17 +385,27 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
         const prior = current.changes.get(card);
         const deck = deckOf(card);
         const drawn = deck && (before.decks[deck]?.remaining ?? 0) > (state.decks[deck]?.remaining ?? 0);
-        current.changes.set(card, { from: prior?.from ?? from, to, deck: drawn ? deck : prior?.deck ?? "" });
+        const source = endpoint(from ? "equipment" : "hand", from || to, card);
+        current.changes.set(card, {
+          from: prior?.from ?? from, to, deck: drawn ? deck : prior?.deck ?? "",
+          source: prior?.source ?? current.cache.get(endpointKey(source)),
+        });
       }
     }
     for (const event of events) {
-      const key = eventKey(event);
+      const key = `${sceneKey ?? "history"}|${eventKey(event)}`;
       if (current.seen.has(key)) continue;
       current.seen.add(key);
       // Only queued live scenes reach this layer; snapshots/history have no scene key.
-      if (sceneKey && relevant[event.type] && (event.visibility !== "private" || event.to?.includes(me))) current.events.push(event);
+      if (sceneKey && relevant[event.type] && (event.visibility !== "private" || event.to?.includes(me))) {
+        // Keep this source snapshot with the event; later commits, viewport
+        // measurements and duplicate-ID survivors must not replace its origin.
+        current.events.push({ event, sources: new Map(current.cache) });
+      }
     }
-    if (current.seen.size > 512) current.seen = new Set(events.map(eventKey));
+    // Keep the exact scene-qualified keys used above, including the current
+    // scene when its completion causes another render.
+    while (current.seen.size > 512) current.seen.delete(current.seen.values().next().value!);
     current.previous = state;
     retarget.current = () => {
     for (const flight of current.active.values()) {
@@ -398,5 +445,5 @@ export function CardMotionLayer({ events, state, me, sceneKey, onComplete }: {
     if (current.events.length || current.changes.size || (sceneKey && sceneKey !== current.completedKey)) schedule.current();
   });
 
-  return createPortal(<div ref={root} aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 110, overflow: "visible" }} />, document.body);
+  return createPortal(<SourceSnapshot capture={() => rememberSurfaces(runtime.current.cache)}><div ref={root} aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 110, overflow: "visible" }} /></SourceSnapshot>, document.body);
 }

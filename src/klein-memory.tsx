@@ -1,13 +1,15 @@
+import type { CSSProperties } from "react";
 import { CardFace, cardImage, tip } from "./assets.tsx";
 import { cardCopy } from "./glossary.ts";
 import { cardAccent } from "./themes.ts";
 import type { KleinMemoryEntry, PlayerState } from "./types.ts";
 
-export function KleinMemoryCard({ entry, players, labelOf, className }: {
+export function KleinMemoryCard({ entry, players, labelOf, className, style }: {
   entry: KleinMemoryEntry;
   players: readonly PlayerState[];
   labelOf: (id: string) => string;
   className: string;
+  style?: CSSProperties | undefined;
 }) {
   const reviewed = cardCopy(entry.card_id);
   const name = reviewed?.name ?? labelOf(entry.card_id);
@@ -24,6 +26,7 @@ export function KleinMemoryCard({ entry, players, labelOf, className }: {
   return (
     <figure
       className={className}
+      style={style}
       tabIndex={0}
       aria-label={`命莲寺记录：${name} · ${direction}。${handling}。看到的卡面：${observedText}`}
       {...tip({

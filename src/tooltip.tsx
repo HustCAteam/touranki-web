@@ -215,9 +215,14 @@ export function TooltipLayer() {
       if (!pointerHost) return;
       const next = event.relatedTarget;
       if (next instanceof Node && pointerHost.contains(next)) return;
+      const leftDismissedHost = pointerHost === dismissedHost;
       pointerHost = null;
-      releaseDismissal();
-      showAtHost(focusedHost);
+      if (leftDismissedHost) dismissedHost = null;
+      else releaseDismissal();
+      // A mouse click also focuses buttons. Leaving a clicked card should clear
+      // its dismissal without immediately reopening the focus tooltip; hovering
+      // it again can then inspect it normally.
+      showAtHost(leftDismissedHost ? null : focusedHost);
     };
     const focusIn = (event: FocusEvent): void => {
       const target = event.target;

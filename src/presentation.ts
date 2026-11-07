@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { table } from "./store.ts";
 import type { PresentationFrame, TableSnapshot } from "./store.ts";
-import type { CardBrief, GameEvent } from "./types.ts";
+import type { CardBrief, GameEvent, Pending, Private } from "./types.ts";
 
 const CARD_EVENTS: Record<string, true> = {
   card_drawn: true, card_resolved: true, klein_drawn: true, klein_given: true,
@@ -9,7 +9,8 @@ const CARD_EVENTS: Record<string, true> = {
 };
 const NO_EVENTS: GameEvent[] = [];
 type AttackRoll = { event: GameEvent; outcomes: GameEvent[] };
-type Scene = { event: GameEvent | null; cards: GameEvent[] | null; through: number; duration: number; settleEquipment?: boolean; diceOutcomes?: GameEvent[] };
+export type CardStage = "draw-display" | "display-hand";
+type Scene = { event: GameEvent | null; cards: GameEvent[] | null; through: number; duration: number; cardStage?: CardStage; settleEquipment?: boolean; diceOutcomes?: GameEvent[] };
 
 function playersAt(frame: PresentationFrame, through: number, settled = false) {
   if (!frame.before || settled) return frame.state.players;
@@ -27,7 +28,7 @@ function playersAt(frame: PresentationFrame, through: number, settled = false) {
   return frame.state.players.map((player) => ({ ...player, equipment: equipment.get(player.id) ?? player.equipment }));
 }
 
-function scenesFor(frame: PresentationFrame, previousAttack: AttackRoll | null) {
+function scenesFor(frame: PresentationFrame, previousAttack: AttackRoll | null, me: string) {
   const scenes: Scene[] = [];
   let attack = previousAttack;
   let attackScene: Scene | undefined;
@@ -58,6 +59,17 @@ function scenesFor(frame: PresentationFrame, previousAttack: AttackRoll | null) 
       continue;
     }
     if (CARD_EVENTS[event.type]) {
+      const card = data["card"] as CardBrief | undefined;
+      const ownVisibleDraw = (event.type === "card_drawn" || event.type === "klein_drawn") &&
+        player === me && Boolean(card?.id) && (event.visibility !== "private" || event.to?.includes(me));
+      if (ownVisibleDraw) {
+        // The physical card first travels to the shared reveal position. Only
+        // after the player has inspected it does the authoritative hand state
+        // become visible and receive the same card in a second journey.
+        scenes.push({ event: null, cards: [event], through: through - 1, duration: 0, cardStage: "draw-display" });
+        scenes.push({ event: null, cards: [event], through, duration: 0, cardStage: "display-hand" });
+        continue;
+      }
       // Drawing, giving and discarding the same card are separate journeys.
       // Only equipment changes are coalesced, so a loss + gain is one transfer.
       const previous = scenes.at(-1);
@@ -98,19 +110,36 @@ function scenesFor(frame: PresentationFrame, previousAttack: AttackRoll | null) 
   return { scenes, attack };
 }
 
-function handAt(frame: PresentationFrame, through: number, me: string): CardBrief | null {
-  const pending = frame.beforePending?.player === me ? frame.beforePending : null;
-  let hand = pending?.private_info?.card ?? pending?.context?.card ?? null;
+function pendingHand(pending: Pending | null, priv: Private | null, me: string) {
+  const own = pending?.player === me ? pending : null;
+  const card = own?.private_info?.card ?? own?.context?.card ?? null;
+  // Explicit authority survives intervening actions and reloads. Older Core
+  // versions omit the marker; a received card still never represents Hand.
+  const held = own?.private_info?.held ?? Boolean(card && own?.kind !== "klein_resolve" &&
+    priv?.hand?.some((entry) => entry.id === card.id));
+  return { card, held };
+}
+
+function drawnIntoHand(frame: PresentationFrame, card: CardBrief): boolean {
+  const before = frame.beforePriv?.hand?.reduce((n, entry) => n + Number(entry.id === card.id), 0) ?? 0;
+  const after = frame.priv?.hand?.reduce((n, entry) => n + Number(entry.id === card.id), 0) ?? 0;
+  return after > before;
+}
+
+function handAt(frame: PresentationFrame, through: number, me: string) {
+  let hand = pendingHand(frame.beforePending, frame.beforePriv, me);
   for (const event of frame.events.slice(0, through + 1)) {
     const data = event.data ?? {};
     const card = data["card"] as CardBrief | undefined;
-    if ((event.type === "card_drawn" || event.type === "klein_drawn") && data["player"] === me) hand = card ?? null;
-    if (event.type === "klein_given") {
-      if (data["player"] === me) hand = null;
-      if (data["target"] === me) hand = card ?? null;
+    if ((event.type === "card_drawn" || event.type === "klein_drawn") && data["player"] === me) {
+      hand = { card: card ?? null, held: Boolean(card && drawnIntoHand(frame, card)) };
     }
-    if ((event.type === "card_resolved" || event.type === "klein_resolved") && data["player"] === me) hand = null;
-    if (event.type === "equipment_gained" && data["player"] === me && data["card_id"] === hand?.id) hand = null;
+    if (event.type === "klein_given") {
+      if (data["player"] === me) hand = { card: null, held: false };
+      if (data["target"] === me) hand = { card: card ?? null, held: false };
+    }
+    if ((event.type === "card_resolved" || event.type === "klein_resolved") && data["player"] === me) hand = { card: null, held: false };
+    if (event.type === "equipment_gained" && data["player"] === me && data["card_id"] === hand.card?.id) hand = { card: null, held: false };
   }
   return hand;
 }
@@ -121,12 +150,14 @@ export function useTablePresentation(live: TableSnapshot) {
   const [cursor, setCursor] = useState({ frame: 0, scene: 0 });
   const [carried, setCarried] = useState<{ roomId: string | null; frameId: number; attack: AttackRoll | null } | null>(null);
   const previousAttack = carried?.roomId === live.roomId && carried.frameId !== frame?.id ? carried.attack : null;
-  const presentation = useMemo(() => frame ? scenesFor(frame, previousAttack) : null, [frame, previousAttack]);
+  const me = live.me?.player_id ?? "";
+  const presentation = useMemo(() => frame ? scenesFor(frame, previousAttack, me) : null, [frame, previousAttack, me]);
   const scenes = presentation?.scenes ?? [];
   const index = cursor.frame === frame?.id ? cursor.scene : 0;
   const scene = scenes[index];
   const busy = frame !== undefined;
   const motionKey = frame && scene?.cards ? `${frame.id}:${index}` : null;
+  const [drawReadyKey, setDrawReadyKey] = useState<string | null>(null);
   const advance = useCallback(() => {
     if (!frame || table.getSnapshot().frames[0]?.id !== frame.id) return;
     if (index + 1 < scenes.length) setCursor({ frame: frame.id, scene: index + 1 });
@@ -136,8 +167,20 @@ export function useTablePresentation(live: TableSnapshot) {
     }
   }, [frame, index, scenes.length, live.roomId, presentation]);
   const finishCards = useCallback((key: string) => {
-    if (key === motionKey) advance();
-  }, [motionKey, advance]);
+    if (key !== motionKey) return;
+    if (scene?.cardStage === "draw-display") {
+      setDrawReadyKey(key);
+      return;
+    }
+    advance();
+  }, [motionKey, scene?.cardStage, advance]);
+  const finishDrawNotice = useCallback((key: string) => {
+    if (key === motionKey && key === drawReadyKey && scene?.cardStage === "draw-display") advance();
+  }, [motionKey, drawReadyKey, scene?.cardStage, advance]);
+
+  useEffect(() => {
+    setDrawReadyKey((ready) => ready === motionKey ? ready : null);
+  }, [motionKey]);
 
   useEffect(() => {
     if (!frame || scene?.cards) return;
@@ -147,12 +190,17 @@ export function useTablePresentation(live: TableSnapshot) {
     return () => window.clearTimeout(timer);
   }, [frame, scene, advance]);
 
-  if (!frame) return {
-    snap: live, busy,
-    event: live.pending && live.state?.phase === "running" && previousAttack?.outcomes.length === 0 ? previousAttack.event : null,
-    diceOutcomes: previousAttack?.outcomes ?? NO_EVENTS,
-    cardEvents: NO_EVENTS, motionState: live.state, handCard: null, motionKey, finishCards,
-  };
+  if (!frame) {
+    const hand = pendingHand(live.pending, live.priv, me);
+    return {
+      snap: live, busy,
+      event: live.pending && live.state?.phase === "running" && previousAttack?.outcomes.length === 0 ? previousAttack.event : null,
+      diceOutcomes: previousAttack?.outcomes ?? NO_EVENTS,
+      cardEvents: NO_EVENTS, cardStage: null, motionState: live.state,
+      handCards: live.priv?.hand ?? [], handCard: hand.card, pendingInHand: hand.held, motionKey,
+      drawNoticeReady: false, finishCards, finishDrawNotice,
+    };
+  }
 
   let turn = frame.before?.turn ?? frame.state.turn;
   let round = frame.before?.round ?? frame.state.round;
@@ -179,9 +227,19 @@ export function useTablePresentation(live: TableSnapshot) {
     legal: [], waitingFor: turn.player,
     room: live.room ? { ...live.room, phase: "running", result: null, turn_player: turn.player, turn_deadline: null } : null,
   };
+  const hand = handAt(frame, through, me);
+  let handCards = frame.priv?.hand ?? [];
+  const draw = scene?.cardStage === "draw-display" ? scene.cards?.[0]?.data?.["card"] as CardBrief | undefined : undefined;
+  if (draw && drawnIntoHand(frame, draw)) {
+    const appended = handCards.findLastIndex((card) => card.id === draw.id);
+    handCards = handCards.filter((_, cardIndex) => cardIndex !== appended);
+  }
   return {
     snap, busy, event, diceOutcomes: scene?.diceOutcomes ?? NO_EVENTS,
     cardEvents: scene?.cards ?? NO_EVENTS, motionState: state,
-    handCard: handAt(frame, through, live.me?.player_id ?? ""), motionKey, finishCards,
+    cardStage: scene?.cardStage ?? null,
+    handCards, handCard: hand.card, pendingInHand: hand.held, motionKey,
+    drawNoticeReady: scene?.cardStage === "draw-display" && drawReadyKey === motionKey,
+    finishCards, finishDrawNotice,
   };
 }
