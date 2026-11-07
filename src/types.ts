@@ -131,6 +131,7 @@ export interface KleinMemoryEntry {
   direction: string;
   card_id: string;
   text: string;
+  held?: boolean;
   judgment?: {
     seq: number;
     giver: string;

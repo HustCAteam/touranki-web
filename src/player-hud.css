@@ -637,7 +637,8 @@
 
 .hand-tools {
   position: absolute;
-  z-index: calc(23 + var(--fan-gaps));
+  /* Browsing controls must stay above expanded, selected and focused cards. */
+  z-index: calc(170 + var(--fan-gaps));
   top: 32px;
   left: 50%;
   display: none;

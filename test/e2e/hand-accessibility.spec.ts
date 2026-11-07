@@ -1,16 +1,23 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import type { KleinMemoryEntry } from "../../src/types.ts";
 
 const cards = [
   "kleinji_a2", "kleinji_a3", "kleinji_a2", "kleinji_b1",
-  "kleinji_b2", "kleinji_b3", "kleinji_c1", "kleinji_c2",
+  "kleinji_b2", "kleinji_a1", "kleinji_c1", "kleinji_c2",
   "kleinji_c3", "kleinji_d1", "kleinji_d2", "kleinji_hourin_scripture",
 ];
 
-async function mountHand(page: Page) {
+async function mountHand(page: Page, options: {
+  ids?: string[];
+  equipmentCards?: string[];
+  activeProtection?: boolean;
+  memory?: KleinMemoryEntry[];
+} = {}) {
+  const ids = options.ids ?? cards;
   await page.route("**/src/main.tsx", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.goto("/");
-  await page.evaluate(async (ids) => {
+  await page.evaluate(async ({ ids, equipmentCards = [], activeProtection = false, memory = [] }) => {
     const load = (path: string) => import(/* @vite-ignore */ path);
     const [{ default: React }, { default: { createRoot } }, { HandFan }] = await Promise.all([
       load("/node_modules/.vite/deps/react.js"), load("/node_modules/.vite/deps/react-dom_client.js"),
@@ -25,13 +32,40 @@ async function mountHand(page: Page) {
       h("div", { className: "table-layout", style: { "--portrait-console-height": "120px" } },
         h("main", { className: "table-stage" }, h(HandFan, {
           me: "p1", handCards: hand, pendingCard: null, handPayload: null, playActions,
+          equipmentCards, equipmentPayloads: new Map(), activeProtection, memory, players: [],
           pending: null, onRespond: record, onAction: (entry: { action: unknown }) => record(entry.action),
           onDragStart: () => { throw new Error("Browsing a hand must not start a drag"); }, labelOf: (id: string) => id,
         })),
       ),
     ));
-  }, cards);
-  await expect(page.locator(".hand-card")).toHaveCount(cards.length);
+  }, { ...options, ids });
+  await expect(page.locator(".hand-card")).toHaveCount(ids.length);
+  await expect.poll(() => page.locator(".hand-card img").evaluateAll((images) => images.every((node) => {
+    const image = node as HTMLImageElement;
+    return image.complete && image.naturalWidth > 0;
+  }))).toBe(true);
+}
+
+// The decorative handle intentionally lets touches through; open the focusable empty part of the drawer.
+async function openTouchHand(page: Page) {
+  const point = await page.locator(".player-hand-fan").evaluate((fan) => {
+    const rect = fan.getBoundingClientRect();
+    for (let y = Math.max(0, Math.ceil(rect.top)); y < Math.min(innerHeight, rect.bottom); y += 2) {
+      for (let x = Math.max(0, Math.ceil(rect.left)); x < Math.min(innerWidth, rect.right); x += 2) {
+        if (document.elementFromPoint(x, y) === fan) return { x, y };
+      }
+    }
+    return null;
+  });
+  expect(point, "drawer has a touchable area that does not play a card").not.toBeNull();
+  await page.touchscreen.tap(point!.x, point!.y);
+  await settleHand(page);
+}
+
+async function settleHand(page: Page) {
+  await page.locator(".player-hand-fan").evaluate(async (fan) => {
+    await Promise.allSettled(fan.getAnimations({ subtree: true }).map((animation) => animation.finished));
+  });
 }
 
 // Hit-test the painted card on the device, without locator auto-scroll or synthetic DOM clicks.
@@ -51,7 +85,7 @@ test("card focus chooses the full details, independent of playing the card", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await mountHand(page);
   const second = page.locator('[data-hand-index="1"]');
-  const details = page.getByRole("button", { name: "手牌详情" });
+  const details = page.locator(".hand-tools .hand-details");
   await page.getByRole("button", { name: "展开自己的手牌" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("combobox", { name: "选择手牌" })).toBeFocused();
@@ -79,7 +113,7 @@ test.describe("crowded touch hand", () => {
 
   test("both ends have touch targets and every occurrence can be inspected without playing it", async ({ page }) => {
     await mountHand(page);
-    await page.getByRole("button", { name: "展开自己的手牌" }).tap();
+    await openTouchHand(page);
     const pick = page.getByRole("combobox", { name: "选择手牌" });
     await expect(pick).toBeVisible();
     for (const index of [0, cards.length - 1]) {
@@ -91,7 +125,7 @@ test.describe("crowded touch hand", () => {
     }
     for (const index of [2, 1, cards.length - 1]) {
       await pick.selectOption(String(index));
-      await page.getByRole("button", { name: "手牌详情" }).tap();
+      await page.locator(".hand-tools .hand-details").tap();
       const dialog = page.getByRole("dialog");
       await expect(dialog.locator(".card-face")).toHaveAttribute("src", `/cards/${cards[index]}.webp`);
       await dialog.getByRole("button", { name: "关闭" }).tap();
@@ -106,4 +140,104 @@ test.describe("crowded touch hand", () => {
       await expect(page.locator("#root")).toHaveAttribute("data-selected-action", JSON.stringify({ type: "play_card", card: cards[index] }));
     }
   });
+});
+
+test.describe("landscape browsing controls", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, reducedMotion: "reduce" });
+
+  for (const crowded of [false, true]) {
+    test(`${crowded ? "eight held cards and two records" : "hand, equipment and protection"} keep details above card faces`, async ({ page }, testInfo) => {
+      const ids = crowded ? cards.slice(0, 8) : cards.slice(0, 2);
+      await mountHand(page, {
+        ids,
+        equipmentCards: crowded ? [] : ["kleinji_hourin_scripture"],
+        activeProtection: !crowded,
+        memory: crowded ? [1, 2].map((seq) => ({ seq, direction: "received", card_id: "kleinji_d2", text: `earlier ${seq}` })) : [],
+      });
+      await openTouchHand(page);
+      const picker = page.getByRole("combobox", { name: "选择手牌" });
+      const details = page.locator(".hand-tools .hand-details");
+      for (const index of [0, ids.length - 1]) {
+        await picker.selectOption(String(index));
+        // Exercise the highest selected/focused card layer as well as ordinary cards.
+        await page.locator(`[data-hand-index="${index}"]`).focus();
+        await settleHand(page);
+        const centers = await page.locator(".hand-tools > *").evaluateAll((controls) => controls.map((control) => {
+          const { x, y, width, height } = control.getBoundingClientRect();
+          const center = { x: x + width / 2, y: y + height / 2 };
+          return { ...center, hit: control.contains(document.elementFromPoint(center.x, center.y)) };
+        }));
+        expect(centers).toHaveLength(2);
+        for (const center of centers) {
+          expect(center.x).toBeGreaterThan(0);
+          expect(center.x).toBeLessThan(844);
+          expect(center.y).toBeGreaterThan(0);
+          expect(center.y).toBeLessThan(390);
+          expect(center.hit).toBe(true);
+        }
+        // Raw device touch prevents Playwright from scrolling or finding another hit point.
+        if (index === 0) await page.screenshot({ path: testInfo.outputPath("landscape-controls.png") });
+        await page.touchscreen.tap(centers[1]!.x, centers[1]!.y);
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog.locator(".card-face")).toHaveAttribute("src", `/cards/${ids[index]}.webp`);
+        await expect(page.locator("#root")).not.toHaveAttribute("data-selected-action", /./);
+        await dialog.getByRole("button", { name: "关闭" }).tap();
+        await expect(details).toBeVisible();
+      }
+    });
+  }
+});
+
+test("legacy memory only hides the newest unresolved draw represented by a held card", async ({ page }) => {
+  const card_id = "kleinji_a2";
+  const judgment = { seq: 5, giver: "p1", receiver: "p2", declaration: "obey" as const };
+  await mountHand(page, {
+    ids: [card_id],
+    memory: [
+      { seq: 1, direction: "received", card_id, text: "old received", judgment },
+      { seq: 2, direction: "drawn", card_id, text: "old resolved draw", judgment },
+      { seq: 3, direction: "drawn", card_id, text: "old unresolved draw" },
+      { seq: 6, direction: "drawn", card_id, text: "current held draw" },
+    ],
+  });
+  const records = page.locator(".hand-memory-card");
+  await expect(records).toHaveCount(3);
+  const labels = await records.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
+  expect(labels[0]).toContain("old received");
+  expect(labels[1]).toContain("old resolved draw");
+  expect(labels[2]).toContain("old unresolved draw");
+});
+
+test("marked memory distinguishes direct draws from the same ID held in hand", async ({ page }) => {
+  const card_id = "kleinji_a2";
+  await mountHand(page, {
+    ids: [card_id],
+    memory: [
+      { seq: 1, direction: "drawn", card_id, text: "old direct draw", held: false },
+      { seq: 2, direction: "drawn", card_id, text: "retained draw", held: true },
+      { seq: 3, direction: "drawn", card_id, text: "new direct draw", held: false },
+      { seq: 4, direction: "received", card_id, text: "received copy" },
+    ],
+  });
+  const records = page.locator(".hand-memory-card");
+  await expect(records).toHaveCount(3);
+  const labels = await records.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
+  expect(labels[0]).toContain("old direct draw");
+  expect(labels[1]).toContain("new direct draw");
+  expect(labels[2]).toContain("received copy");
+});
+
+test("a staged duplicate draw does not expose the history of the older visible held card", async ({ page }) => {
+  const card_id = "kleinji_a2";
+  await mountHand(page, {
+    ids: [card_id],
+    memory: [
+      { seq: 1, direction: "drawn", card_id, text: "older held copy", held: true },
+      { seq: 2, direction: "drawn", card_id, text: "new copy still being revealed", held: true },
+    ],
+  });
+  const records = page.locator(".hand-memory-card");
+  await expect(records).toHaveCount(1);
+  await expect(records).toHaveAttribute("aria-label", /new copy still being revealed/);
 });

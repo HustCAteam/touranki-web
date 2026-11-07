@@ -1,15 +1,19 @@
 schema_version: 1
-updated_at: "2026-11-06"
+updated_at: "2026-11-07"
 repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
 current_focus:
-  task_id: "WEB-032"
+  task_id: "WEB-033"
   status: done
-  summary: "装备牌、攻击免疫等持续状态与命莲寺记忆牌已从右下 HUD 迁入底部牌区，并与普通手牌统一采用悬浮展开的扇形布局；同一白牌被持有时隐藏重复记忆，离手后恢复记忆记录。"
-  next_action: "在手机真机复核密集手牌、装备与状态牌同时存在时的横竖屏操作。发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌的客户端刷新。"
+  summary: "修复统一牌区横屏详情误触、同名记录误隐藏、交付动画来源、长局重复动画与中途锁定后的旧拖拽提交；新增私有 held 实例标记并恢复全量浏览器测试。"
+  next_action: "复审 Core/Web PR 修复提交；手机真机复核密集牌区横竖屏操作。发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌的客户端刷新。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
 verified:
+  - check: pr1_rereview_occurrences_and_interactions
+    command: "pnpm check；Playwright 全量 37 项；配套 Core/Server go test -race -count=1 ./...；OMP 原三人对局、隐私与拖拽复现脚本"
+    result: pass
+    note: "2026-11-07：本地 Chromium 37/37 通过，0 跳过，包括此前缺少 HandFan 参数的四项回归。844×390 的选择与详情控件可原始触摸，查看不提交动作；历史按本人 held 实例去重，保留 received 与已处理记录。交付动画保存提交前姿态，同名牌重排与 resize 不覆盖起点；513 场景后重复渲染仍为 513 次飞行及完成回调。busy、Escape 和 pointercancel 中断后松手不提交旧动作。原三人脚本完成 143 个合法操作持十张牌，两份 a2 分别保留 nothing/obey 宣言；隐私五项通过，原 busy 复现脚本额外提交为 0。Core/Server 全量竞态测试通过，旧源码反例可复现同名牌及动画错误。仅浏览器模拟触控，未做真机测试或部署。"
   - check: persistent_cards_in_shared_hand_zone_local
     command: "PYTHONUTF8=1 pnpm check；CHROME_PATH=Edge pnpm exec playwright test test/e2e/table.spec.ts:400 test/e2e/reactive-abilities.spec.ts:106"
     result: pass

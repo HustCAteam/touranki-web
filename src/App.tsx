@@ -267,6 +267,12 @@ export function App() {
     event.seq > rollRequest.seq && event.data?.["player"] === me?.player_id);
   const rolling = rollRequest !== null && !ownDicePresented;
   const interactionLocked = busy || rolling || eienteiTarget !== null;
+  // A gesture belongs to the state in which it started. Cancel its window
+  // listeners too, so a later pointerup cannot submit the captured old action.
+  useLayoutEffect(() => {
+    cancelDrag();
+    return cancelDrag;
+  }, [interactionLocked, live.seq, live.roomId, room?.game_id]);
   const ownAttackActive = Boolean(
     live.state && me && live.state.turn.player === me.player_id && live.state.turn.step === "attack",
   );

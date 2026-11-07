@@ -211,12 +211,25 @@ export function HandFan({
   // 避免同一卡面在扇区重叠并拦截点击；牌离手后再显示对应记录。
   const heldCounts = new Map<string, number>();
   for (const card of handCards) heldCounts.set(card.id, (heldCounts.get(card.id) ?? 0) + 1);
-  const visibleMemory = memory.filter((entry) => {
+  const hiddenMemory = new Set<number>();
+  const hideHeldRecord = (entry: KleinMemoryEntry, index: number) => {
     const held = heldCounts.get(entry.card_id) ?? 0;
-    if (held <= 0) return true;
+    if (held <= 0) return;
     heldCounts.set(entry.card_id, held - 1);
-    return false;
+    hiddenMemory.add(index);
+  };
+  // Held records follow hand order. During draw-display the newest physical card
+  // is still absent, so only consume records represented by the visible hand.
+  memory.forEach((entry, index) => {
+    if (entry.direction === "drawn" && entry.held === true) hideHeldRecord(entry, index);
   });
+  // Older servers lack the occurrence marker: retain received/resolved history,
+  // and match the most recent unresolved draws instead of the oldest same ID.
+  for (let index = memory.length - 1; index >= 0; index--) {
+    const entry = memory[index]!;
+    if (entry.direction === "drawn" && entry.held === undefined && !entry.judgment) hideHeldRecord(entry, index);
+  }
+  const visibleMemory = memory.filter((_, index) => !hiddenMemory.has(index));
   const recordCount = visibleMemory.length + (activeProtection ? 1 : 0);
   const itemCount = handCards.length + equipmentCards.length + recordCount;
   if (itemCount === 0) return null;
