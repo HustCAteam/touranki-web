@@ -125,6 +125,7 @@ test("整桌展示第二份 a2 时，手中已有的 a2 和 a3 保持原序", as
   const existingOrder = original.map((card) => card.id);
   await expect.poll(order).toEqual(existingOrder);
   await expect.poll(() => Boolean(client)).toBe(true);
+  await page.clock.install();
   const duplicate = original[0]!;
   client!.send(JSON.stringify({
     ...initial, seq: 10, private: { hand: [...original, duplicate] },
@@ -133,7 +134,11 @@ test("整桌展示第二份 a2 时，手中已有的 a2 和 a3 保持原序", as
   const notice = page.locator(`[data-card-notice="${duplicate.id}"][data-ready="true"]`);
   await expect(notice).toBeVisible();
   expect(await order()).toEqual(existingOrder);
-  await notice.locator(".drawn-card-preview").click();
+  await page.clock.runFor(3000);
+  await page.locator('.player-panel[data-player-id="p-two"] .player-seal').click();
+  await expect(page.locator(".player-drawer.is-open")).toBeVisible();
+  await page.clock.runFor(1300);
+  await expect(notice).toHaveCount(0);
   await expect.poll(order).toEqual([...existingOrder, duplicate.id]);
 });
 
@@ -225,7 +230,9 @@ for (const kind of ["received", "direct"] as const) {
       return { flight: box(node), target: box(document.querySelector('[data-transient-card="kleinji_a2"] img')!) };
     });
     for (const key of ["x", "y", "width", "height"] as const) expect(Math.abs(landing.flight[key] - landing.target[key])).toBeLessThan(1);
+    const arriving = await flight.elementHandle();
     await flight.evaluate((node) => node.getAnimations()[0]!.finish());
+    await expect.poll(() => arriving!.evaluate((node) => node.isConnected)).toBe(false);
     if (kind === "received") {
       await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
       // Reload must reconstruct the temporary instance without replaying history.

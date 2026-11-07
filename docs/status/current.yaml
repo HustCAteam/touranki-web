@@ -4,12 +4,16 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
 current_focus:
-  task_id: "WEB-034"
+  task_id: "WEB-035"
   status: done
-  summary: "区分持牌与收到/直接抽取的临时牌，修复同名接收动画隐藏旧副本；pending 私有 held 来源在刷新后保持一致。"
-  next_action: "独立复审最新 Core/Web 候选、通过远端 CI 后合并；配套发布 Server/Web，已开桌客户端刷新。未部署。"
+  summary: "按场景稳定抽牌提示的关闭回调，查看角色不再重置自动关闭期限；同名临时牌回归按具体飞行节点等待阶段结束。"
+  next_action: "发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌客户端刷新；手机真机复核横竖屏操作。未部署。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
 verified:
+  - check: draw_notice_original_deadline
+    command: "可信隔离 runner：pnpm check；pnpm test:e2e；Playwright duplicate-draw.spec.ts --repeat-each=5；真实三人 seed466 抽牌与角色查看探针"
+    result: pass
+    note: "2026-11-07：最终完整Chromium套件39/39、0跳过；五项重复牌回归各执行五次，25/25通过。完整App在提示就绪3000ms后查看角色，再推进1300ms仍自动收牌，原有牌序断言保留。真实鉴权WS合法抽牌在约3150ms打开角色详情，4500ms时原提示已消失，随后真实飞行完成解除busy，无额外游戏action。App沿用已有useCallback惯例；提示组件生命周期不改。临时牌回归等待旧flight节点断开再控制下一段，避免异步finish事件使同ID locator重复命中旧节点。仅Chromium模拟，未真机验证或部署。"
   - check: transient_card_occurrence_isolation
     command: "可信隔离 runner：Core/Server go test -race -count=1 -json ./...；pnpm check；pnpm test:e2e；真实三人 seed466 同名接收者探针"
     result: pass

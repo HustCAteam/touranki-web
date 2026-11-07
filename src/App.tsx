@@ -185,6 +185,9 @@ export function App() {
   const attackPhaseActiveRef = useRef(false);
   const dismissPlaceArrival = useCallback(() => setPlaceArrival(null), []);
   const dismissAttackNotice = useCallback(() => setAttackNotice(false), []);
+  const dismissDrawNotice = useCallback(() => {
+    if (motionKey) finishDrawNotice(motionKey);
+  }, [motionKey, finishDrawNotice]);
 
   useEffect(() => {
     if (table.getSnapshot().me) table.connect();
@@ -617,7 +620,7 @@ export function App() {
               deck={drawnCardNotice.deck}
               owner={me.player_id}
               ready={drawNoticeReady}
-              onDismiss={() => { if (motionKey) finishDrawNotice(motionKey); }}
+              onDismiss={dismissDrawNotice}
             />
           )}
           <CardMotionLayer key={room?.game_id ?? snap.roomId} events={cardEvents} state={motionState ?? state} me={me.player_id} sceneKey={motionKey} stage={cardStage} onComplete={finishCards} />
