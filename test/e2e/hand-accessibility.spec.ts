@@ -31,7 +31,7 @@ async function mountHand(page: Page, options: {
     createRoot(root).render(h("div", { className: "app is-playing" },
       h("div", { className: "table-layout", style: { "--portrait-console-height": "120px" } },
         h("main", { className: "table-stage" }, h(HandFan, {
-          me: "p1", handCards: hand, pendingCard: null, handPayload: null, playActions,
+          me: "p1", handCards: hand, pendingCard: null, pendingInHand: false, handPayload: null, playActions,
           equipmentCards, equipmentPayloads: new Map(), activeProtection, memory, players: [],
           pending: null, onRespond: record, onAction: (entry: { action: unknown }) => record(entry.action),
           onDragStart: () => { throw new Error("Browsing a hand must not start a drag"); }, labelOf: (id: string) => id,

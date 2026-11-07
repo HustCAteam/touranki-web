@@ -49,7 +49,7 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
         onAction: (action: { action: unknown }) => selected.push(action.action), onDragStart: () => {}, labelOf: (id: string) => id,
       }),
       React.createElement(HandFan, {
-        me: "me", handCards: card ? [card] : [], pendingCard: card ?? null,
+        me: "me", handCards: [], pendingCard: card ?? null, pendingInHand: false,
         equipmentCards: state.players[0]?.equipment ?? [], equipmentPayloads: sources.equipment,
         activeProtection: false, memory: [], players: state.players,
         handPayload: null, playActions: sources.hand, pending,

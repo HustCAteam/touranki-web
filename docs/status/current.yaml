@@ -4,12 +4,16 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
 current_focus:
-  task_id: "WEB-033"
+  task_id: "WEB-034"
   status: done
-  summary: "修复统一牌区横屏详情误触、同名记录误隐藏、交付动画来源、长局重复动画与中途锁定后的旧拖拽提交；新增私有 held 实例标记并恢复全量浏览器测试。"
-  next_action: "复审 Core/Web PR 修复提交；手机真机复核密集牌区横竖屏操作。发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌的客户端刷新。"
+  summary: "区分持牌与收到/直接抽取的临时牌，修复同名接收动画隐藏旧副本；pending 私有 held 来源在刷新后保持一致。"
+  next_action: "独立复审最新 Core/Web 候选、通过远端 CI 后合并；配套发布 Server/Web，已开桌客户端刷新。未部署。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
 verified:
+  - check: transient_card_occurrence_isolation
+    command: "可信隔离 runner：Core/Server go test -race -count=1 -json ./...；pnpm check；pnpm test:e2e；真实三人 seed466 同名接收者探针"
+    result: pass
+    note: "2026-11-07：Chromium 全量39/39、0跳过；Core/Server竞态526/153个test/subtest通过。真实95个合法动作后双方各持a2，接收者原6张权威手牌不变；来牌使用独立临时节点，旧副本始终可见；刷新后保留两实例，结算动画从临时牌提交前姿态发出，最后仅剩原持牌。组件整桌回归另覆盖直接抽取同名牌不暂删旧副本。pending.private_info.held只给答复者，received明确false，内部索引不出网。触控仅浏览器模拟，未真机验证或部署。"
   - check: pr1_rereview_occurrences_and_interactions
     command: "pnpm check；Playwright 全量 37 项；配套 Core/Server go test -race -count=1 ./...；OMP 原三人对局、隐私与拖拽复现脚本"
     result: pass

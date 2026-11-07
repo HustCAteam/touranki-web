@@ -4,7 +4,7 @@ import { cardImage } from "./assets.tsx";
 import type { GameEvent, State } from "./types.ts";
 import type { CardStage } from "./presentation.ts";
 
-type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "equipment"; owner: string; card: string; newestInHand?: boolean };
+type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "transient" | "equipment"; owner: string; card: string; newestInHand?: boolean };
 type Geometry = { x: number; y: number; width: number; height: number; a: number; b: number; c: number; d: number };
 type Surface = { node: HTMLElement; hide?: HTMLElement | undefined; geometry: Geometry };
 type Move = { card: string; face: string; deck: string; from: Endpoint; to: Endpoint; equipment: boolean; source?: Geometry | undefined };
@@ -66,8 +66,8 @@ function surface(value: Endpoint): Surface | null {
     node = figure?.querySelector<HTMLElement>(".card-face") ?? figure;
     if (figure) hide = figure;
   } else {
-    const attr = value.kind === "hand" ? "data-hand-card" : "data-equipment-card";
-    const selector = `[${attr}="${card}"][data-card-owner="${owner}"]`;
+    const attr = value.kind === "hand" ? "data-hand-card" : value.kind === "transient" ? "data-transient-card" : "data-equipment-card";
+    const selector = `[${attr}="${card}"][data-card-owner="${owner}"]${value.kind === "hand" ? ":not([data-transient-card])" : ""}`;
     const figure = value.newestInHand
       ? Array.from(document.querySelectorAll<HTMLElement>(selector)).at(-1) ?? null
       : document.querySelector<HTMLElement>(selector);
@@ -90,9 +90,12 @@ function transform(rect: Geometry, width: number, height: number): string {
 }
 
 function rememberSurfaces(cache: Map<string, Geometry>): void {
+  // Transient endpoints belong to this commit, not to a later same-ID card.
+  // Queued events keep their own pre-mutation copy when the endpoint disappears.
+  for (const key of cache.keys()) if (key.startsWith('["transient",')) cache.delete(key);
   const next = new Map<string, Geometry>();
   for (const node of document.querySelectorAll<HTMLElement>("[data-hand-card][data-card-owner], [data-equipment-card][data-card-owner], [data-display-card][data-card-owner]")) {
-    const kind = node.hasAttribute("data-hand-card") ? "hand" : node.hasAttribute("data-equipment-card") ? "equipment" : "display";
+    const kind = node.hasAttribute("data-transient-card") ? "transient" : node.hasAttribute("data-hand-card") ? "hand" : node.hasAttribute("data-equipment-card") ? "equipment" : "display";
     const value = endpoint(kind, node.dataset.cardOwner!, node.getAttribute(`data-${kind}-card`)!);
     const measured = surface(value);
     if (measured) next.set(endpointKey(value), measured.geometry);
@@ -198,7 +201,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete
       const moves = new Map<string, Move>();
       const merge = (move: Move, sources: ReadonlyMap<string, Geometry>) => {
         move.source = sources.get(endpointKey(move.from)) ??
-          (move.from.kind === "hand" || move.from.kind === "equipment" ? sources.get(`player:${move.from.owner}`) : undefined);
+          (move.from.kind === "hand" || move.from.kind === "transient" || move.from.kind === "equipment" ? sources.get(`player:${move.from.owner}`) : undefined);
         const prior = moves.get(move.card);
         moves.set(move.card, prior ? { ...move, from: prior.from, source: prior.source, face: move.face || prior.face } : move);
       };
@@ -210,6 +213,8 @@ export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete
         const deck = text(data.deck) || (event.type.startsWith("klein_") ? "kleinji" : deckOf(id));
         const key = id || `hidden:${event.seq}:${player}:${deck}`;
         const hand = endpoint("hand", player, id);
+        const transient = endpoint("transient", player, id);
+        const sourceHand = sources.has(endpointKey(transient)) ? transient : hand;
         const draw = event.type === "card_drawn" || event.type === "klein_drawn";
         if (draw) {
           if (!deck) continue;
@@ -219,20 +224,20 @@ export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete
             face,
             deck,
             from: current.stage === "display-hand" ? display : endpoint("deck", deck),
-            to: current.stage === "draw-display" ? display : { ...hand, newestInHand: current.stage === "display-hand" },
+            to: current.stage === "draw-display" ? display : surface(transient)?.hide ? transient : { ...hand, newestInHand: current.stage === "display-hand" },
             equipment: false,
           }, sources);
         } else if (event.type === "klein_given") {
-          merge({ card: key, face, deck, from: hand, to: endpoint("hand", text(data.target), id), equipment: false }, sources);
+          merge({ card: key, face, deck, from: sourceHand, to: endpoint("transient", text(data.target), id), equipment: false }, sources);
         } else if (event.type === "card_resolved" || event.type === "klein_resolved") {
-          if (deck) merge({ card: key, face, deck, from: hand, to: endpoint("discard", deck), equipment: false }, sources);
+          if (deck) merge({ card: key, face, deck, from: transient, to: endpoint("discard", deck), equipment: false }, sources);
         } else if (event.type === "equipment_gained") {
           const change = changes.get(id);
           const sourceOwner = change?.from || text(data.by);
           // Prefer a real former owner or the pending card in hand. A deck source
           // is only justified by a matching draw or a decreased deck count.
-          const cachedHand = sources.has(endpointKey(hand));
-          const from = sourceOwner ? endpoint("equipment", sourceOwner, id) : cachedHand ? hand : change?.deck ? endpoint("deck", change.deck) : null;
+          const cachedHand = sources.has(endpointKey(sourceHand));
+          const from = sourceOwner ? endpoint("equipment", sourceOwner, id) : cachedHand ? sourceHand : change?.deck ? endpoint("deck", change.deck) : null;
           if (from || moves.has(key)) merge({ card: key, face: id, deck, from: from ?? moves.get(key)!.from, to: endpoint("equipment", player, id), equipment: true }, sources);
         } else if (event.type === "equipment_lost" && !owners.has(id) && deck) {
           merge({ card: key, face: id, deck, from: endpoint("equipment", player, id), to: endpoint("discard", deck), equipment: true }, sources);
@@ -257,7 +262,7 @@ export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete
         const landed = current.landed.get(move.card);
         if (move.equipment && landed?.destination === targetKey && performance.now() - landed.time < 1500) continue;
         const from = active ? geometry(active.node) : move.source ?? current.cache.get(endpointKey(move.from)) ?? surface(move.from)?.geometry ??
-          (move.from.kind === "hand" || move.from.kind === "equipment" ? current.cache.get(`player:${move.from.owner}`) : undefined);
+          (move.from.kind === "hand" || move.from.kind === "transient" || move.from.kind === "equipment" ? current.cache.get(`player:${move.from.owner}`) : undefined);
         if (active) finish(move.card, active);
         if (!from || !destination) continue;
         // A removed hand/equipment card retains its last committed source pose.

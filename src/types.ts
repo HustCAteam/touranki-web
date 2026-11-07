@@ -198,7 +198,7 @@ export interface Pending {
   options: PromptOption[];
   allow_pass: boolean;
   context?: PromptContext;
-  private_info?: { card?: CardBrief };
+  private_info?: { card?: CardBrief; held?: boolean };
 }
 
 export interface GameEvent {

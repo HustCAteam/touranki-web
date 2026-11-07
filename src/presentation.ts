@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { table } from "./store.ts";
 import type { PresentationFrame, TableSnapshot } from "./store.ts";
-import type { CardBrief, GameEvent } from "./types.ts";
+import type { CardBrief, GameEvent, Pending, Private } from "./types.ts";
 
 const CARD_EVENTS: Record<string, true> = {
   card_drawn: true, card_resolved: true, klein_drawn: true, klein_given: true,
@@ -110,19 +110,36 @@ function scenesFor(frame: PresentationFrame, previousAttack: AttackRoll | null, 
   return { scenes, attack };
 }
 
-function handAt(frame: PresentationFrame, through: number, me: string): CardBrief | null {
-  const pending = frame.beforePending?.player === me ? frame.beforePending : null;
-  let hand = pending?.private_info?.card ?? pending?.context?.card ?? null;
+function pendingHand(pending: Pending | null, priv: Private | null, me: string) {
+  const own = pending?.player === me ? pending : null;
+  const card = own?.private_info?.card ?? own?.context?.card ?? null;
+  // Explicit authority survives intervening actions and reloads. Older Core
+  // versions omit the marker; a received card still never represents Hand.
+  const held = own?.private_info?.held ?? Boolean(card && own?.kind !== "klein_resolve" &&
+    priv?.hand?.some((entry) => entry.id === card.id));
+  return { card, held };
+}
+
+function drawnIntoHand(frame: PresentationFrame, card: CardBrief): boolean {
+  const before = frame.beforePriv?.hand?.reduce((n, entry) => n + Number(entry.id === card.id), 0) ?? 0;
+  const after = frame.priv?.hand?.reduce((n, entry) => n + Number(entry.id === card.id), 0) ?? 0;
+  return after > before;
+}
+
+function handAt(frame: PresentationFrame, through: number, me: string) {
+  let hand = pendingHand(frame.beforePending, frame.beforePriv, me);
   for (const event of frame.events.slice(0, through + 1)) {
     const data = event.data ?? {};
     const card = data["card"] as CardBrief | undefined;
-    if ((event.type === "card_drawn" || event.type === "klein_drawn") && data["player"] === me) hand = card ?? null;
-    if (event.type === "klein_given") {
-      if (data["player"] === me) hand = null;
-      if (data["target"] === me) hand = card ?? null;
+    if ((event.type === "card_drawn" || event.type === "klein_drawn") && data["player"] === me) {
+      hand = { card: card ?? null, held: Boolean(card && drawnIntoHand(frame, card)) };
     }
-    if ((event.type === "card_resolved" || event.type === "klein_resolved") && data["player"] === me) hand = null;
-    if (event.type === "equipment_gained" && data["player"] === me && data["card_id"] === hand?.id) hand = null;
+    if (event.type === "klein_given") {
+      if (data["player"] === me) hand = { card: null, held: false };
+      if (data["target"] === me) hand = { card: card ?? null, held: false };
+    }
+    if ((event.type === "card_resolved" || event.type === "klein_resolved") && data["player"] === me) hand = { card: null, held: false };
+    if (event.type === "equipment_gained" && data["player"] === me && data["card_id"] === hand.card?.id) hand = { card: null, held: false };
   }
   return hand;
 }
@@ -173,13 +190,17 @@ export function useTablePresentation(live: TableSnapshot) {
     return () => window.clearTimeout(timer);
   }, [frame, scene, advance]);
 
-  if (!frame) return {
-    snap: live, busy,
-    event: live.pending && live.state?.phase === "running" && previousAttack?.outcomes.length === 0 ? previousAttack.event : null,
-    diceOutcomes: previousAttack?.outcomes ?? NO_EVENTS,
-    cardEvents: NO_EVENTS, cardStage: null, motionState: live.state, handCard: null, motionKey,
-    drawNoticeReady: false, finishCards, finishDrawNotice,
-  };
+  if (!frame) {
+    const hand = pendingHand(live.pending, live.priv, me);
+    return {
+      snap: live, busy,
+      event: live.pending && live.state?.phase === "running" && previousAttack?.outcomes.length === 0 ? previousAttack.event : null,
+      diceOutcomes: previousAttack?.outcomes ?? NO_EVENTS,
+      cardEvents: NO_EVENTS, cardStage: null, motionState: live.state,
+      handCards: live.priv?.hand ?? [], handCard: hand.card, pendingInHand: hand.held, motionKey,
+      drawNoticeReady: false, finishCards, finishDrawNotice,
+    };
+  }
 
   let turn = frame.before?.turn ?? frame.state.turn;
   let round = frame.before?.round ?? frame.state.round;
@@ -206,11 +227,18 @@ export function useTablePresentation(live: TableSnapshot) {
     legal: [], waitingFor: turn.player,
     room: live.room ? { ...live.room, phase: "running", result: null, turn_player: turn.player, turn_deadline: null } : null,
   };
+  const hand = handAt(frame, through, me);
+  let handCards = frame.priv?.hand ?? [];
+  const draw = scene?.cardStage === "draw-display" ? scene.cards?.[0]?.data?.["card"] as CardBrief | undefined : undefined;
+  if (draw && drawnIntoHand(frame, draw)) {
+    const appended = handCards.findLastIndex((card) => card.id === draw.id);
+    handCards = handCards.filter((_, cardIndex) => cardIndex !== appended);
+  }
   return {
     snap, busy, event, diceOutcomes: scene?.diceOutcomes ?? NO_EVENTS,
     cardEvents: scene?.cards ?? NO_EVENTS, motionState: state,
     cardStage: scene?.cardStage ?? null,
-    handCard: handAt(frame, through, me), motionKey,
+    handCards, handCard: hand.card, pendingInHand: hand.held, motionKey,
     drawNoticeReady: scene?.cardStage === "draw-display" && drawReadyKey === motionKey,
     finishCards, finishDrawNotice,
   };

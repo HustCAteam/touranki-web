@@ -29,6 +29,7 @@ export interface PresentationFrame {
   id: number;
   before: State | null;
   beforePending: Pending | null;
+  beforePriv: Private | null;
   state: State;
   priv: Private | null;
   pending: Pending | null;
@@ -101,7 +102,7 @@ class TableStore {
   private roomVersion = 0;
   private frameId = 0;
   /** REST may lead the socket; its seq must not consume unseen live events. */
-  private liveState: { seq: number; state: State; pending: Pending | null } | null = null;
+  private liveState: { seq: number; state: State; priv: Private | null; pending: Pending | null } | null = null;
 
   constructor() {
     this.snapshot.me = readJson<Session>(sessionStorage, SESSION_KEY);
@@ -374,7 +375,7 @@ class TableStore {
     const terminal = current.room?.phase === "finished" || current.state?.phase === "finished";
     if (data.seq < current.seq || (terminal && data.room.phase !== "finished")) return;
     if (!this.liveState && data.state) {
-      this.liveState = { seq: data.seq, state: data.state, pending: data.pending ?? null };
+      this.liveState = { seq: data.seq, state: data.state, priv: data.private ?? null, pending: data.pending ?? null };
     }
     this.collectCards(data.events ?? [], data.pending ?? null);
     this.patch({
@@ -416,13 +417,14 @@ class TableStore {
           id: ++this.frameId,
           before: before?.state ?? this.snapshot.state,
           beforePending: before ? before.pending : this.snapshot.pending,
+          beforePriv: before ? before.priv : this.snapshot.priv,
           state: message.state,
           priv: message.private,
           pending: message.pending,
           seq: message.seq,
           events,
         };
-        this.liveState = { seq: message.seq, state: message.state, pending: message.pending };
+        this.liveState = { seq: message.seq, state: message.state, priv: message.private, pending: message.pending };
         this.patch({
           ...(message.seq >= this.snapshot.seq && !preserveRevealed ? {
             seq: frame.seq,

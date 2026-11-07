@@ -35,13 +35,13 @@ async function mountMotion(page: Page, duplicates: boolean) {
     const render = (seq: number) => root.render(h("div", { className: "app is-playing" },
       h("main", { className: "table-layout" }, h("section", { className: "table-stage" },
         h(HandFan, {
-          me, handCards: duplicates ? (seq ? [other, card] : [card, other, card]) : [card],
+          me, handCards: duplicates ? (seq ? [other, card] : [card, other, card]) : [],
           equipmentCards: [], equipmentPayloads: new Map(), activeProtection: false, memory: [], players: state.players,
-          pendingCard: null, handPayload: null, playActions: new Map(), pending: null,
+          pendingCard: duplicates ? null : card, pendingInHand: false, handPayload: null, playActions: new Map(), pending: null,
           onRespond: noop, onAction: noop, onDragStart: noop, labelOf: (id: string) => id,
         }),
         h("figure", {
-          "data-hand-card": card.id, "data-card-owner": target,
+          "data-hand-card": card.id, "data-transient-card": card.id, "data-card-owner": target,
           style: { position: "fixed", left: "90px", top: "80px", width: "90px", height: "130px", margin: 0 },
         }, h("img", { src: "/cards/kleinji_a2.webp", style: { width: "100%", height: "100%" } })),
         h("div", { "data-discard-deck": "kleinji", style: { position: "fixed", left: "220px", top: "80px", width: "90px", height: "130px" } }),

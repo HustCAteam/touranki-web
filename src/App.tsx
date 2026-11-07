@@ -164,7 +164,7 @@ function EienteiChoice({ target, choices, onChoose, onCancel }: {
 export function App() {
   const live = useSyncExternalStore(table.subscribe, table.getSnapshot);
   const {
-    snap, busy, event, diceOutcomes, cardEvents, cardStage, motionState, handCard, motionKey,
+    snap, busy, event, diceOutcomes, cardEvents, cardStage, motionState, handCards, handCard, pendingInHand, motionKey,
     drawNoticeReady, finishCards, finishDrawNotice,
   } = useTablePresentation(live);
   const [name, setName] = useState("");
@@ -245,20 +245,7 @@ export function App() {
           .map((option) => option.value)
           .filter((value): value is number => typeof value === "number")
       : undefined;
-  const pendingCard = busy ? handCard : pendingForMe?.private_info?.card ?? pendingForMe?.context?.card ?? null;
-  const stagedDrawCard = cardStage === "draw-display"
-    ? cardEvents.find((entry) => entry.type === "card_drawn" || entry.type === "klein_drawn")?.data?.["card"]
-    : null;
-  const stagedDrawCardId = typeof stagedDrawCard === "object" && stagedDrawCard !== null && typeof (stagedDrawCard as Record<string, unknown>)["id"] === "string"
-    ? (stagedDrawCard as Record<string, unknown>)["id"] as string
-    : null;
-  const heldCards = snap.priv?.hand ?? [];
-  // Core appends the draw. Keep earlier copies in their original slots while it is on display.
-  const stagedIndex = stagedDrawCardId ? heldCards.findLastIndex((card) => card.id === stagedDrawCardId) : -1;
-  const persistentHand = stagedIndex < 0 ? heldCards : heldCards.filter((_, index) => index !== stagedIndex);
-  const visibleHand = pendingCard && !persistentHand.some((card) => card.id === pendingCard.id)
-    ? [...persistentHand, pendingCard]
-    : persistentHand;
+  const pendingCard = handCard;
   const diceAction = mine?.table.find((action) => action.visual === "dice");
   const eienteiChoices = eienteiTarget ? snap.legal.filter((action) =>
     action.type === "area" && action.place === "eientei" && action.target === eienteiTarget,
@@ -578,13 +565,14 @@ export function App() {
             </section>
             <HandFan
               me={me.player_id}
-              handCards={visibleHand}
+              handCards={handCards}
               equipmentCards={state.players[selfIndex]?.equipment ?? []}
               equipmentPayloads={mine.equipment}
               activeProtection={Boolean(state.players[selfIndex]?.attack_immune_until_move)}
               memory={snap.priv?.klein_memory ?? []}
               players={state.players}
               pendingCard={pendingCard}
+              pendingInHand={pendingInHand}
               handPayload={mine.prompt}
               playActions={mine.hand}
               pending={pendingForMe}

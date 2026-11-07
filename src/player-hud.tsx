@@ -175,7 +175,7 @@ export function PlayerHUD({
 
 export function HandFan({
   me, handCards, equipmentCards, equipmentPayloads, activeProtection, memory, players,
-  pendingCard, handPayload, playActions, pending, onRespond, onAction, onDragStart, labelOf,
+  pendingCard, pendingInHand, handPayload, playActions, pending, onRespond, onAction, onDragStart, labelOf,
 }: {
   me: string;
   handCards: CardBrief[];
@@ -185,6 +185,7 @@ export function HandFan({
   memory: readonly KleinMemoryEntry[];
   players: readonly PlayerState[];
   pendingCard: CardBrief | null;
+  pendingInHand: boolean;
   handPayload: DropPayload | null;
   playActions: ReadonlyMap<string, ObjectAction>;
   pending: Pending | null;
@@ -194,11 +195,13 @@ export function HandFan({
   labelOf: (id: string) => string;
 }) {
   const showCardUse = pending?.kind === "yes_no" && !pending.context?.ability && pendingCard && pending.options.some((option) => option.value === true);
+  const transient = pendingCard && !pendingInHand;
+  const visibleHand = transient ? [...handCards, pendingCard] : handCards;
   const [selection, setSelection] = useState<{ index: number; id: string } | null>(null);
-  const activeIndex = selection && handCards[selection.index]?.id === selection.id ? selection.index : 0;
-  const detailCard = handCards[activeIndex];
+  const activeIndex = selection && visibleHand[selection.index]?.id === selection.id ? selection.index : 0;
+  const detailCard = visibleHand[activeIndex];
   const selectCard = (index: number) => {
-    const card = handCards[index];
+    const card = visibleHand[index];
     if (card) setSelection({ index, id: card.id });
   };
   const reviewed = detailCard ? cardCopy(detailCard.id) : undefined;
@@ -231,9 +234,9 @@ export function HandFan({
   }
   const visibleMemory = memory.filter((_, index) => !hiddenMemory.has(index));
   const recordCount = visibleMemory.length + (activeProtection ? 1 : 0);
-  const itemCount = handCards.length + equipmentCards.length + recordCount;
+  const itemCount = visibleHand.length + equipmentCards.length + recordCount;
   if (itemCount === 0) return null;
-  const pendingIndex = pendingCard
+  const pendingIndex = transient ? handCards.length : pendingCard
     ? handCards.findIndex((card) => card.id === pendingCard.id)
     : -1;
   const fanGaps = Math.max(1, itemCount - 1);
@@ -248,12 +251,12 @@ export function HandFan({
     >
       <button type="button" className="hand-zone-handle" aria-label="展开自己的手牌">
         <span>牌区</span><b>{itemCount}</b>
-        <small>手 {handCards.length} · 装 {equipmentCards.length} · 状 {recordCount}</small>
+        <small>手 {visibleHand.length} · 装 {equipmentCards.length} · 状 {recordCount}</small>
       </button>
       {detailCard && <div className="hand-tools">
-        {handCards.length > 1 && (
+        {visibleHand.length > 1 && (
           <select aria-label="选择手牌" value={activeIndex} onChange={(event) => selectCard(Number(event.currentTarget.value))}>
-            {handCards.map((card, index) => (
+            {visibleHand.map((card, index) => (
               <option key={`${card.id}-${index}`} value={index}>{index + 1} · {labelOf(card.id)}</option>
             ))}
           </select>
@@ -265,11 +268,11 @@ export function HandFan({
           onClick={() => detailDialog.current?.showModal()}
         >手牌详情</button>
       </div>}
-      {handCards.map((card, index) => {
+      {visibleHand.map((card, index) => {
         const isPendingCard = index === pendingIndex;
         const payload = isPendingCard ? handPayload : null;
         const canConfirm = Boolean(isPendingCard && showCardUse);
-        const playAction = playActions.get(card.id) ?? null;
+        const playAction = transient && isPendingCard ? null : playActions.get(card.id) ?? null;
         const cardReviewed = cardCopy(card.id);
         const activate = canConfirm
           ? () => onRespond(true)
@@ -280,10 +283,11 @@ export function HandFan({
           <figure
             className={`fan-card hand-card${payload || activate ? " is-playable" : ""}`}
             data-hand-card={card.id}
+            data-transient-card={transient && isPendingCard ? card.id : undefined}
             data-hand-index={index}
             data-selected={selection && activeIndex === index ? true : undefined}
             data-card-owner={me}
-            key={`${card.id}-${index}`}
+            key={transient && isPendingCard ? `pending-${card.id}` : `${card.id}-${index}`}
             style={fanStyle(index, itemCount)}
             onFocus={() => selectCard(index)}
             onPointerDown={payload ? (event) => onDragStart(event, payload) : undefined}
@@ -311,7 +315,7 @@ export function HandFan({
         );
       })}
       {equipmentCards.map((id, equipmentIndex) => {
-        const index = handCards.length + equipmentIndex;
+        const index = visibleHand.length + equipmentIndex;
         const payload = equipmentPayloads.get(id);
         return (
           <div
@@ -334,7 +338,7 @@ export function HandFan({
         <figure
           className="fan-card hand-status-card"
           data-hand-status="hakurei_sangetsu_hideout"
-          style={fanStyle(handCards.length + equipmentCards.length, itemCount)}
+          style={fanStyle(visibleHand.length + equipmentCards.length, itemCount)}
           tabIndex={0}
           {...tip({ title: labelOf("hakurei_sangetsu_hideout"), kicker: "持续生效中", summary: "不受攻击伤害，直到本人下次开始移动。", image: cardImage("hakurei_sangetsu_hideout") ?? undefined, color: cardAccent("hakurei_sangetsu_hideout"), layout: "card" })}
         >
@@ -344,7 +348,7 @@ export function HandFan({
         </figure>
       )}
       {visibleMemory.map((entry, memoryIndex) => {
-        const index = handCards.length + equipmentCards.length + (activeProtection ? 1 : 0) + memoryIndex;
+        const index = visibleHand.length + equipmentCards.length + (activeProtection ? 1 : 0) + memoryIndex;
         return (
           <KleinMemoryCard
             className="fan-card hand-memory-card"
