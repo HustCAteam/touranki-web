@@ -148,9 +148,14 @@ if (process.env.DEMO_URL) {
     });
     expect(names).toContain("unrelated");
     expect(names).not.toContain("touranki-shell-v6");
-    expect(paths).toEqual(expect.arrayContaining(["/", "/app.webmanifest", "/card-review.json", "/role-review.json"]));
+    const shell = [
+      "/", "/app.webmanifest", "/card-review.json", "/role-review.json",
+      "/materials/sakura.svg", "/materials/yin.svg",
+    ];
+    expect(paths).toEqual(expect.arrayContaining(shell));
     for (const path of paths) {
-      expect(path).toMatch(/^\/(?:app\.webmanifest|(?:card|role)-review\.json|assets\/[\w.-]+\.(?:js|css)|(?:fonts|icons|cards|materials|portraits)\/[\w-]+\.(?:woff2|ttf|webp|png))?$/);
+      if (shell.includes(path)) continue;
+      expect(path).toMatch(/^\/(?:assets\/[\w.-]+\.(?:js|css)|fonts\/[\w-]+\.(?:woff2|ttf)|(?:icons|cards|materials|portraits)\/[\w-]+\.(?:webp|png))$/);
     }
   });
 }
