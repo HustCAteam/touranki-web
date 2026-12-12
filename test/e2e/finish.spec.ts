@@ -161,9 +161,9 @@ test("种子 27254：房主换席，三人恢复末轮，攻击退场后公布�
   await expect(actor.getByRole("dialog")).toHaveCount(0);
   await Promise.all(seats.map(async page => {
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("BOSS 方全灭，自机阵营获胜");
+    await expect(dialog).toContainText("达成个人胜利条件的野次马获胜");
     const roster = await checkRoster(page, dealt);
-    await expect(roster.getByRole("listitem").filter({ hasText: "胜者" })).toHaveText([/青砚/, /千秋/]);
+    await expect(roster.getByRole("listitem").filter({ hasText: "胜者" })).toHaveText([/青砚/]);
   }));
   await proof(actor, "victory");
   await actor.getByRole("button", { name: "查看终局牌桌" }).click();

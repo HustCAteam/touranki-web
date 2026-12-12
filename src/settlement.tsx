@@ -10,7 +10,7 @@ const reasons: Record<string,string> = {
   boss_all_dead: "BOSS 方全灭，自机阵营获胜。",
   jiki_all_dead: "自机方全灭，BOSS 阵营获胜。",
   yajiuma_deaths: "第三名野次马退场，BOSS 阵营获胜。",
-  yajiuma_win: "野次马达成个人胜利条件，其他满足条件的玩家一同获胜。",
+  yajiuma_win: "达成个人胜利条件的野次马获胜。",
 };
 
 export function SettlementOverlay({ room, state, onClose, onLeave, leaving }: {

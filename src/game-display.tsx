@@ -275,9 +275,11 @@ export function GameDisplayControls({ playing, onLeave, leaving, log }: {
           {active === "rules" && <>
             <dl className="play-rules">
               <dt>身份</dt><dd>查看自己的角色与胜利条件。公开后，其他玩家也能看到你的角色。</dd>
+              <dt>公开</dt><dd>蕾米莉亚当前伤害达到 9 点即可主动公开。持有冈格尼尔或本回合受到「Servant flier」伤害时可提前公开。</dd>
               <dt>移动</dt><dd>掷骰合计 7 可自选场所。连线两端属于同一区域。</dd>
               <dt>场所</dt><dd>抵达后可执行场所行动。命莲寺牌可留在手中，或拖到桌心打出、拖给指定玩家。收到交牌时，按牌面指示宣言。</dd>
               <dt>攻击</dt><dd>选择标出的目标，待回应后结算伤害。受伤达到体力上限时退场。</dd>
+              <dt>胜负</dt><dd>有野次马达标时，仅达标的野次马获胜，可多人同胜。否则由自机或 BOSS 一方获胜。</dd>
             </dl>
             <p className="tool-note">东方 Project 二次创作 · 原作 上海爱丽丝幻乐团<br/>音效 Kenney · CC0</p>
           </>}

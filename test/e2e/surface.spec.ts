@@ -616,6 +616,8 @@ test("工具悬停可移入并调音，切换、移出、键盘退出及取消�
   const trigger=(name:string)=>page.getByRole("button",{name,exact:true});
   await trigger("规则").hover();
   await expect(panel).toHaveAccessibleName("对局规则");
+  await expect(panel).toContainText("当前伤害达到 9 点即可主动公开");
+  await expect(panel).toContainText("仅达标的野次马获胜，可多人同胜");
   await expect(page.locator(".dice-tray")).toBeEnabled();
   await trigger("声音").hover();
   const mute=panel.getByRole("checkbox",{name:"静音"});

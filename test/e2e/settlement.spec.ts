@@ -71,11 +71,8 @@ test("未公开身份的正常终局保持正面，迟到的旧快照不能回�
       }
     }
   }, players);
-  expect(finalState.result?.reason).toBe("boss_all_dead");
-  expect(finalState.result?.winners).toEqual([
-    { player: host.player_id, camp: "yajiuma" },
-    { player: players[2]!.player_id, camp: "jiki" },
-  ]);
+  expect(finalState.result?.reason).toBe("yajiuma_win");
+  expect(finalState.result?.winners).toEqual([{ player: host.player_id, camp: "yajiuma" }]);
   expect(finalState.players).toMatchObject(dealt);
   await page.evaluate(({ session, roomId }) => {
     sessionStorage.setItem("touranki.session", JSON.stringify(session));
@@ -98,6 +95,7 @@ test("未公开身份的正常终局保持正面，迟到的旧快照不能回�
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(cards).toHaveCount(3);
   await expect(page.locator(".settlement-roster")).not.toContainText("正在翻开");
+  await expect(page.locator(".settlement-roster .is-winner")).toHaveText([/终局甲/]);
   for (const { seat, role } of dealt) {
     const card = cards.nth(seat);
     await expect(card).toBeVisible();
