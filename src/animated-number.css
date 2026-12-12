@@ -4,7 +4,6 @@
   flex-shrink: 0;
   justify-items: center;
   vertical-align: baseline;
-  font-family: var(--number-font, cursive);
   font-variant-numeric: tabular-nums;
   line-height: inherit;
   white-space: nowrap;

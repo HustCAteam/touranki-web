@@ -1,0 +1,22 @@
+.impact-layer { position:fixed; inset:0; z-index:30; pointer-events:none; overflow:hidden; }
+.impact { position:absolute; display:grid; place-items:center; transform:translate(-50%,-50%); color:#fff0ca; }
+.impact i { position:absolute; left:50%; height:4px; opacity:0; transform-origin:0 50%; background:linear-gradient(transparent,#ffebac 50%,#bc163b 55%); box-shadow:0 3px 0 #ab1731; }
+.impact b { font:900 clamp(25px,5vmin,57px)/1.1 var(--serif); text-shadow:0 2px 2px #5c0d25,0 0 5px #5c0d25,0 0 11px #290923; white-space:nowrap; }
+.impact-heal b { color:#c8ffee; text-shadow:0 0 3px #074a3e,0 2px 3px #074a3e,0 0 11px #021e18; }
+.is-arriving .place-title,.area:has(.is-arriving) .range-link { color:#ffdc8b; }
+.is-arriving .player-piece { position:relative; z-index:2; }
+.table-effect { display:flex; align-items:center; justify-content:center; gap:.45em; text-wrap:balance; font-size:clamp(16px,min(1.95vw,3.5vh),32px); }
+.table-effect .player-card-media { --avatar-h:min(9vh,10vw); --avatar-w:calc(var(--avatar-h)*1.24); }
+.table-effect.effect-heal { color:var(--mint); }
+.sequence-dice.is-held .dice-tray { display:flex; flex-flow:row wrap; justify-content:center; column-gap:.7em; --die:clamp(26px,4.8vh,56px); max-width:100%; }
+.sequence-dice.is-held strong { font-size:clamp(13px,1.5vw,21px); max-height:16vh; overflow:auto; }
+.sequence-dice.is-held .effect-player { font-size:var(--small); }
+.table-focus:has(#turn-options:not(:empty)) .is-held .effect-player { display:none; }
+.table-focus:has(#turn-options:not(:empty)) .is-held .dice-tray { --die:clamp(20px,3.7vh,42px); }
+.table-focus:has(.is-held) #turn-options { flex-shrink:0; max-height:45%; }
+.table-focus:has(.is-held) .status-guidance { font:500 var(--small)/1.25 var(--sans); }
+@media (max-aspect-ratio:11/10), (max-height:550px) {
+  .table-focus:has(.is-held):has(#turn-options:not(:empty)) .is-held strong { display:none; }
+  .table-effect,.sequence-move,.sequence-turn { font-size:clamp(14px,2.34vh,22px); }
+  .sequence-dice.is-held strong { max-height:7.5vh; }
+}

@@ -27,7 +27,7 @@ export function AnimatedNumber({ value, className = "", increaseIsGood = true }:
       setDisplayed(value);
       setCue(null);
     };
-    if (motion.matches) {
+    if (motion.matches || document.hidden || document.documentElement.hasAttribute("data-reduced")) {
       finish();
       return;
     }
@@ -60,7 +60,7 @@ export function AnimatedNumber({ value, className = "", increaseIsGood = true }:
   }, [value, increaseIsGood]);
 
   return (
-    <output className={`animated-number handwritten-number${className ? ` ${className}` : ""}`} aria-label={String(value)} aria-live="off" style={{ minWidth: `${width.current}ch` }}>
+    <output className={`animated-number${className ? ` ${className}` : ""}`} aria-label={String(value)} aria-live="off" style={{ minWidth: `${width.current}ch` }}>
       <span
         key={cue?.id ?? "settled"}
         className={`animated-number-display${cue ? ` is-${cue.direction} is-${cue.good ? "good" : "bad"}` : ""}`}

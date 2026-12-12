@@ -1,15 +1,32 @@
 schema_version: 1
-updated_at: "2026-11-07"
+updated_at: "2026-12-12"
 repository: "HustCAteam/touranki-web"
 overall_status: active
-product_direction: "PWA-first; 竖屏单屏缩略牌桌、横屏完整牌桌与可选原生全屏"
+product_direction: "绯夜共享场域；横竖屏同局，支持 PWA、静音与减少动态"
 current_focus:
-  task_id: "WEB-035"
+  task_id: "WEB-039"
   status: done
-  summary: "按场景稳定抽牌提示的关闭回调，查看角色不再重置自动关闭期限；同名临时牌回归按具体飞行节点等待阶段结束。"
-  next_action: "发布时配套更新 Web 和链接新版 Core 的 Server，并提示已开桌客户端刷新；手机真机复核横竖屏操作。未部署。"
+  summary: "绯夜牌桌支持按目标选择并确认技能。开宴留空由服务端私密随机；手填安全整数保留 0，输入旁、公开列表及待席页提示可预测性，不显示种子值。"
+  next_action: "与新版 Core、Server 保持配套；旧版绯夜客户端留空仍会发送种子。复核真机触控、全屏、音频与安装。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
+# WEB-037 已完成：狐面隐名、朱墨行动指引和桌心点名攻击。右上角浮窗可悬停操作，离席另行确认。游戏禁选，输入框保留编辑，房号可点按复制。
 verified:
+  - check: spellcasting
+    command: "pnpm check；Playwright surface、reactive-abilities、drag-cancellation"
+    result: pass
+    note: "WEB-039：符卡在场上选人或选地，按目标显示伤害、回复和装备；确认前可重选与取消。响应选项并排。"
+  - check: crimson_private_random_and_settlement
+    command: "pnpm typecheck；Playwright table、finish、presentation、settlement、drag-cancellation、authority"
+    result: pass
+    note: "WEB-038：本地 Chromium 34/34 通过。连续两次留空及纯空白均无 seed 键，手填 0、-7、55、55 原样提交。大厅、公开列表和等待房显示相应提示。按各席实际私有角色核对正常终局与认输名单，迟到的旧快照不回退。未部署，非真机。"
+  - check: crimson_seed_and_shell
+    command: "pnpm check；构建版 Playwright table 连续开宴、presentation、settlement、review；三人实局开局对照"
+    result: pass
+    note: "2026-12-11：留空连续开宴得到不同种子与场所顺序；手填 0 和 55 各两次，分别复现先手、配对及落位。普通临时 Chrome 配置下检查安装条件、旧标签关闭后缓存切换与断网入口。未在用户设备上安装。"
+  - check: crimson_authority_and_field
+    command: "pnpm typecheck；Playwright authority、place-arrival、presentation、table、drag-cancellation 分场景复查"
+    result: pass
+    note: "2026-12-11：Chromium 开发布局与输入专项。覆盖三人轮转、七点自选、永远亭、交付、撤权与拖动取消；检查 3 至 8 人视口。完整发布检查和设备边界见 docs/testing.md，历史数字不作为当前结果。"
   - check: draw_notice_original_deadline
     command: "可信隔离 runner：pnpm check；pnpm test:e2e；Playwright duplicate-draw.spec.ts --repeat-each=5；真实三人 seed466 抽牌与角色查看探针"
     result: pass

@@ -1,0 +1,22 @@
+.app .settlement-layer { width:max-content; max-width:96vw; margin:auto; text-align:center; background:linear-gradient(115deg,#2a1826,#17111f 65%,#45182a); }
+.settlement-layer h2 { font-size:clamp(22px,4.5vh,54px); letter-spacing:.32em; text-indent:.32em; }
+.settlement-layer footer { display:flex; gap:1em; justify-content:center; flex-wrap:wrap; }
+.settlement-roster { list-style:none; padding:0; margin:2vh 0; display:flex; flex-wrap:wrap; justify-content:center; max-width:min(86vw,1050px); gap:1.3vw; max-height:54vh; overflow:auto; }
+.settlement-winner { width:clamp(105px,12vw,170px); display:flex; flex-direction:column; align-items:center; }
+.settlement-winner strong { text-overflow:ellipsis; max-width:100%; overflow:hidden; white-space:nowrap; }
+.settlement-card { display:grid; place-items:center; height:min(23vh,16vw); min-height:100px; width:100%; margin-bottom:.5em; }
+.settlement-role-front { display:block; width:100%; height:100%; min-height:0; animation:announce 320ms ease-out var(--delay) backwards; }
+.settlement-role-front img { width:100%; height:100%; object-fit:contain; }
+.settlement-winner.is-winner { color:var(--kin); }
+.settlement-winner.is-conceder { color:var(--hurt); }
+.app .settlement-reopen { position:absolute; left:50%; top:calc(var(--top) + (100% - var(--top) - var(--bottom)) * .64); transform:translate(-50%,-50%); }
+@media (max-aspect-ratio:11/10) {
+  .app .settlement-reopen { top:calc(var(--top) + (100% - var(--top) - var(--bottom)) * .87); }
+}
+@keyframes announce { from { transform:translateY(16px); opacity:0; } }
+@media (max-height:450px),(max-width:510px) {
+  .app .settlement-layer { max-height:96dvh; padding:10px; font-size:13px; }
+  .settlement-winner { width:26vw; max-width:135px; }
+  .settlement-roster { max-height:45vh; }
+  .settlement-layer footer button { font-size:13px !important; padding:.3em 1em; }
+}

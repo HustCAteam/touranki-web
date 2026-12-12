@@ -61,7 +61,6 @@ interface ReviewConfig {
   storageKey: string;
   exportPrefix: string;
   heading: string;
-  eyebrow: string;
   description: string;
   unit: string;
   itemLabel: string;
@@ -96,8 +95,7 @@ const REVIEW_CONFIG: Record<ReviewMode, ReviewConfig> = {
     storageKey: "touranki.card-review.v1",
     exportPrefix: "touranki-card-review",
     heading: "卡牌文字审核台",
-    eyebrow: "TOURANKI CARD TEXT REVIEW",
-    description: "原图只作对照，不叠字。校订名称、正文、换行及任意文字颜色；导出的 name 与 text 才是游戏数据。",
+    description: "按实体卡面核对名称、正文、换行和字色。",
     unit: "张卡",
     itemLabel: "卡牌",
     groups: [
@@ -113,8 +111,7 @@ const REVIEW_CONFIG: Record<ReviewMode, ReviewConfig> = {
     storageKey: "touranki.role-review.v1",
     exportPrefix: "touranki-role-review",
     heading: "角色技能审核台",
-    eyebrow: "TOURANKI ROLE RULE REVIEW",
-    description: "以完整实体角色卡为准，人工校订角色名、HP、胜利条件、公开条件和全部特殊能力；当前后端登记只作差异对照。",
+    description: "按实体卡面核对姓名、体力、胜利与公开条件、能力和次数。",
     unit: "名角色",
     itemLabel: "角色",
     groups: [
@@ -481,6 +478,22 @@ function parseDocument(source: string, mode: ReviewMode): ReviewDocument {
   }
 }
 
+// Use whichever backing gives the higher WCAG contrast. Never adjust the approved ink.
+function inkPaper(color: string): string {
+  const rgb = Number.parseInt(color.slice(1), 16);
+  const linear = (byte: number) => {
+    const channel = byte / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  };
+  const luminance = .2126 * linear(rgb >> 16) + .7152 * linear((rgb >> 8) & 255) + .0722 * linear(rgb & 255);
+  return luminance > .179 ? "#000" : "#fff";
+}
+
+function cardFace(card: ReviewCard): string | undefined {
+  // An imported sheet is data, not a list of arbitrary same-origin requests.
+  return /^\/cards\/[a-z0-9_-]+\.webp$/i.test(card.asset) ? card.asset : undefined;
+}
+
 function ToneText({ line, empty = "（空）" }: { line: Line; empty?: string }) {
   const value = lineText(line);
   if (!value) return <span className="tone-empty">{empty}</span>;
@@ -489,7 +502,7 @@ function ToneText({ line, empty = "（空）" }: { line: Line; empty?: string })
       {line.map((run, index) => (
         <span
           className={`text-tone text-tone-${run.tone}`}
-          style={run.tone === "custom" ? { color: run.color } : undefined}
+          style={run.color ? { color: run.color, backgroundColor: inkPaper(run.color) } : undefined}
           key={`${index}-${run.tone}-${run.color ?? ""}`}
         >
           {run.text}
@@ -499,18 +512,6 @@ function ToneText({ line, empty = "（空）" }: { line: Line; empty?: string })
   );
 }
 
-function ToneLegend() {
-  return (
-    <span className="tone-legend" aria-label="文字颜色说明">
-      <span className="legend-plain">黑</span>
-      <span className="legend-key">黄</span>
-      <span className="legend-value">红</span>
-      <span className="legend-purple">紫</span>
-      <span className="legend-green">绿</span>
-      <span>及自定义色</span>
-    </span>
-  );
-}
 function BackendSummary({ value }: { value: Record<string, unknown> }) {
   const win = record(value["win_condition"]);
   const reveal = record(value["reveal_rule"]);
@@ -633,13 +634,18 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
   const [selection, setSelection] = useState<TextSelection | null>(null);
   const [customColor, setCustomColor] = useState("#4d8fd6");
   const [message, setMessage] = useState("正在载入审核清单…");
+  const [storageError, setStorageError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const sourceRequest = useRef<AbortController | null>(null);
+  const reference = useRef<HTMLElement>(null);
+  const editor = useRef<HTMLElement>(null);
   const inputRefs = useRef(new Map<string, HTMLInputElement>());
 
   useEffect(() => {
-    const stored = localStorage.getItem(config.storageKey);
-    if (stored) {
-      try {
+    document.title = `${config.heading} · 幻想郷闘乱記`;
+    try {
+      const stored = localStorage.getItem(config.storageKey);
+      if (stored) {
         const parsed = record(JSON.parse(stored) as unknown);
         if (Number(parsed["schema_version"]) >= MIN_SCHEMA_VERSION) {
           const restored = normalizeDocument(parsed, mode);
@@ -648,19 +654,20 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
           setMessage("已恢复本机草稿");
           return;
         }
-        localStorage.removeItem(config.storageKey);
-      } catch {
-        localStorage.removeItem(config.storageKey);
       }
+    } catch {
+      setStorageError("无法读取本机草稿，请导出校订结果。");
     }
 
     const controller = new AbortController();
+    sourceRequest.current = controller;
     void fetch(config.dataUrl, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`载入失败：HTTP ${response.status}`);
         return parseDocument(await response.text(), mode);
       })
       .then((loaded) => {
+        if (controller.signal.aborted) return;
         setSheet(loaded);
         setSelectedId(loaded.items[0]?.id ?? "");
         setMessage(`已载入 ${loaded.items.length} ${config.unit}`);
@@ -673,10 +680,13 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
   }, [config, mode]);
 
   useEffect(() => {
-    if (sheet) {
+    if (!sheet || storageError) return;
+    try {
       localStorage.setItem(config.storageKey, JSON.stringify(serializeDocument(sheet, mode)));
+    } catch {
+      setStorageError("无法保存本机草稿，请导出校订结果。");
     }
-  }, [config.storageKey, mode, sheet]);
+  }, [config.storageKey, mode, sheet, storageError]);
 
   const active = sheet?.items.find((card) => card.id === selectedId) ?? sheet?.items[0] ?? null;
 
@@ -781,6 +791,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
     target: string,
     lineIndex?: number,
   ): void => {
+    if (event.nativeEvent.isComposing) return;
     const input = event.currentTarget;
     const current = {
       target,
@@ -815,6 +826,10 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
     setSelectedId(id);
     setSelection(null);
     setImageZoomed(false);
+    reference.current?.scrollTo(0, 0);
+    editor.current?.scrollTo(0, 0);
+    reference.current?.focus({ preventScroll: true });
+    reference.current?.scrollIntoView({ block: "start" });
   };
 
   const setReviewStatus = (status: ReviewStatus): void => {
@@ -833,6 +848,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
   const importFile = async (file: File): Promise<void> => {
     try {
       const loaded = parseDocument(await file.text(), mode);
+      sourceRequest.current?.abort();
       setSheet(loaded);
       selectCard(loaded.items[0]?.id ?? "");
       setMessage(`已导入 ${file.name}，共 ${loaded.items.length} ${config.unit}`);
@@ -860,12 +876,20 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
 
   const discardDraft = (): void => {
     if (!window.confirm("放弃本机尚未导出的审核草稿，并重新载入初始清单？")) return;
-    localStorage.removeItem(config.storageKey);
-    window.location.reload();
+    try {
+      localStorage.removeItem(config.storageKey);
+      window.location.reload();
+    } catch {
+      setMessage("无法清除本机草稿");
+    }
   };
 
   const copyBody = (): void => {
     if (!active) return;
+    if (!navigator.clipboard) {
+      setMessage("浏览器不支持复制，请手动选择正文。");
+      return;
+    }
     void navigator.clipboard
       .writeText(bodyText(active.lines))
       .then(() => setMessage(`已复制「${active.name}」的校订正文`))
@@ -945,7 +969,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
     <main className="review-app">
       <header className="review-header">
         <div>
-          <p className="review-eyebrow">{config.eyebrow}</p>
+          <ruby>幻想郷闘乱記<rt>げんそうきょう・とうらんき</rt></ruby>
           <h1>{config.heading}</h1>
           <p>{config.description}</p>
         </div>
@@ -982,24 +1006,32 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
         <span className="is-approved">已通过 {counts.approved}</span>
         <span className="is-rejected">需重审 {counts.rejected}</span>
         <span className="is-edited">人工修改 {editedIds.size}</span>
-        <strong>{message}</strong>
+        <strong role="status">{message}</strong>
+        {storageError && <strong role="alert">{storageError}</strong>}
       </section>
 
+      <nav className="review-jumps" aria-label="审核区域">
+        <a href="#catalog">目录</a>
+        <a href="#reference">卡面对照</a>
+        <a href="#editor">校订</a>
+      </nav>
       <div className="review-workspace">
-        <aside className="review-catalog">
+        <aside className="review-catalog" id="catalog" aria-label="目录" tabIndex={-1}>
           <div className="review-filters">
             <input
+              type="search"
+              aria-label={`搜索${config.itemLabel}名、ID 或正文`}
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
               placeholder={`搜索${config.itemLabel}名、ID 或正文`}
             />
-            <select value={groupFilter} onChange={(event) => setGroupFilter(event.currentTarget.value)}>
+            <select aria-label={mode === "role" ? "阵营" : "卡组"} value={groupFilter} onChange={(event) => setGroupFilter(event.currentTarget.value)}>
               <option value="all">{mode === "role" ? "全部阵营" : "全部卡组"}</option>
               {config.groups.map((group) => (
                 <option value={group.value} key={group.value}>{group.label}</option>
               ))}
             </select>
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.currentTarget.value)}>
+            <select aria-label="筛选状态" value={statusFilter} onChange={(event) => setStatusFilter(event.currentTarget.value)}>
               <option value="all">全部状态</option>
               <option value="pending">待审核</option>
               <option value="approved">已通过</option>
@@ -1019,11 +1051,12 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
               <button
                 type="button"
                 className={`review-card-row status-${card.review.status}${card.id === active?.id ? " is-active" : ""}`}
+                aria-current={card.id === active?.id ? "true" : undefined}
                 onClick={() => selectCard(card.id)}
                 key={card.id}
               >
                 <img
-                  src={card.asset}
+                  src={cardFace(card)}
                   alt=""
                   loading="lazy"
                   onError={(event) => {
@@ -1045,7 +1078,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
           </div>
         </aside>
 
-        <section className="review-reference" aria-label={`${config.itemLabel}卡面与识别原稿`}>
+        <section className="review-reference" id="reference" ref={reference} aria-label={`${config.itemLabel}卡面与识别原稿`} tabIndex={-1}>
           {active ? (
             <>
               <header className="reference-heading">
@@ -1057,13 +1090,13 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
                   <h2>{active.name}</h2>
                   <code>{active.id}</code>
                 </div>
-                <button type="button" onClick={() => setImageZoomed((current) => !current)}>
+                <button type="button" aria-pressed={imageZoomed} onClick={() => setImageZoomed((current) => !current)}>
                   {imageZoomed ? "适应窗口" : "放大原图"}
                 </button>
               </header>
 
               <div className={`card-reference-frame${imageZoomed ? " is-zoomed" : ""}`}>
-                <img src={active.asset} alt={`${active.name}实体卡面`} draggable={false} />
+                <img src={cardFace(active)} alt={`${active.name}实体卡面`} draggable={false} />
               </div>
 
               <article className="source-panel">
@@ -1074,7 +1107,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
                 {originalLines}
                 {mode === "role" && active.scan.raw.length > 0 && (
                   <details className="source-raw">
-                    <summary>查看原始逐行 OCR（仅辅助定位）</summary>
+                    <summary>逐行 OCR</summary>
                     <ol className="source-lines">
                       {active.scan.raw.map((line, index) => (
                         <li key={`${index}-${line}`}>
@@ -1090,7 +1123,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
               <article className="source-panel is-core">
                 <header>
                   <strong>{mode === "role" ? "当前后端登记" : "当前游戏文本（Core）"}</strong>
-                  <span>{mode === "role" ? "只作差异定位，审核后再修逻辑" : "仅作错误对照"}</span>
+                  <span>差异对照</span>
                 </header>
                 {mode === "role" ? (
                   <BackendSummary value={active.backend} />
@@ -1134,7 +1167,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
           )}
         </section>
 
-        <section className="review-editor" aria-label="校订编辑器">
+        <section className="review-editor" id="editor" ref={editor} aria-label="校订编辑器" tabIndex={-1}>
           {active ? (
             <>
               <header className="editor-heading">
@@ -1147,6 +1180,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
                     <button
                       type="button"
                       className={active.review.status === status ? `is-active status-${status}` : ""}
+                      aria-pressed={active.review.status === status}
                       onClick={() => setReviewStatus(status)}
                       key={status}
                     >
@@ -1159,7 +1193,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
                 <label className="role-hp-editor">
                   <span>
                     <strong>实体卡 HP</strong>
-                    <small>照右侧圆形 HP 标记填写；此数值将用于后端角色上限。</small>
+                    <small>卡面右侧圆形标记</small>
                   </span>
                   <input
                     type="number"
@@ -1182,7 +1216,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
               <div className="tone-toolbar">
                 <div>
                   <strong>给选中文字标色</strong>
-                  <span>可跨原有色段精确选字；黑／黄／红快捷键为 Ctrl/⌘ + 1／2／3</span>
+                  <span>黑／黄／红 · Ctrl/⌘ + 1／2／3</span>
                 </div>
                 <div className="tone-commands">
                   {palette}
@@ -1217,11 +1251,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
 
               <section className="corrected-preview">
                 <header>
-                  <div>
-                    <strong>校订结果</strong>
-                    <span>导出时写入 name / text，并保留逐字颜色结构</span>
-                  </div>
-                  <ToneLegend />
+                  <strong>校订结果</strong>
                   <div className="preview-actions">
                     <button type="button" onClick={copyBody}>复制正文</button>
                     <button type="button" onClick={resetActive} disabled={!cardEdited(active, mode)}>还原初值</button>
@@ -1270,8 +1300,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
                   <div>
                     <strong>{mode === "role" ? "角色规则逐行校订" : "正文逐行校订"}</strong>
                     <span>
-                      一格就是实体卡的一行。Enter 在光标处断行；行首 Backspace 并回上一行。
-                      {mode === "role" ? " 胜利条件、通常能力、特殊能力及次数限制都必须完整保留。" : ""}
+                      Enter 断行，行首 Backspace 合并上一行。
                     </span>
                   </div>
                   <button
@@ -1334,11 +1363,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
 
               <footer className="editor-footer">
                 <span>
-                  {cardEdited(active, mode)
-                    ? mode === "role"
-                      ? "名称、HP、文字或颜色已修改，尚未导出"
-                      : "文字或颜色已修改，尚未导出"
-                    : "尚未修改识别初值"}
+                  {editedIds.has(active.id) ? "与识别初值不同" : "与识别初值相同"}
                 </span>
                 <button type="button" className="approve-next" onClick={approveAndNext}>
                   通过并审核下一个{mode === "role" ? "角色" : "卡牌"}
@@ -1346,7 +1371,7 @@ function ReviewApp({ mode }: { mode: ReviewMode }) {
               </footer>
             </>
           ) : (
-            <p className="review-empty">请从左侧选择{config.itemLabel}。</p>
+            <p className="review-empty">请从目录选择{config.itemLabel}。</p>
           )}
         </section>
       </div>

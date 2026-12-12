@@ -1,0 +1,67 @@
+.reviewed-text { display:block; white-space:pre-wrap; overflow-wrap:anywhere; text-align:start; }
+.reviewed-line { display:block; min-height:1lh; }
+.reviewed-run.tone-key { color:#ffd485; font-weight:700; }
+.reviewed-run.tone-value { color:#ff9986; font-weight:700; }
+.reviewed-run.tone-custom { font-weight:700; }
+[data-tip-title] { -webkit-touch-callout:none; }
+.tip-info { display:inline-grid; place-items:center; height:24px; width:24px; color:var(--kin); font:italic 700 16px/1 Georgia,serif; }
+
+/* A long double rule folds back at the four corners of the reading paper. */
+.tip-stack {
+  --gutter:clamp(14px,1.35vw,22px); --illustration:clamp(156px,14vw,220px);
+  --tip-accent:#ca916d; --gold:#e8bc80;
+  position:fixed; z-index:200; padding:0; margin:0; border:0;
+  width:min(342px,calc(100vw - 20px)); max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px);
+  background:linear-gradient(118deg,#321827,#1e1522 40%,#191420 82%,#2a1725); color:#fff1dd;
+  font:500 clamp(14px,1.06vw,17px)/1.75 var(--serif); text-align:left; text-wrap:pretty;
+  box-shadow:0 7px 32px #10081878,0 1px 4px #13091663;
+}
+.tip-stack[role=tooltip] { inset:0 auto auto 0; pointer-events:none; visibility:hidden; overflow:hidden; }
+.tip-stack.has-art { width:min(562px,calc(100vw - 20px)); }
+.tip-stack.layout-scene { width:min(450px,calc(100vw - 20px)); --illustration:clamp(114px,10vw,148px); }
+.tip-stack::before,.tip-stack::after {
+  content:''; position:absolute; z-index:1; inset:0; pointer-events:none;
+  border-block:1px solid var(--gold); border-inline:3px solid #8f3e44;
+}
+.tip-stack::after {
+  --corner:linear-gradient(var(--gold) 0 0);
+  inset:5px 8px; border:0; box-shadow:inset 0 0 0 1px #dd9d6145;
+  background:var(--corner) left top,var(--corner) right top,var(--corner) left bottom,var(--corner) right bottom,
+    var(--corner) left top,var(--corner) right top,var(--corner) left bottom,var(--corner) right bottom;
+  background-repeat:no-repeat; background-size:17px 2px,17px 2px,17px 2px,17px 2px,2px 13px,2px 13px,2px 13px,2px 13px;
+}
+.tip-panel {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gutter); align-items:center;
+  padding:var(--gutter) calc(var(--gutter) + 7px); overflow:auto; max-height:inherit; overscroll-behavior:contain;
+  background:repeating-radial-gradient(ellipse at 96% -15%,#deae6a0c 0 1px,transparent 2px 8px) right top/112px 64px no-repeat;
+}
+.tip-panel.has-art { grid-template-columns:var(--illustration) minmax(0,1fr); }
+.tip-art {
+  position:relative; width:100%; aspect-ratio:560/806; box-shadow:0 0 0 1px #ca985980;
+  background:#170f1b; overflow:hidden;
+}
+.tip-art img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; }
+.layout-scene .tip-art { aspect-ratio:4/5; }
+.layout-scene .tip-art img { object-fit:cover; object-position:50% 45%; }
+.tip-copy { min-width:0; overflow-wrap:anywhere; }
+.tip-copy header > strong { display:block; font-weight:700; font-size:1.32em; line-height:1.42; color:#ffe1aa; letter-spacing:.045em; }
+.tip-kicker { display:block; font-size:.86em; color:#ecd3bf; letter-spacing:.06em; margin-bottom:.18em; }
+.tip-kicker::before { content:''; display:inline-block; width:.38em; height:.84em; margin-right:.56em; background:#dd4756; transform:skew(-18deg); }
+.tip-copy :is(.tip-summary,.tip-reviewed-copy) { margin:.54em 0 0; padding-top:.45em; border-top:1px solid color-mix(in srgb,var(--tip-accent) 52%,transparent); }
+.tip-rule { display:flex; gap:.75em; align-items:baseline; margin-top:.52em; font-size:.92em; color:#f6dfc8; }
+.tip-level-label { flex:none; color:#efb477; font-weight:700; }
+.tip-rule p { margin:0; white-space:pre-wrap; }
+.tip-stack[open] { margin:auto; overflow:visible; }
+.tip-stack::backdrop { background:#1108189c; }
+.tip-close { position:absolute; z-index:2; right:6px; top:4px; color:var(--kin); font:500 25px/1 var(--serif); width:40px; height:40px; }
+.tip-stack[open] .tip-copy header { padding-right:1.4em; }
+@media (width <= 550px) {
+  .tip-stack { font-size:14px; }
+  .tip-panel.has-art { grid-template-columns:min(29vw,130px) minmax(0,1fr); gap:11px; }
+  .tip-copy header > strong { font-size:1.19em; }
+  .tip-stack.layout-card[open] .tip-panel { grid-template-columns:1fr; }
+  .tip-stack.layout-card[open] .tip-art { width:min(36vw,20vh); justify-self:center; }
+}
+@media (height <= 450px) {
+  .tip-stack { --illustration:min(33vh,20vw); font-size:14px; }
+}

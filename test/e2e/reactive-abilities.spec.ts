@@ -5,7 +5,7 @@ import type { LegalAction } from "../../src/types.ts";
 // Browser-level protocol edge cases: render the production adapter/HUD, not a second
 // implementation of game rules. Real-engine Cirno outcomes live in Core's ability tests.
 async function mountReaction(page: Page, ability: string, options: { card?: boolean; omitAbility?: boolean } = {}) {
-  await page.route("**/src/main.tsx", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
+  await page.route(/\/src\/main\.tsx(?:\?.*)?$/, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.goto("/");
   await page.evaluate(async ({ ability, options }) => {
     const load = (path: string) => import(/* @vite-ignore */ path);
@@ -16,6 +16,7 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
       load("/src/actions.tsx"),
       load("/src/tooltip.tsx"),
       load("/src/styles.css"),
+      load("/src/table-layout.css"),
     ]);
     const state = {
       phase: "running", mode: "normal", round: 2,
@@ -36,33 +37,45 @@ async function mountReaction(page: Page, ability: string, options: { card?: bool
       { type: "pass", prompt_id: pending.prompt_id },
     ];
     const sources = buildDragSources(state, legal, pending, "me");
-    const selected: unknown[] = [];
-    (window as Window & { selected?: unknown[] }).selected = selected;
-    const respond = (value: unknown) => selected.push(promptLegalAction(legal, pending, value));
+    const selected: LegalAction[] = [];
+    (window as Window & { selected?: LegalAction[] }).selected = selected;
+    const h = React.createElement;
+    const interaction = {
+      me: "me", pending, labelOf: (id: string) => id,
+      onRespond: (value: unknown) => selected.push(promptLegalAction(legal, pending, value)),
+      onAction: (action: { action: LegalAction }) => selected.push(action.action),
+      onDragStart: () => { throw new Error("A reaction may not start a drag"); },
+    };
     const root = createRoot(document.getElementById("root")!);
-    root.render(React.createElement(React.Fragment, null,
-      React.createElement(PlayerHUD, {
-        state, me: "me", priv: { abilities: options.omitAbility ? [] : [{ id: ability, usable: false, used: false }] },
-        abilityActions: sources.abilities, abilityPayloads: sources.abilityDrags,
-        tableActions: sources.table, pending, onRespond: respond,
-        onInspect: () => {},
-        onAction: (action: { action: unknown }) => selected.push(action.action), onDragStart: () => {}, labelOf: (id: string) => id,
-      }),
-      React.createElement(HandFan, {
-        me: "me", handCards: [], pendingCard: card ?? null, pendingInHand: false,
-        equipmentCards: state.players[0]?.equipment ?? [], equipmentPayloads: sources.equipment,
-        activeProtection: false, memory: [], players: state.players,
-        handPayload: null, playActions: sources.hand, pending,
-        onRespond: respond, onAction: (action: { action: unknown }) => selected.push(action.action),
-        onDragStart: () => {}, labelOf: (id: string) => id,
-      }),
-      React.createElement(TooltipLayer),
+    root.render(h("div", { className: "app is-playing" },
+      h("header", { className: "masthead" }),
+      h("div", { className: "table-layout" },
+        h("main", { className: "table-stage" },
+          h("section", { className: "table-arena" },
+            h("div", { className: "table-focus" }, h("div", { id: "turn-options" })),
+          ),
+          h("section", { className: "table-console" },
+            h(PlayerHUD, {
+              ...interaction, state, priv: { abilities: options.omitAbility ? [] : [{ id: ability, usable: false, used: false }] },
+              abilityActions: sources.abilities, abilityPayloads: sources.abilityDrags,
+              tableActions: sources.table, onInspect: () => {},
+            }),
+          ),
+          h(HandFan, {
+            ...interaction, handCards: [], pendingCard: card ?? null, pendingInHand: false,
+            equipmentCards: state.players[0]?.equipment ?? [], equipmentPayloads: sources.equipment,
+            activeProtection: false, handDrags: sources.handDrags,
+            handPayload: null, playActions: sources.hand,
+          }),
+        ),
+      ),
+      h(TooltipLayer),
     ));
   }, { ability, options });
 }
 
 async function selections(page: Page): Promise<LegalAction[]> {
-  return page.evaluate(() => (window as Window & { selected: LegalAction[] }).selected);
+  return page.evaluate(() => (window as Window & { selected?: LegalAction[] }).selected!);
 }
 
 test("Cirno reaction is visibly actionable despite inactive ordinary ability and can be accepted or refused", async ({ page }) => {
@@ -82,11 +95,13 @@ test("non-Cirno card-backed reaction has one affirmative route and supports keyb
   await mountReaction(page, "eirin_rising_game", { card: true });
   const spell = page.getByRole("button", { name: /接受效果/ });
   await expect(spell).toBeVisible();
-  await expect(page.locator(".hand-card")).not.toHaveAttribute("role", "button");
+  await expect(page.locator("[data-transient-card]")).not.toHaveAttribute("role", "button");
   await expect(page.getByRole("button", { name: "不使用", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "展开自己的手牌" })).toBeVisible();
+  await expect(page.locator(".hand-zone-handle, .hand-card")).toHaveCount(0);
   await spell.focus();
-  await page.keyboard.press("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
   await page.keyboard.press("Space");
   await page.getByRole("button", { name: "不使用", exact: true }).focus();
   await page.keyboard.press("Enter");
@@ -98,9 +113,21 @@ test("ability context without a rendered spell keeps the affirmative prompt choi
   const accept = page.getByRole("button", { name: /接受效果/ });
   await expect(accept).toBeVisible();
   await expect(page.getByRole("button", { name: "不使用", exact: true })).toBeVisible();
-  await expect(page.locator(".hand-card")).not.toHaveAttribute("role", "button");
+  await expect(page.locator("[data-transient-card]")).not.toHaveAttribute("role", "button");
   await accept.click();
   expect((await selections(page)).map((action) => action.value)).toEqual([true]);
+});
+
+test("a card-only reaction uses the card once and keeps the decline option", async ({ page }) => {
+  await mountReaction(page, "", { card: true, omitAbility: true });
+  const card = page.getByRole("button", { name: /接受效果/ });
+  await expect(card).toHaveAttribute("data-transient-card", "hakurei_eientei_heal");
+  await card.press("Space");
+  await page.getByRole("button", { name: "不使用", exact: true }).click();
+  expect(await selections(page)).toEqual([
+    { type: "respond", prompt_id: "reaction-1", value: true, future_field: { preserved: "accept" } },
+    { type: "respond", prompt_id: "reaction-1", value: false, future_field: { preserved: "decline" } },
+  ]);
 });
 
 test("owned spell and equipment explanations remain inspectable outside the player's turn", async ({ page }) => {
@@ -112,13 +139,7 @@ test("owned spell and equipment explanations remain inspectable outside the play
   await page.mouse.move(4, 4);
   await expect(page.locator(".tip-stack")).toHaveCount(0);
   const equipment = page.locator('[data-equipment-card="hakurei_sake"]');
-  const equipmentBox = await equipment.boundingBox();
-  expect(equipmentBox).not.toBeNull();
-  await equipment.dispatchEvent("pointerover", {
-    pointerType: "mouse",
-    clientX: equipmentBox!.x + equipmentBox!.width / 2,
-    clientY: equipmentBox!.y + equipmentBox!.height / 2,
-  });
+  await equipment.hover();
   await expect(page.locator(".tip-stack")).toBeVisible();
   await expect(page.locator(".tip-stack")).toContainText("酒");
 });

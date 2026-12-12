@@ -1,64 +1,93 @@
 #!/usr/bin/env python3
-"""Export the selected scene illustrations and undarkened table backdrop.
-
-Requires Pillow. Run from any directory with this script's absolute or relative
-path. Images retain their complete composition and aspect ratio, without
-upscaling; display crops and backdrop darkening belong to the web layout.
-"""
+"""Publish Crimson artwork and role portraits from archived originals (Pillow)."""
 from __future__ import annotations
 
-from io import BytesIO
+import json
 from pathlib import Path
+from shutil import copyfile
 
-from PIL import Image, ImageCms, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 WEB = Path(__file__).resolve().parents[1]
-SOURCE = WEB / "assets" / "sources" / "images"
-OUTPUT = WEB / "public"
-MAX_DIMENSION = 2048
-QUALITY = 84
-ASSETS = {
-    "cards/scene_human_village.webp": "人类村落/__kamishirasawa_keine_touhou_drawn_by_namiki_remiter00__sample-b2fa94ba383862b2cd7b903166a6d837.jpg",
-    "cards/scene_hakurei.webp": "博丽神社/__hakurei_reimu_kirisame_marisa_remilia_scarlet_komeiji_koishi_ibuki_suika_and_5_more_touhou_drawn_by_nengo__sample-4744c779ace3e1cf8671c7f2326bd2d7.jpg",
-    "cards/scene_kleinji.webp": "命莲寺/__hijiri_byakuren_touhou_and_1_more_drawn_by_shiba_0__3d82f401d782397d2113514a4789ac79.png",
-    "cards/scene_moriya.webp": "守矢神社/__kochiya_sanae_touhou_and_1_more_drawn_by_fuzichoco__f37832d006d7c5020b89b19061235cc3.png",
-    "cards/scene_eientei.webp": "永远亭/__houraisan_kaguya_touhou_drawn_by_shimoda_masaya__sample-65d71d5c36afa0d131d7821b7fa40cdb.jpg",
-    "cards/scene_magic_forest.webp": "魔法之森/__kirisame_marisa_and_alice_margatroid_touhou_drawn_by_an2a__sample-8aac1c7eb7e3f8d5029ad1ad0d6efec1.jpg",
-    "materials/table-background.webp": "背景/命莲寺（深秘录）昼.png",
-}
+ART = WEB / 'assets' / 'crimson'
+SCANS = WEB / 'assets' / 'sources' / '卡面和卡背' / '卡面和卡背' / '卡背黑色纯色，一共40张'
+PUBLIC = WEB / 'public'
+MATERIALS = PUBLIC / 'materials'
+PORTRAITS = PUBLIC / 'portraits'
+# Contact sheet order, independent of each game's shuffled board.
+PLACES = ('hakurei', 'eientei', 'kleinji', 'moriya', 'human_village', 'magic_forest')
 
 
-def to_srgb(image: Image.Image) -> Image.Image:
-    mode = "RGBA" if image.getbands()[-1] == "A" or "transparency" in image.info else "RGB"
-    profile = image.info.get("icc_profile")
-    if not profile:
-        # Untagged source images are interpreted as sRGB by web browsers.
-        return image.convert(mode)
-    if image.mode == "P":
-        image = image.convert(mode)
-    return ImageCms.profileToProfile(
-        image,
-        ImageCms.ImageCmsProfile(BytesIO(profile)),
-        ImageCms.createProfile("sRGB"),
-        outputMode=mode,
-    )
+def identity_and_guidance() -> None:
+    with Image.open(ART / 'kitsune.webp') as source:
+        # Extend just the night sky and cords. The mask keeps its proportions
+        # in both the narrow seat and the wider inspection portrait.
+        mask = source.convert('RGB').resize((384, 384), Image.Resampling.LANCZOS)
+        portrait = Image.new('RGB', (576, 384))
+        portrait.paste(mask, (96, 0))
+        portrait.paste(ImageOps.mirror(mask.crop((0, 0, 96, 384))))
+        portrait.paste(ImageOps.mirror(mask.crop((288, 0, 384, 384))), (480, 0))
+        portrait.save(MATERIALS / 'kitsune.webp', quality=93, method=6)
+    with Image.open(ART / 'sumi.webp') as source:
+        alpha = ImageOps.invert(source.convert('L')).point(lambda n: 0 if n < 12 else n)
+        alpha = alpha.crop(alpha.getbbox())
+        alpha.thumbnail((960, 240), Image.Resampling.LANCZOS)
+        stroke = Image.new('RGBA', alpha.size, 'white')
+        stroke.putalpha(alpha)
+        stroke.save(MATERIALS / 'sumi.webp', lossless=True, method=6)
+    with Image.open(ART / 'baika.webp') as source:
+        source.thumbnail((1200, 800), Image.Resampling.LANCZOS)
+        source.save(MATERIALS / 'baika.webp', quality=89, method=6)
 
 
-def main() -> None:
-    total = 0
-    for destination, source in ASSETS.items():
-        with Image.open(SOURCE / source) as original:
-            image = to_srgb(ImageOps.exif_transpose(original))
-            image.thumbnail((MAX_DIMENSION, MAX_DIMENSION), Image.Resampling.LANCZOS)
-            target = OUTPUT / destination
-            target.parent.mkdir(parents=True, exist_ok=True)
-            # Pixels are already sRGB; omit source profiles and EXIF orientation.
-            image.save(target, "WEBP", quality=QUALITY, method=6, exact=True)
-            size = target.stat().st_size
-            total += size
-            print(f"{destination}: {image.width}x{image.height}, {size:,} bytes")
-    print(f"Generated {len(ASSETS)} WebP assets ({total:,} bytes)")
+def scenes() -> None:
+    identity_and_guidance()
+    for name in ('wide.webp', 'portrait.webp', 'yin.svg', 'sakura.svg', 'crest.webp'):
+        target = 'crimson-lake.webp' if name == 'wide.webp' else name
+        copyfile(ART / name, MATERIALS / target)
+    with Image.open(ART / 'six-scenes.png') as atlas:
+        if atlas.size != (1536, 1024):
+            raise ValueError('Expected a 3×2 sheet of 512px panels')
+        for index, place in enumerate(PLACES):
+            y, x = divmod(index, 3)
+            left, top = x * 512, y * 512
+            scene = atlas.crop((left + 2, top + 2, left + 510, top + 510))
+            scene.save(PUBLIC / 'cards' / f'scene_{place}.webp', quality=92, method=6)
+            # The approved miniature includes its own gold rim and transparent surround.
+            copyfile(ART / f'icon-{place}.webp', MATERIALS / f'icon_{place}.webp')
 
 
-if __name__ == "__main__":
-    main()
+def cutout(art: Image.Image, outline: str, holes: list[str]) -> Image.Image:
+    # Hand-traced at half the resolution of the scan's 580×590 illustration.
+    mask = Image.new('L', art.size)
+    draw = ImageDraw.Draw(mask)
+    for path in [outline, *holes]:
+        points = [tuple(int(n) * 2 for n in pair.split(',')) for pair in path.split()]
+        draw.polygon(points, fill=255 if path == outline else 0)
+    art.putalpha(mask.filter(ImageFilter.GaussianBlur(1.1)))
+    return art.crop(art.getbbox())
+
+
+def portraits() -> None:
+    roles = json.loads((ART / 'portraits.json').read_text(encoding='utf-8'))
+    for role, spec in roles.items():
+        with Image.open(SCANS / spec['source']) as scan:
+            art = scan.crop((80, 80, 660, 670)).convert('RGB')
+        # Preserve the original calibration of the slanted face crop.
+        x, y, w = spec['face']
+        h = round(w * 342 / 384)
+        avatar = art.crop((2*x - w, 2*y - h, 2*x + w, 2*y + h))
+        avatar.save(PORTRAITS / f'{role}.webp', quality=92, method=6)
+        bust = PORTRAITS / f'{role}-bust.webp'
+        if 'outline' in spec:
+            cutout(art, spec['outline'], spec.get('holes', [])).save(bust, quality=90, method=6)
+        else:
+            # Reimu was already hand-cut in the approved composition.
+            copyfile(ART / bust.name, bust)
+
+
+if __name__ == '__main__':
+    for folder in (MATERIALS, PUBLIC / 'cards', PORTRAITS):
+        folder.mkdir(exist_ok=True)
+    scenes()
+    portraits()

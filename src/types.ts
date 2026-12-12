@@ -37,6 +37,8 @@ export interface Room {
   ruleset: Ruleset;
   game_id: string | null;
   created_at: string;
+  expires_at?: string;
+  seeded?: boolean;
   started_at: string | null;
   finished_at: string | null;
   turn_player: string | null;
@@ -176,6 +178,8 @@ export interface PromptContext {
   card?: CardBrief;
   owner?: string;
   player?: string;
+  targets?: string[];
+  attack_all?: boolean;
   candidates?: string[];
   place?: string;
   slot?: number;

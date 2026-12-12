@@ -1,10 +1,6 @@
-// 实物卡面的取图工具。
-//
-// 注意事项：卡面由 scripts/build_card_assets.py 从实体卡扫描件转成
-// public/cards/<id>.webp（id 与 core 的 content 表一致）；查不到时返回 null，
-// 调用方必须回退成文字渲染，不能让缺图破坏界面。
+import { useState } from "react";
 import type { ReviewedLine } from "./reviewed-copy.ts";
-
+import "./tooltip.css";
 
 export function cardImage(id: string | null | undefined): string | null {
   if (!id) return null;
@@ -12,12 +8,7 @@ export function cardImage(id: string | null | undefined): string | null {
   return `/cards/${id}.webp`;
 }
 
-/** roleImage 与其他实体牌一样使用完整扫描卡面。 */
-export function roleImage(id: string | null | undefined): string | null {
-  return cardImage(id);
-}
-
-/** sceneImage 取场地插画；场地卡以完整主体及同图模糊补边铺满卡面。 */
+/** 场所小景与展开图共用同一幅画。 */
 export function sceneImage(place: string | null | undefined): string | null {
   if (!place) return null;
   if (!/^[a-z_]+$/.test(place)) return null;
@@ -32,7 +23,7 @@ export interface TipContent {
   meta?: string | undefined;
   image?: string | undefined;
   color?: string | undefined;
-  layout?: "card" | undefined;
+  layout?: "card" | "scene" | undefined;
   detailLabel?: string | undefined;
   metaLabel?: string | undefined;
   titleRuns?: ReviewedLine | undefined;
@@ -41,9 +32,19 @@ export interface TipContent {
 
 type TipAttributes = Record<`data-tip-${string}`, string>;
 
-/**
- * tip 把简短旧文案与结构化说明统一成单一 document 级悬停面板所需的 data 属性。
- */
+// 同一份核准文本会出现在手牌、记录、装备和详情等多个入口。
+const encodedCopy = new WeakMap<ReviewedLine | readonly ReviewedLine[], string>();
+
+function encode(lines: ReviewedLine | readonly ReviewedLine[]): string {
+  let json = encodedCopy.get(lines);
+  if (json === undefined) {
+    json = JSON.stringify(lines);
+    encodedCopy.set(lines, json);
+  }
+  return json;
+}
+
+/** 说明与操作分离；只有独立的 data-tip-open 控件会点击展开。 */
 export function tip(value: string | TipContent | undefined): TipAttributes {
   if (!value) return {};
   if (typeof value === "string") {
@@ -68,12 +69,12 @@ export function tip(value: string | TipContent | undefined): TipAttributes {
     ...(value.layout ? { "data-tip-layout": value.layout } : {}),
     ...(value.detailLabel ? { "data-tip-detail-label": value.detailLabel } : {}),
     ...(value.metaLabel ? { "data-tip-meta-label": value.metaLabel } : {}),
-    ...(value.titleRuns ? { "data-tip-title-runs": JSON.stringify(value.titleRuns) } : {}),
-    ...(value.reviewLines ? { "data-tip-review-lines": JSON.stringify(value.reviewLines) } : {}),
+    ...(value.titleRuns ? { "data-tip-title-runs": encode(value.titleRuns) } : {}),
+    ...(value.reviewLines ? { "data-tip-review-lines": encode(value.reviewLines) } : {}),
   };
 }
 
-/** ReviewedText 保留审核页逐段标注的条件色、数值色与自定义色。 */
+/** On dark paper use a lighter violet, without highlighting the text background. */
 export function ReviewedText({
   lines,
   className,
@@ -89,7 +90,7 @@ export function ReviewedText({
             <span
               className={`reviewed-run tone-${run.tone}`}
               key={runIndex}
-              style={run.tone === "custom" ? { color: run.color } : undefined}
+              style={run.tone === "custom" && run.color ? { color: run.color === "#8759c7" ? "#c19af6" : run.color } : undefined}
             >
               {run.text}
             </span>
@@ -117,14 +118,15 @@ export function CardFace({
   className?: string | undefined;
   children?: React.ReactNode;
 }) {
-  const source = roleImage(id);
-  if (!source) return <>{children ?? null}</>;
+  const source = cardImage(id);
+  const [failed, setFailed] = useState<string>();
+  if (!source || source === failed) return <>{children ?? alt}</>;
   return (
     <img
       className={["card-face", className].filter(Boolean).join(" ")}
       src={source}
       alt={alt}
-      onError={cardFallback}
+      onError={() => setFailed(source)}
       draggable={false}
       loading="lazy"
       decoding="async"

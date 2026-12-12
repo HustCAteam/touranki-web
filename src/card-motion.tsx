@@ -1,449 +1,386 @@
-import { Component, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Component, createRef } from "react";
 import { createPortal } from "react-dom";
 import { cardImage } from "./assets.tsx";
+import { play } from "./audio.ts";
 import type { GameEvent, State } from "./types.ts";
-import type { CardStage } from "./presentation.ts";
+import "./card-motion.css";
 
-type Endpoint = { kind: "deck" | "discard" | "display" | "hand" | "transient" | "equipment"; owner: string; card: string; newestInHand?: boolean };
-type Geometry = { x: number; y: number; width: number; height: number; a: number; b: number; c: number; d: number };
-type Surface = { node: HTMLElement; hide?: HTMLElement | undefined; geometry: Geometry };
-type Move = { card: string; face: string; deck: string; from: Endpoint; to: Endpoint; equipment: boolean; source?: Geometry | undefined };
-type QueuedEvent = { event: GameEvent; sources: ReadonlyMap<string, Geometry> };
-type Flight = { node: HTMLElement; animation: Animation; move: Move; destination: Surface; restore: () => void };
+type Props = {
+  events: GameEvent[]; state: State; me: string; sceneKey: string | null;
+  onComplete: (key: string) => void;
+};
+type Endpoint = {
+  kind: "deck" | "hand" | "transient" | "equipment" | "discard";
+  owner: string;
+  // Negative occurrences count from the end: new cards append, outgoing copies leave first.
+  occurrence?: number;
+};
+type Surface = { node: HTMLElement; hide?: HTMLElement };
+type Move = { card: string; back: string; start: string; to: Endpoint };
+type Landing = { surface: Surface; end: string };
+type Flight = Landing & { node: HTMLElement; animation: Animation; move: Move };
+type Contact = "flip" | "equip" | "discard" | "fan";
 
-const endpoint = (kind: Endpoint["kind"], owner: string, card = ""): Endpoint => ({ kind, owner, card });
-const endpointKey = (value: Endpoint) => JSON.stringify([value.kind, value.owner, value.card, Boolean(value.newestInHand)]);
-const text = (value: unknown): string => typeof value === "string" ? value : "";
-const deckOf = (id: string): string => ["hakurei", "moriya", "kleinji"].find((deck) => id.startsWith(`${deck}_`)) ?? "";
-const eventKey = (event: GameEvent) => `${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
-const ownership = (state: State) => new Map(state.players.flatMap((player) => player.equipment.map((card) => [card, player.id] as const)));
-const relevant: Record<string, true> = { card_drawn: true, klein_drawn: true, klein_given: true, card_resolved: true, klein_resolved: true, equipment_gained: true, equipment_lost: true };
+const text = (value: unknown) => typeof value === "string" ? value : "";
+const deckOf = (id: string) => ["hakurei", "moriya", "kleinji"].find(deck => id.startsWith(`${deck}_`));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const instant = () => reduced.matches || document.documentElement.hasAttribute("data-reduced") || !Element.prototype.animate;
 
-// Preserve the card's full transformed quadrilateral, not its rotated bounding-box size.
-// The table uses affine CSS transforms (including parent seat rotations).
-function geometry(node: HTMLElement): Geometry | null {
+// Capture the transformed face itself. Its bounding rect alone loses the tilt of
+// the fan; the linear part of every ancestor's transform fixes its four corners.
+function pose(node: HTMLElement): string | null {
   const rect = node.getBoundingClientRect();
-  if (!node.isConnected || !node.offsetWidth || !node.offsetHeight || rect.width <= 0 || rect.height <= 0 ||
-    rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) return null;
+  if (!rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) return null;
   let matrix = new DOMMatrix();
+  let width = 0, height = 0;
   for (let parent: HTMLElement | null = node; parent; parent = parent.parentElement) {
     const style = getComputedStyle(parent);
-    if (style.display === "none" || style.contentVisibility === "hidden") return null;
-    if (style.transform !== "none") {
-      const transform = new DOMMatrix(style.transform);
-      matrix = transform.multiply(matrix);
-    }
-    // A completely clipped endpoint cannot receive a visible flight.
-    if (parent !== node && /hidden|clip|scroll|auto/.test(`${style.overflowX} ${style.overflowY}`)) {
+    if (parent === node) {
+      // offsetWidth rounds the fractional card sizes used by the responsive rack.
+      width = parseFloat(style.width) || node.offsetWidth;
+      height = parseFloat(style.height) || node.offsetHeight;
+    } else if (/hidden|clip|scroll|auto/.test(`${style.overflowX} ${style.overflowY}`)) {
       const clip = parent.getBoundingClientRect();
       if (rect.right <= clip.left || rect.left >= clip.right || rect.bottom <= clip.top || rect.top >= clip.bottom) return null;
     }
+    if (style.contentVisibility === "hidden") return null;
+    if (style.transform !== "none") matrix.preMultiplySelf(new DOMMatrix(style.transform));
+    if (style.scale !== "none") {
+      const [x, y] = style.scale.split(" ").map(Number);
+      matrix.preMultiplySelf(new DOMMatrix().scaleSelf(x, y ?? x));
+    }
+    if (style.rotate !== "none") {
+      const angle = parseFloat(style.rotate);
+      if (!Number.isFinite(angle)) return null;
+      matrix.preMultiplySelf(new DOMMatrix().rotateSelf(angle));
+    }
   }
-  // Resting card flips include perspective() in their CSS matrix, but their
-  // z=0 face is still affine. Do not invent a rectangular landing mid-flip.
-  if (Math.abs(matrix.m14) > 0.0000001 || Math.abs(matrix.m24) > 0.0000001) return null;
-  const width = node.offsetWidth;
-  const height = node.offsetHeight;
+  if (!width || !height || Math.abs(matrix.m14) > 1e-7 || Math.abs(matrix.m24) > 1e-7) return null;
+  // With a fixed-size flight plane, both transforms can be measured before
+  // creating a single flight node. Translation includes all transform origins.
   const { a, b, c, d } = matrix;
-  return {
-    x: rect.left - Math.min(0, a * width, c * height, a * width + c * height),
-    y: rect.top - Math.min(0, b * width, d * height, b * width + d * height),
-    width, height, a, b, c, d,
-  };
+  const x = rect.left + (rect.width - a * width - c * height) / 2;
+  const y = rect.top + (rect.height - b * width - d * height) / 2;
+  return `matrix(${a * width / 140},${b * width / 140},${c * height / 201.5},${d * height / 201.5},${x},${y})`;
 }
 
-function surface(value: Endpoint): Surface | null {
-  const owner = CSS.escape(value.owner);
-  const card = CSS.escape(value.card);
-  let node: HTMLElement | null;
-  let hide: HTMLElement | undefined;
-  if (value.kind === "deck") {
-    node = document.querySelector(`.deck[data-deck="${owner}"] .card-back-art`);
-  } else if (value.kind === "discard") {
-    node = document.querySelector(`[data-discard-deck="${owner}"]`);
-  } else if (value.kind === "display") {
-    const figure = document.querySelector<HTMLElement>(`[data-display-card="${card}"][data-card-owner="${owner}"]`);
-    node = figure?.querySelector<HTMLElement>(".card-face") ?? figure;
-    if (figure) hide = figure;
-  } else {
-    const attr = value.kind === "hand" ? "data-hand-card" : value.kind === "transient" ? "data-transient-card" : "data-equipment-card";
-    const selector = `[${attr}="${card}"][data-card-owner="${owner}"]${value.kind === "hand" ? ":not([data-transient-card])" : ""}`;
-    const figure = value.newestInHand
-      ? Array.from(document.querySelectorAll<HTMLElement>(selector)).at(-1) ?? null
-      : document.querySelector<HTMLElement>(selector);
-    node = figure?.querySelector<HTMLElement>("img, .card-back-art") ?? figure;
-    if (figure) hide = figure;
-    // Other players' private hand is represented by their seated card, never by
-    // an invented point in the middle of the screen or the whole player panel.
-    if (!node) {
-      const media = document.querySelector<HTMLElement>(`[data-player-id="${owner}"] .player-card-media`);
-      const frontVisible = media?.closest(".is-revealed") || (media?.closest(".player-hud .is-me") && media.querySelector(".player-card-front .card-face"));
-      node = media?.querySelector<HTMLElement>(frontVisible ? ".player-card-front" : ".player-card-back") ?? media;
+function surface({ kind, owner, occurrence = 0 }: Endpoint, card: string, me: string): Surface | null {
+  const id = CSS.escape(owner);
+  if (kind === "deck" || kind === "discard") {
+    const pile = document.querySelector<HTMLElement>(`[data-${kind === "deck" ? "deck" : "discard-deck"}="${id}"]`);
+    const node = pile?.querySelector<HTMLElement>(".card-back-art") ?? (kind === "discard" ? pile : null);
+    return node ? { node } : null;
+  }
+  const selector = `[data-${kind}-card="${CSS.escape(card)}"][data-card-owner="${id}"]`;
+  const slots = document.querySelectorAll<HTMLElement>(selector);
+  const slot = slots[occurrence < 0 ? slots.length + occurrence : occurrence];
+  if (slot) return { node: slot.querySelector<HTMLElement>("img") ?? slot, hide: slot };
+  // A distant player's private hand is represented by the visible seat only.
+  // Never substitute a seat for a missing local copy or a clipped equipment slot.
+  if (owner === me || (kind !== "hand" && kind !== "transient")) return null;
+  const node = document.querySelector<HTMLElement>(`[data-player-id="${id}"] .player-card-media`);
+  return node ? { node } : null;
+}
+
+function landing(move: Move, me: string): Landing | null {
+  const target = surface(move.to, move.card, me);
+  const end = target && pose(target.node);
+  return target && end ? { surface: target, end } : null;
+}
+
+// Equipment events may come in loss/gain pairs, or not at all (loot). Compare
+// multiplicities per owner, then join the two ends of each actual transfer.
+type Change = { card: string; owner: string; occurrence: number };
+function equipmentChanges(before: State, state: State) {
+  const losses: Change[] = [], gains: Change[] = [];
+  for (const player of state.players) {
+    const previous = before.players.find(p => p.id === player.id)?.equipment;
+    if (!previous || previous === player.equipment || (!previous.length && !player.equipment.length)) continue;
+    const counts = new Map<string, number>();
+    for (const card of previous) counts.set(card, (counts.get(card) ?? 0) - 1);
+    for (const card of player.equipment) counts.set(card, (counts.get(card) ?? 0) + 1);
+    for (const [card, delta] of counts) {
+      for (let i = 0; i < -delta; i++) losses.push({ card, owner: player.id, occurrence: i });
+      for (let i = delta; i > 0; i--) gains.push({ card, owner: player.id, occurrence: -i });
     }
   }
-  const rect = node && geometry(node);
-  return node && rect ? { node, hide, geometry: rect } : null;
+  return { losses, gains };
 }
 
-function transform(rect: Geometry, width: number, height: number): string {
-  return `matrix(${rect.a * rect.width / width},${rect.b * rect.width / width},${rect.c * rect.height / height},${rect.d * rect.height / height},${rect.x},${rect.y})`;
-}
-
-function rememberSurfaces(cache: Map<string, Geometry>): void {
-  // Transient endpoints belong to this commit, not to a later same-ID card.
-  // Queued events keep their own pre-mutation copy when the endpoint disappears.
-  for (const key of cache.keys()) if (key.startsWith('["transient",')) cache.delete(key);
-  const next = new Map<string, Geometry>();
-  for (const node of document.querySelectorAll<HTMLElement>("[data-hand-card][data-card-owner], [data-equipment-card][data-card-owner], [data-display-card][data-card-owner]")) {
-    const kind = node.hasAttribute("data-transient-card") ? "transient" : node.hasAttribute("data-hand-card") ? "hand" : node.hasAttribute("data-equipment-card") ? "equipment" : "display";
-    const value = endpoint(kind, node.dataset.cardOwner!, node.getAttribute(`data-${kind}-card`)!);
-    const measured = surface(value);
-    if (measured) next.set(endpointKey(value), measured.geometry);
-  }
-  for (const node of document.querySelectorAll<HTMLElement>("[data-player-id] .player-card-media")) {
-    const player = node.closest<HTMLElement>("[data-player-id]")!.dataset.playerId!;
-    const measured = surface(endpoint("hand", player));
-    if (measured) next.set(`player:${player}`, measured.geometry);
-  }
-  for (const node of document.querySelectorAll<HTMLElement>(".deck[data-deck], [data-discard-deck]")) {
-    const kind = node.hasAttribute("data-deck") ? "deck" : "discard";
-    const value = endpoint(kind, kind === "deck" ? node.dataset.deck! : node.dataset.discardDeck!);
-    const measured = surface(value);
-    if (measured) next.set(endpointKey(value), measured.geometry);
-  }
-  // Preserve the last committed source after its card leaves the DOM.
-  // Reinsert current entries so removed cards are evicted first.
-  for (const [key, rect] of next) {
-    cache.delete(key);
-    cache.set(key, rect);
-  }
-  while (cache.size > 128) cache.delete(cache.keys().next().value!);
-}
-
-// A layout effect runs after React has removed/reordered the outgoing hand.
-// Capture its actual pose before DOM mutation, including local focus/hover changes.
-class SourceSnapshot extends Component<{ capture: () => void; children: ReactNode }> {
-  getSnapshotBeforeUpdate() {
-    this.props.capture();
-    return null;
-  }
-  componentDidUpdate() {}
-  render() { return this.props.children; }
-}
-
-/** Moves visual cards between real endpoints of the currently presented action. */
-export function CardMotionLayer({ events, state, me, sceneKey, stage, onComplete }: {
-  events: GameEvent[]; state: State; me: string; sceneKey: string | null; stage: CardStage | null; onComplete: (key: string) => void;
-}) {
-  const root = useRef<HTMLDivElement>(null);
-  const schedule = useRef<() => void>(() => {});
-  const retarget = useRef<() => void>(() => {});
-  const runtime = useRef<{
-    previous: State | null;
-    seen: Set<string>;
-    cache: Map<string, Geometry>;
-    events: QueuedEvent[];
-    changes: Map<string, { from: string; to: string; deck: string; source?: Geometry | undefined }>;
-    active: Map<string, Flight>;
-    landed: Map<string, { destination: string; time: number }>;
-    frame: number;
-    state: State;
-    sceneKey: string | null;
-    stage: CardStage | null;
-    completedKey: string | null;
-    onComplete: (key: string) => void;
-  }>({ previous: null, seen: new Set(), cache: new Map(), events: [], changes: new Map(), active: new Map(), landed: new Map(), frame: 0, state, sceneKey: null, stage: null, completedKey: null, onComplete });
-
-  useLayoutEffect(() => {
-    const current = runtime.current;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-
-    function completeIfIdle() {
-      queueMicrotask(() => {
-        if (!current.sceneKey || current.sceneKey === current.completedKey ||
-          current.frame || current.events.length || current.changes.size || current.active.size) return;
-        current.completedKey = current.sceneKey;
-        current.onComplete(current.sceneKey);
-      });
+function departures({ events, state, me }: Props, before: State | null): Move[] {
+  const moves: Move[] = [];
+  const usedHands = events.length > 1 ? new Map<string, number>() : null;
+  function send(card: string, from: Endpoint, to: Endpoint) {
+    if (usedHands && from.kind === "hand" && from.owner === me) {
+      from.occurrence = usedHands.get(card) ?? 0;
+      usedHands.set(card, from.occurrence + 1);
     }
-
-    function finish(card: string, flight: Flight) {
-      flight.animation.onfinish = null;
-      flight.animation.oncancel = null;
-      for (const animation of flight.node.getAnimations({ subtree: true })) animation.cancel();
-      flight.restore();
-      flight.node.remove();
-      if (current.active.get(card) === flight) current.active.delete(card);
-      completeIfIdle();
+    const source = surface(from, card, me);
+    const start = source && pose(source.node);
+    if (!start) return;
+    const back = from.kind === "deck" ? source.node.querySelector("img")?.src ?? "" : "";
+    moves.push({ card, back, start, to });
+  }
+  function inHand(card: string, owner: string): Endpoint {
+    const temporary: Endpoint = { kind: "transient", owner };
+    if (owner === me && surface(temporary, card, me)) return temporary;
+    return { kind: "hand", owner };
+  }
+  const { losses, gains } = before && before !== state ? equipmentChanges(before, state) : { losses: [], gains: [] };
+  function equip(gain: Change, by: string) {
+    const { card, owner } = gain;
+    const loss = losses.findIndex(item => item.card === card && (!by || item.owner === by));
+    const to: Endpoint = { kind: "equipment", owner, occurrence: gain.occurrence };
+    if (loss !== -1) {
+      const previous = losses.splice(loss, 1)[0]!;
+      send(card, { kind: "equipment", owner: previous.owner, occurrence: previous.occurrence }, to);
+      return;
     }
-
-    function cancelAll() {
-      cancelAnimationFrame(current.frame);
-      current.frame = 0;
-      current.events.length = 0;
-      current.changes.clear();
-      for (const [card, flight] of current.active) finish(card, flight);
-      current.cache.clear();
-      rememberSurfaces(current.cache);
-      completeIfIdle();
-    }
-
-    const flush = () => {
-      current.frame = 0;
-      const batch = current.events.splice(0).sort((a, b) => a.event.seq - b.event.seq);
-      const changes = new Map(current.changes);
-      current.changes.clear();
-      if (!root.current || reduced.matches || typeof Element.prototype.animate !== "function") {
-        completeIfIdle();
-        return;
+    const deck = deckOf(card);
+    const drawn = deck && (before?.decks[deck]?.remaining ?? 0) > (state.decks[deck]?.remaining ?? 0);
+    const hand = inHand(card, owner);
+    send(card, drawn && (owner !== me || !surface(hand, card, me)) ? { kind: "deck", owner: deck } : hand, to);
+  }
+  for (const event of events) {
+    if (event.visibility !== "public" && !event.to?.includes(me)) continue;
+    const data = event.data ?? {};
+    const card = text((data.card as { id?: unknown } | undefined)?.id) || text(data.card_id);
+    const owner = text(data.player);
+    if (!card || !owner) continue;
+    const deck = text(data.deck) || deckOf(card);
+    switch (event.type) {
+      case "card_drawn":
+      case "klein_drawn":
+        if (!deck) break;
+        send(card, { kind: "deck", owner: deck }, { kind: "hand", owner, occurrence: -1 });
+        break;
+      case "klein_given":
+        send(card, inHand(card, owner), { kind: "transient", owner: text(data.target) });
+        break;
+      case "card_resolved":
+      case "klein_resolved":
+        if (deck) send(card, { kind: "transient", owner }, { kind: "discard", owner: deck });
+        break;
+      case "equipment_gained": {
+        const gain = gains.findIndex(item => item.card === card && item.owner === owner);
+        if (gain !== -1) equip(gains.splice(gain, 1)[0]!, text(data.by));
+        break;
       }
-      const owners = ownership(current.state);
-      const moves = new Map<string, Move>();
-      const merge = (move: Move, sources: ReadonlyMap<string, Geometry>) => {
-        move.source = sources.get(endpointKey(move.from)) ??
-          (move.from.kind === "hand" || move.from.kind === "transient" || move.from.kind === "equipment" ? sources.get(`player:${move.from.owner}`) : undefined);
-        const prior = moves.get(move.card);
-        moves.set(move.card, prior ? { ...move, from: prior.from, source: prior.source, face: move.face || prior.face } : move);
-      };
-      for (const { event, sources } of batch) {
-        const data = event.data ?? {};
-        const face = text(data.card && typeof data.card === "object" ? (data.card as Record<string, unknown>).id : "");
-        const id = face || text(data.card_id);
-        const player = text(data.player);
-        const deck = text(data.deck) || (event.type.startsWith("klein_") ? "kleinji" : deckOf(id));
-        const key = id || `hidden:${event.seq}:${player}:${deck}`;
-        const hand = endpoint("hand", player, id);
-        const transient = endpoint("transient", player, id);
-        const sourceHand = sources.has(endpointKey(transient)) ? transient : hand;
-        const draw = event.type === "card_drawn" || event.type === "klein_drawn";
-        if (draw) {
-          if (!deck) continue;
-          const display = endpoint("display", player, id);
-          merge({
-            card: key,
-            face,
-            deck,
-            from: current.stage === "display-hand" ? display : endpoint("deck", deck),
-            to: current.stage === "draw-display" ? display : surface(transient)?.hide ? transient : { ...hand, newestInHand: current.stage === "display-hand" },
-            equipment: false,
-          }, sources);
-        } else if (event.type === "klein_given") {
-          merge({ card: key, face, deck, from: sourceHand, to: endpoint("transient", text(data.target), id), equipment: false }, sources);
-        } else if (event.type === "card_resolved" || event.type === "klein_resolved") {
-          if (deck) merge({ card: key, face, deck, from: transient, to: endpoint("discard", deck), equipment: false }, sources);
-        } else if (event.type === "equipment_gained") {
-          const change = changes.get(id);
-          const sourceOwner = change?.from || text(data.by);
-          // Prefer a real former owner or the pending card in hand. A deck source
-          // is only justified by a matching draw or a decreased deck count.
-          const cachedHand = sources.has(endpointKey(sourceHand));
-          const from = sourceOwner ? endpoint("equipment", sourceOwner, id) : cachedHand ? sourceHand : change?.deck ? endpoint("deck", change.deck) : null;
-          if (from || moves.has(key)) merge({ card: key, face: id, deck, from: from ?? moves.get(key)!.from, to: endpoint("equipment", player, id), equipment: true }, sources);
-        } else if (event.type === "equipment_lost" && !owners.has(id) && deck) {
-          merge({ card: key, face: id, deck, from: endpoint("equipment", player, id), to: endpoint("discard", deck), equipment: true }, sources);
-        }
-      }
-      // Loot and other engine paths can move equipment without an individual
-      // gained/lost event. The public ownership diff supplies those transitions.
-      for (const [card, change] of changes) {
-        const existing = moves.get(card);
-        const deck = deckOf(card);
-        const from = change.from ? endpoint("equipment", change.from, card) :
-          current.cache.has(endpointKey(endpoint("hand", change.to, card))) ? endpoint("hand", change.to, card) :
-          change.deck ? endpoint("deck", change.deck) : null;
-        const to = change.to ? endpoint("equipment", change.to, card) : deck ? endpoint("discard", deck) : null;
-        if (to && (from || existing)) moves.set(card, { card, face: card, deck, from: existing?.from ?? from!, source: existing?.source ?? change.source, to, equipment: true });
-      }
-      for (const move of moves.values()) {
-        const destination = surface(move.to);
-        const active = current.active.get(move.card);
-        const targetKey = endpointKey(move.to);
-        if (active && endpointKey(active.move.to) === targetKey) continue;
-        const landed = current.landed.get(move.card);
-        if (move.equipment && landed?.destination === targetKey && performance.now() - landed.time < 1500) continue;
-        const from = active ? geometry(active.node) : move.source ?? current.cache.get(endpointKey(move.from)) ?? surface(move.from)?.geometry ??
-          (move.from.kind === "hand" || move.from.kind === "transient" || move.from.kind === "equipment" ? current.cache.get(`player:${move.from.owner}`) : undefined);
-        if (active) finish(move.card, active);
-        if (!from || !destination) continue;
-        // A removed hand/equipment card retains its last committed source pose.
-        if (endpointKey(move.from) === targetKey) continue;
-        const { width, height } = destination.geometry;
-        const node = document.createElement("div");
-        node.dataset.cardFlight = move.card;
-        Object.assign(node.style, {
-          position: "absolute", left: "0", top: "0", width: `${width}px`, height: `${height}px`,
-          transformOrigin: "0 0", pointerEvents: "none", borderRadius: getComputedStyle(destination.node).borderRadius,
-          overflow: "hidden", willChange: "transform",
-        });
-        const material = document.createElement("div");
-        Object.assign(material.style, { position: "absolute", inset: "0", background: "#25221e", transformOrigin: "50% 50%" });
-        node.append(material);
-        const drawing = move.from.kind === "deck" && !active;
-        const duration = drawing ? 850 : 620;
-        // Clone only the public back artwork, never a private endpoint face.
-        const backSource = document.querySelector<HTMLElement>(`.deck[data-deck="${CSS.escape(move.deck)}"] .card-back-art`);
-        const back = backSource?.cloneNode(true) as HTMLElement | undefined;
-        if (back) {
-          back.className = `card-back-art deck-back-${move.deck}`;
-          Object.assign(back.style, { position: "absolute", inset: "0", width: "100%", height: "100%", transform: "none", boxSizing: "border-box", visibility: "visible" });
-          material.append(back);
-        }
-        const image = move.face && cardImage(move.face);
-        if (image) {
-          const img = document.createElement("img");
-          img.src = image;
-          img.alt = "";
-          img.draggable = false;
-          Object.assign(img.style, { position: "absolute", inset: "0", display: "block", width: "100%", height: "100%", objectFit: "fill" });
-          img.onerror = () => img.remove();
-          material.append(img);
-          if (drawing && back) {
-            // The card turns edge-on, changes side, then lies face-up. Only the
-            // material folds; the outer node keeps its exact endpoint transform.
-            material.animate([
-              { transform: "scaleX(1)", offset: 0 },
-              { transform: "scaleX(1)", offset: 0.18 },
-              { transform: "scaleX(0)", offset: 0.38 },
-              { transform: "scaleX(1)", offset: 0.58 },
-              { transform: "scaleX(1)", offset: 1 },
-            ], { duration, fill: "both" });
-            img.animate([
-              { visibility: "hidden", offset: 0 },
-              { visibility: "hidden", offset: 0.379 },
-              { visibility: "visible", offset: 0.38 },
-              { visibility: "visible", offset: 1 },
-            ], { duration, fill: "both" });
+    }
+  }
+  for (const gain of gains) equip(gain, "");
+  for (const { card, owner, occurrence } of losses) {
+    const deck = deckOf(card);
+    if (deck) send(card, { kind: "equipment", owner, occurrence }, { kind: "discard", owner: deck });
+  }
+  return moves;
+}
+
+function contact(move: Move): Contact {
+  if (move.to.kind === "equipment") return "equip";
+  if (move.to.kind === "discard") return "discard";
+  return move.back ? "flip" : "fan";
+}
+
+function fly(move: Move, dest: Landing, root: HTMLElement): Flight | null {
+  const image = cardImage(move.card);
+  if (!image) return null;
+  const node = document.createElement("div");
+  node.dataset.cardFlight = move.card;
+  const material = document.createElement("div");
+  const face = new Image();
+  face.alt = "";
+  face.src = image;
+  const duration = move.back ? 590 : 390;
+  if (move.back) {
+    const back = new Image();
+    back.alt = "";
+    back.src = move.back;
+    material.append(back);
+    // Turn only the artwork edge-on. The outer plane always retains the
+    // measured endpoints, including when the user moves the rack mid-flight.
+    material.animate([
+      { transform: "scaleX(1)", offset: .17 }, { transform: "scaleX(0)", offset: .42 }, { transform: "scaleX(1)", offset: .67 },
+    ], { duration });
+    face.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: .42 }, { opacity: 1, offset: .421 }], { duration });
+  }
+  material.append(face);
+  node.append(material);
+  dest.surface.hide?.setAttribute("data-card-landing", "");
+  root.append(node);
+  const animation = node.animate([{ transform: move.start }, { transform: dest.end }], {
+    duration, easing: "cubic-bezier(.22,.57,.26,1)", fill: "both",
+  });
+  face.onerror = () => animation.cancel();
+  return { ...dest, move, node, animation };
+}
+
+// The queue has exactly one current scene. Store its immutable departure poses,
+// not a running history of old cards, seq numbers or JSON payloads.
+class SourceSnapshot extends Component<Props, unknown, Move[] | null> {
+  private root = createRef<HTMLDivElement>();
+  private active = new Set<Flight>();
+  private contacts = new Set<Contact>();
+  private generation = 0;
+  private listeners?: AbortController;
+  private preference?: MutationObserver;
+  private resize?: ResizeObserver;
+  private frame = 0;
+  private watchdog = 0;
+
+  getSnapshotBeforeUpdate(previous: Props) {
+    if (!this.props.sceneKey || previous.sceneKey === this.props.sceneKey || document.hidden) return null;
+    // A layout effect would observe the re-sorted survivors, not the departing copy.
+    return departures(this.props, previous.state);
+  }
+
+  componentDidMount() { this.start(null); }
+  componentDidUpdate(previous: Props, _: unknown, moves: Move[] | null) {
+    if (previous.sceneKey !== this.props.sceneKey) this.start(moves);
+    else if (this.active.size) this.retarget();
+  }
+  componentWillUnmount() { this.clear(); }
+
+  private start(moves: Move[] | null) {
+    this.clear();
+    if (!this.props.sceneKey) return;
+    const generation = this.generation;
+    // StrictMode's probe mount, or a scene replaced in this same commit, must
+    // produce neither a cue nor a callback. Microtasks also run in hidden tabs.
+    queueMicrotask(() => {
+      if (generation !== this.generation) return;
+      const root = this.root.current;
+      if (!root || document.hidden) return this.complete();
+      const immediate = instant();
+      const plans: { move: Move; dest: Landing }[] = [];
+      const batch = moves ?? departures(this.props, null);
+      for (let i = batch.length - 1; i >= 0; i--) {
+        const move = batch[i]!;
+        // The incoming copy exists only after React has committed this scene.
+        if (move.to.kind === "hand" && move.to.owner === this.props.me) {
+          const temporary: Endpoint = { kind: "transient", owner: move.to.owner };
+          if (surface(temporary, move.card, this.props.me)) move.to = temporary;
+          else {
+            const next = plans.findLast(plan => plan.move.to.kind === "hand" && plan.move.card === move.card && plan.move.to.owner === move.to.owner);
+            if (next) move.to.occurrence = next.move.to.occurrence! - 1;
           }
         }
-        if (!back && !image) continue;
-        const hidden = destination.hide;
-        const oldVisibility = hidden?.style.getPropertyValue("visibility") ?? "";
-        const oldPriority = hidden?.style.getPropertyPriority("visibility") ?? "";
-        hidden?.style.setProperty("visibility", "hidden", "important");
-        destination.geometry = geometry(destination.node) ?? destination.geometry;
-        root.current.append(node);
-        const start = transform(from, width, height);
-        const end = transform(destination.geometry, width, height);
-        node.style.transform = end;
-        const animation = node.animate([{ transform: start }, { transform: end }], { duration, easing: "cubic-bezier(.22,.65,.24,1)", fill: "both" });
-        const flight: Flight = {
-          node, animation, move, destination,
-          restore: () => {
-            if (!hidden) return;
-            if (oldVisibility) hidden.style.setProperty("visibility", oldVisibility, oldPriority);
-            else hidden.style.removeProperty("visibility");
-          },
-        };
-        current.active.set(move.card, flight);
-        animation.onfinish = () => {
-          current.landed.set(move.card, { destination: targetKey, time: performance.now() });
-          while (current.landed.size > 128) current.landed.delete(current.landed.keys().next().value!);
-          finish(move.card, flight);
-        };
-        animation.oncancel = () => finish(move.card, flight);
+        const dest = landing(move, this.props.me);
+        if (!dest) continue;
+        if (immediate) this.sound(contact(move));
+        else plans.push({ move, dest });
       }
-      completeIfIdle();
-    };
+      for (let i = plans.length - 1; i >= 0; i--) {
+        const { move, dest } = plans[i]!;
+        const flight = fly(move, dest, root);
+        if (!flight) continue;
+        this.active.add(flight);
+        flight.animation.onfinish = () => this.finish(flight, true);
+        flight.animation.oncancel = () => this.finish(flight, false);
+      }
+      if (!this.active.size) return this.complete();
+      this.watch();
+      if (plans.some(({ move }) => move.back || move.to.kind === "transient")) play("slide");
+    });
+  }
 
-    // Keep processing available to each committed React snapshot without an
-    // effect cleanup cancelling unrelated in-progress transfers.
-    schedule.current = () => {
-      if (!current.frame) current.frame = requestAnimationFrame(flush);
-    };
-    const onViewportChange = () => {
-      current.cache.clear();
-      retarget.current();
-      rememberSurfaces(current.cache);
-    };
-    window.addEventListener("resize", onViewportChange);
-    window.addEventListener("scroll", onViewportChange, true);
-    reduced.addEventListener("change", cancelAll);
-    return () => {
-      schedule.current = () => {};
-      current.sceneKey = null;
-      cancelAll();
-      window.removeEventListener("resize", onViewportChange);
-      window.removeEventListener("scroll", onViewportChange, true);
-      reduced.removeEventListener("change", cancelAll);
-    };
-  }, []);
+  private sound(cue: Contact) {
+    if (this.contacts.has(cue)) return;
+    this.contacts.add(cue);
+    play(cue);
+  }
 
-  useLayoutEffect(() => {
-    const current = runtime.current;
-    current.state = state;
-    current.sceneKey = sceneKey;
-    current.stage = stage;
-    current.onComplete = onComplete;
-    const before = current.previous;
-    const oldOwners = before ? ownership(before) : new Map<string, string>();
-    const newOwners = ownership(state);
-    if (before && before !== state) {
-      for (const card of new Set([...oldOwners.keys(), ...newOwners.keys()])) {
-        const from = oldOwners.get(card) ?? "";
-        const to = newOwners.get(card) ?? "";
-        if (from === to) continue;
-        const prior = current.changes.get(card);
-        const deck = deckOf(card);
-        const drawn = deck && (before.decks[deck]?.remaining ?? 0) > (state.decks[deck]?.remaining ?? 0);
-        const source = endpoint(from ? "equipment" : "hand", from || to, card);
-        current.changes.set(card, {
-          from: prior?.from ?? from, to, deck: drawn ? deck : prior?.deck ?? "",
-          source: prior?.source ?? current.cache.get(endpointKey(source)),
-        });
-      }
-    }
-    for (const event of events) {
-      const key = `${sceneKey ?? "history"}|${eventKey(event)}`;
-      if (current.seen.has(key)) continue;
-      current.seen.add(key);
-      // Only queued live scenes reach this layer; snapshots/history have no scene key.
-      if (sceneKey && relevant[event.type] && (event.visibility !== "private" || event.to?.includes(me))) {
-        // Keep this source snapshot with the event; later commits, viewport
-        // measurements and duplicate-ID survivors must not replace its origin.
-        current.events.push({ event, sources: new Map(current.cache) });
-      }
-    }
-    // Keep the exact scene-qualified keys used above, including the current
-    // scene when its completion causes another render.
-    while (current.seen.size > 512) current.seen.delete(current.seen.values().next().value!);
-    current.previous = state;
-    retarget.current = () => {
-    for (const flight of current.active.values()) {
-      const destination = surface(flight.move.to);
-      const position = geometry(flight.node);
-      // Keep the current pose if a presentation transition removed the destination.
-      if (!destination || (flight.destination.hide && !destination.hide)) continue;
-      if (!position) {
-        flight.animation.cancel();
-        continue;
-      }
-      const previous = flight.destination;
-      const next = destination.geometry;
-      const width = flight.node.offsetWidth;
-      const height = flight.node.offsetHeight;
-      if (transform(previous.geometry, width, height) === transform(next, width, height) && previous.hide === destination.hide) continue;
-      flight.restore();
-      const hidden = destination.hide;
-      const visibility = hidden?.style.getPropertyValue("visibility") ?? "";
-      const priority = hidden?.style.getPropertyPriority("visibility") ?? "";
-      hidden?.style.setProperty("visibility", "hidden", "important");
-      flight.restore = () => {
-        if (!hidden) return;
-        if (visibility) hidden.style.setProperty("visibility", visibility, priority);
-        else hidden.style.removeProperty("visibility");
-      };
-      flight.destination = destination;
-      const end = transform(next, width, height);
-      flight.node.style.transform = end;
-      (flight.animation.effect as KeyframeEffect).setKeyframes([{ transform: transform(position, width, height) }, { transform: end }]);
-      flight.animation.currentTime = 0;
-    }
-    };
-    retarget.current();
-    // Preserve removed sources, and measure new destinations after React commits.
-    rememberSurfaces(current.cache);
-    if (current.events.length || current.changes.size || (sceneKey && sceneKey !== current.completedKey)) schedule.current();
-  });
+  private watch() {
+    this.listeners = new AbortController();
+    const { signal } = this.listeners;
+    const options = { signal, passive: true };
+    window.addEventListener("resize", this.retarget, options);
+    window.addEventListener("scroll", this.retarget, { ...options, capture: true });
+    window.visualViewport?.addEventListener("resize", this.retarget, options);
+    window.visualViewport?.addEventListener("scroll", this.retarget, options);
+    window.addEventListener("pagehide", this.complete, options);
+    document.addEventListener("visibilitychange", this.checkPreference, options);
+    reduced.addEventListener("change", this.checkPreference, options);
+    this.preference = new MutationObserver(this.checkPreference);
+    this.preference.observe(document.documentElement, { attributeFilter: ["data-reduced"] });
+    this.resize = new ResizeObserver(this.retarget);
+    for (const flight of this.active) this.resize.observe(flight.surface.node);
+    // A stalled timeline must not wedge input. Normal completion is exclusively
+    // animation-driven; a deliberately paused visible animation stays paused.
+    this.watchdog = window.setTimeout(() => {
+      for (const flight of this.active) if (flight.animation.playState !== "paused") this.finish(flight, false);
+    }, 4000);
+  }
 
-  return createPortal(<SourceSnapshot capture={() => rememberSurfaces(runtime.current.cache)}><div ref={root} aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 110, overflow: "visible" }} /></SourceSnapshot>, document.body);
+  private checkPreference = () => {
+    if (document.hidden || instant()) this.complete();
+  };
+
+  private retarget = () => {
+    if (!this.active.size || this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      const changes = [];
+      for (const flight of this.active) {
+        const next = landing(flight.move, this.props.me);
+        if (next?.surface.node === flight.surface.node && next.end === flight.end) continue;
+        // This fixed plane has origin (0,0). A rotation can temporarily put
+        // the whole plane outside the new viewport; its pose is still valid.
+        const current = getComputedStyle(flight.node).transform;
+        changes.push({ flight, next, current });
+      }
+      for (const { flight, next, current } of changes) {
+        if (!next) { this.finish(flight, false); continue; }
+        this.resize?.unobserve(flight.surface.node);
+        flight.surface.hide?.removeAttribute("data-card-landing");
+        flight.surface = next.surface;
+        flight.end = next.end;
+        this.resize?.observe(next.surface.node);
+        next.surface.hide?.setAttribute("data-card-landing", "");
+        const effect = flight.animation.effect as KeyframeEffect;
+        // Retain the elapsed fraction. Continuous scrolling cannot restart the clock.
+        const offset = effect.getComputedTiming().progress ?? 0;
+        effect.setKeyframes([{ transform: current, offset }, { transform: next.end, offset: 1 }]);
+      }
+    });
+  };
+
+  private remove(flight: Flight) {
+    this.active.delete(flight);
+    flight.animation.onfinish = flight.animation.oncancel = null;
+    flight.animation.cancel();
+    flight.surface.hide?.removeAttribute("data-card-landing");
+    flight.node.remove();
+  }
+
+  private finish(flight: Flight, landed: boolean) {
+    if (!this.active.has(flight)) return;
+    this.remove(flight);
+    if (landed) this.sound(contact(flight.move));
+    if (!this.active.size) this.complete();
+  }
+
+  private clear() {
+    this.generation++;
+    this.listeners?.abort();
+    this.preference?.disconnect();
+    this.resize?.disconnect();
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    clearTimeout(this.watchdog);
+    for (const flight of this.active) this.remove(flight);
+    this.contacts.clear();
+  }
+
+  private complete = () => {
+    const { sceneKey, onComplete } = this.props;
+    this.clear();
+    if (sceneKey) onComplete(sceneKey);
+  };
+
+  render() { return <div ref={this.root} className="card-motion" inert aria-hidden="true" />; }
+}
+
+export function CardMotionLayer(props: Props) {
+  return createPortal(<SourceSnapshot {...props} />, document.body);
 }

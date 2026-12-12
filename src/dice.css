@@ -1,50 +1,92 @@
-.sequence-layer.sequence-dice.continuous-dice {
-  z-index: 190;
-  animation: none;
-  background: transparent;
-  pointer-events: none;
+.sequence-dice { max-width:100%; }
+.dice-tray {
+  --die:clamp(72px,min(8vw,13.1vh),138px);
+  display:grid; grid-template-rows:auto auto 1.6em; justify-items:center; align-items:center;
+  margin:auto; padding:.32em .75em; color:var(--paper); text-shadow:0 2px 5px #240818;
+  font:500 var(--small)/1.4 var(--serif); text-align:center;
 }
-
-.sequence-dice.continuous-dice .dice-tray {
-  min-height: 164px;
-  max-width: min(440px, calc(100vw - 32px));
-  color: inherit;
-  font: inherit;
-  cursor: default;
-  opacity: 1;
-  transition: border-color 180ms ease;
-  /* The disabled rolling/result tray still owns its screen area. Otherwise
-     hover hit-testing falls through to the place card directly underneath. */
-  pointer-events: auto;
+.dice-tray:disabled { opacity:1; }
+.dice-tray strong { font:700 clamp(19px,1.87vw,34px)/1.45 var(--serif); letter-spacing:.08em; }
+.dice-tray small,.dice-tray .effect-player { font:500 1em/1.5 var(--serif); color:#ffe9d1; }
+.dice-tray small b { color:var(--kin); }
+.dice-pair { display:flex; align-items:center; gap:calc(var(--die)*.1); }
+.effect-die { position:relative; display:block; }
+.effect-die::before {
+  content:''; position:absolute; inset:75% -6% -6%;
+  background:radial-gradient(ellipse,#1307199c,transparent 68%); pointer-events:none;
 }
-
-.sequence-dice.continuous-dice.is-ready .dice-tray {
-  cursor: pointer;
+.die-model {
+  width:var(--die); height:var(--die); display:grid; place-items:center;
+  flex:none; text-shadow:none; transition:transform .21s;
 }
-
-.sequence-dice.continuous-dice.is-ready .dice-tray:hover {
-  border-color: #c9a965;
+.die-body {
+  position:relative; transform-style:preserve-3d;
+  /* The camera looks down on both solids. Only the model rotates during a cast. */
+  --view:rotateX(-18deg) rotateY(var(--yaw));
+  transform:var(--view);
+  width:var(--edge); height:var(--edge);
 }
-
-.sequence-dice.continuous-dice .dice-tray > strong {
-  white-space: pre-line;
-  line-height: 1.45;
+.die-face {
+  display:grid; place-items:center; position:absolute; inset:0; backface-visibility:hidden;
+  background:linear-gradient(135deg,#fffdf0,#fbeac4 68%,#ddae77);
 }
-
-.sequence-dice.continuous-dice.is-ready .effect-die {
-  animation: none;
+.die-face b { font:800 calc(var(--edge)*.69)/1 var(--serif); color:#901634; }
+.die-face:empty::after,.die-inlay {
+  content:''; position:absolute; width:73%; aspect-ratio:1; background:var(--motif) center/contain no-repeat;
 }
-
-.sequence-dice.continuous-dice.is-rolling .effect-die {
-  animation-iteration-count: infinite;
+.die-inlay { opacity:0; }
+.die-model-d6 {
+  --edge:calc(var(--die) * .68); --r:calc(.5 * var(--edge)); --motif:url('/materials/sakura.svg');
+  --yaw:-26deg;
 }
-
-
-@media (prefers-reduced-motion: reduce) {
-  .sequence-dice.continuous-dice:is(.is-ready, .is-rolling, .is-result) .effect-die {
-    animation: none;
-  }
-  .sequence-dice.continuous-dice .dice-tray {
-    transition: none;
-  }
+.die-model-d6 .die-face {
+  border-radius:9%; box-shadow:inset 0 0 0 1px #c19662,inset 0 0 0 max(2px,calc(var(--edge)*.05)) #fff1d5,inset 0 0 0 max(3px,calc(var(--edge)*.064)) #b68346;
+}
+.die-model-d6 .die-face:nth-child(1) { transform:translateZ(var(--r)); }
+.die-model-d6 .die-face:nth-child(2) { transform:rotateY(90deg) translateZ(var(--r)); background:#c39065; }
+.die-model-d6 .die-face:nth-child(3) { transform:rotateY(180deg) translateZ(var(--r)); background:#e0b47f; }
+.die-model-d6 .die-face:nth-child(4) { transform:rotateY(-90deg) translateZ(var(--r)); background:#dba572; }
+.die-model-d6 .die-face:nth-child(5) { transform:rotateX(90deg) translateZ(var(--r)); background:#fff7de; }
+.die-model-d6 .die-face:nth-child(6) { transform:rotateX(-90deg) translateZ(var(--r)); background:#e2b88c; }
+.die-model-d6 .die-face:not(:first-child)::after { width:43%; opacity:.72; }
+/* A regular tetrahedron, edge a, centred on its centroid. Its base is at
+   y = r = a√6/12 and the apex is (0,-3r,0). All three side normals have
+   the same elevation; their azimuths differ by exactly one third turn. */
+.die-model-d4 {
+  --edge:calc(.97 * var(--die)); --r:calc(var(--edge) * sqrt(6) / 12);
+  --yaw:-36deg; --motif:url('/materials/yin.svg');
+}
+/* Centre the silhouette without tipping the solid or moving its rotation axis. */
+.die-model-d4 .die-body { top:11%; left:11.5%; }
+.die-model-d4 .die-face {
+  --altitude:calc(sqrt(3) * var(--edge) / 2);
+  height:var(--altitude); top:calc(50% - var(--altitude) * 2 / 3); transform-origin:50% calc(200% / 3);
+  transform:rotateY(var(--azimuth)) rotateX(asin(1 / 3)) translateZ(var(--r));
+  clip-path:polygon(50% 0,100% 100%,0 100%); background:linear-gradient(135deg,#fff6ce,#d79751 70%,#ffce8c);
+}
+.die-model-d4 .die-face:nth-child(1) { --azimuth:0deg; }
+.die-model-d4 .die-face:nth-child(2) { --azimuth:120deg; }
+.die-model-d4 .die-face:nth-child(3) { --azimuth:-120deg; }
+.die-model-d4 .die-face:nth-child(4) { transform:rotateX(-90deg) rotateZ(180deg) translateZ(var(--r)); }
+.die-model-d4 .die-face::before {
+  content:''; position:absolute; inset:4% 3% 2%; clip-path:inherit;
+  background:linear-gradient(149deg,#ff9068,#ce2339 50%,#7e0d27 98%);
+}
+.die-model-d4 .die-face:nth-child(even)::before { background:linear-gradient(145deg,#bd223b,#540b24); }
+.die-model-d4 .die-face:empty::after,.die-model-d4 .die-inlay { width:41%; top:43%; }
+.die-model-d4 .die-face b { position:absolute; top:39%; font-size:calc(.45*var(--edge)); color:#fff0c9; }
+@media (hover:hover) and (pointer:fine) {
+  .is-ready .dice-tray:hover .die-model { transform:translateY(-4%) scale(1.03); }
+}
+.is-rolling .effect-die { animation:take-up .23s ease-out both; }
+@keyframes take-up { to { transform:translateY(-7%); } }
+@media (aspect-ratio > 11/10) and ((height <= 560px) or (width <= 920px)) {
+  .dice-tray { --die:clamp(35px,13.8vh,77px); font-size:clamp(11px,1.4vw,15px); padding:0; }
+  .dice-tray strong { font-size:1.32em; }
+}
+@media (max-aspect-ratio:11/10) {
+  .dice-tray { --die:min(8vh,15vw); column-gap:.8em; grid-template-rows:auto auto; padding:0; }
+  .dice-pair { grid-row:1/3; }
+  .dice-tray strong { font-size:clamp(16px,4.3vw,25px); }
+  .dice-tray small,.dice-tray .effect-player { grid-column:2; font-size:var(--small); }
 }

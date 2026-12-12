@@ -1,9 +1,5 @@
-// 全局状态仓：房间快照 + 对局状态 + 事件流水。
-//
-// 注意事项：状态只由服务端推送驱动（state 快照直接覆盖，events 按 seq 去重追加），
-// 前端不做规则推断；身份放 sessionStorage，这样同一个浏览器开多个标签页可以各自扮演一名玩家。
-
-import { api, ApiError, TableSocket } from "./api.ts";
+// 权威投影、实时演出和历史记录分别推进。每个标签页只保留自己的会话。
+import { api, ApiError, sameValue, TableSocket } from "./api.ts";
 import type { ConnectionStatus, RoomStateData } from "./api.ts";
 import { eventText } from "./format.ts";
 import type {
@@ -15,11 +11,14 @@ import type {
   ServerMessage,
   Session,
   State,
+  StateMessage,
 } from "./types.ts";
 
 export interface LogEntry {
   key: string;
   seq: number;
+  /** 本收件人在同一 seq 中看到的原始次序，从 0 开始。 */
+  index: number;
   hidden: boolean;
   text: string;
   at: number;
@@ -30,6 +29,12 @@ export interface PresentationFrame {
   before: State | null;
   beforePending: Pending | null;
   beforePriv: Private | null;
+  beforeLog: LogEntry[];
+  beforeRoom: Room | null;
+  beforeWaitingFor: string;
+  beforeCards: Record<string, string>;
+  /** 与 events 一一对应，不依赖可能已经截断的全局日志。 */
+  log: LogEntry[];
   state: State;
   priv: Private | null;
   pending: Pending | null;
@@ -55,6 +60,10 @@ export interface TableSnapshot {
   /** 卡牌 id → 卡面文字（从事件与私有信息里攒出来，用于装备/卡牌的显示名）。 */
   cards: Record<string, string>;
   status: ConnectionStatus;
+  /** 动作入口捕获此代次；同序号撤权、断线、重入和提交都会使它失效。 */
+  authority: number;
+  synced: boolean;
+  sending: boolean;
   error: string | null;
 }
 
@@ -63,7 +72,108 @@ type Listener = () => void;
 const SESSION_KEY = "touranki.session";
 const ROOM_KEY = "touranki.room";
 const LOG_LIMIT = 240;
-const SEEN_LIMIT = 800;
+const REQUEST_TIMEOUT_MS = 10_000;
+
+type Projection = Pick<TableSnapshot, "seq" | "state" | "priv" | "pending" | "waitingFor" | "room" | "cards" | "log">;
+
+function emptyGame() {
+  return {
+    state: null, priv: null, pending: null, seq: 0, waitingFor: "", synced: false,
+    log: [], frames: [], legal: [], cards: {},
+  };
+}
+
+/** pending 中仍允许服务端列出的公开身份；回应必须指向眼下这次询问。 */
+function matchesPrompt(snap: Pick<TableSnapshot, "pending" | "waitingFor">, action: LegalAction, me: string): boolean {
+  if (snap.waitingFor && snap.waitingFor !== me) return false;
+  const pending = snap.pending;
+  if (!pending) return !snap.waitingFor && action.prompt_id === undefined && action.type !== "respond";
+  if (pending.player !== me) return false;
+  if (action.type === "reveal") return action.prompt_id === undefined;
+  if (action.prompt_id !== pending.prompt_id) return false;
+  if (action.type === "pass") return pending.allow_pass;
+  return action.type === "respond" && pending.options.some((option) => sameValue(option.value, action.value));
+}
+
+function collectCards(
+  previous: TableSnapshot["cards"], events: GameEvent[], pending: Pending | null,
+): TableSnapshot["cards"] {
+  if (!events.length && !pending?.private_info?.card) return previous;
+  let cards = previous;
+  const absorb = (card: unknown) => {
+    if (!card || typeof card !== "object") return;
+    const { id, text } = card as { id?: unknown; text?: unknown };
+    if (typeof id !== "string" || typeof text !== "string" || cards[id] === text) return;
+    if (cards === previous) cards = { ...previous };
+    cards[id] = text;
+  };
+  for (const event of events) absorb(event.data?.["card"]);
+  absorb(pending?.private_info?.card);
+  return cards;
+}
+
+/** since_seq 从整批边界开始。相同内容的两次投掷是两条记录，而非重复消息。 */
+function logBatch(events: GameEvent[], context: Parameters<typeof eventText>[1], live = false): LogEntry[] {
+  const entries: LogEntry[] = [];
+  if (!events.length) return entries;
+  const start = live ? 0 : Math.max(0, events.length - LOG_LIMIT);
+  let first = start;
+  while (first > 0 && events[first - 1]!.seq === events[start]!.seq) first--;
+  const at = Date.now();
+  for (let i = start; i < events.length; i++) {
+    const event = events[i]!;
+    if (event.seq !== events[first]!.seq) first = i;
+    const index = i - first;
+    entries.push({
+      key: `${event.seq}:${index}`, seq: event.seq, index, at,
+      hidden: event.visibility !== "public", text: eventText(event, context),
+    });
+  }
+  return entries;
+}
+
+/** 从新到旧合并两个有序窗口；晚到的历史只能补缺，不重复挤掉新记录。 */
+function mergeLog(current: LogEntry[], batch: LogEntry[]): LogEntry[] {
+  if (!batch.length) return current;
+  if (!current.length && batch.length <= LOG_LIMIT) return batch;
+  let i = current.length - 1;
+  let j = batch.length - 1;
+  const result: LogEntry[] = [];
+  while (result.length < LOG_LIMIT && (i >= 0 || j >= 0)) {
+    const a = current[i];
+    const b = batch[j];
+    if (!a || (b && (b.seq > a.seq || (b.seq === a.seq && b.index > a.index)))) {
+      result.push(b!);
+      j--;
+    } else {
+      result.push(a);
+      i--;
+      if (a.key === b?.key) j--;
+    }
+  }
+  return result.reverse();
+}
+
+function logBefore(log: LogEntry[], seq: number): LogEntry[] {
+  let end = log.length;
+  while (end && log[end - 1]!.seq >= seq) end--;
+  return end === log.length ? log : log.slice(0, end);
+}
+
+/** 认输只改变房间，Core 仍为 running；迟到的名单可以逐人补齐，不能把公开牌盖回去。 */
+function terminalState(previous: State | null, incoming: State): State {
+  if (!previous) return incoming;
+  const base = previous.phase === "finished" && incoming.phase !== "finished" ? previous : incoming;
+  const supplement = base === previous ? incoming : previous;
+  const roster = base.players.length >= supplement.players.length ? base.players : supplement.players;
+  const players = roster.map((seat) => {
+    const player = roster === base.players ? seat : base.players.find((other) => other.id === seat.id) ?? seat;
+    if (player.role) return player;
+    const known = supplement.players.find((other) => other.id === player.id);
+    return known?.role ? { ...player, revealed: true, role: known.role, ...(known.hp === undefined ? {} : { hp: known.hp }) } : player;
+  });
+  return { ...base, players, result: base.result ?? supplement.result };
+}
 
 function readJson<T>(storage: Storage, key: string): T | null {
   const raw = storage.getItem(key);
@@ -78,38 +188,34 @@ function readJson<T>(storage: Storage, key: string): T | null {
 
 class TableStore {
   private snapshot: TableSnapshot = {
-    me: null,
-    roomId: null,
-    room: null,
-    state: null,
-    priv: null,
-    pending: null,
-    seq: 0,
-    log: [],
-    frames: [],
-    legal: [],
-    waitingFor: "",
-    cards: {},
-    status: "idle",
-    error: null,
+    ...emptyGame(),
+    me: null, roomId: null, room: null, status: "idle", authority: 0, sending: false, error: null,
   };
 
   private readonly listeners = new Set<Listener>();
   private readonly socket: TableSocket;
-  private readonly seen: string[] = [];
-  private readonly seenSet = new Set<string>();
   private toastTimer: number | undefined;
+  private requestTimer: number | undefined;
+  private request: { id: string | null; seq: number; action: LegalAction; recipient: string | undefined } | null = null;
   private roomVersion = 0;
+  private syncVersion = 0;
   private frameId = 0;
-  /** REST may lead the socket; its seq must not consume unseen live events. */
-  private liveState: { seq: number; state: State; priv: Private | null; pending: Pending | null } | null = null;
+  /** 只有含事件的原子 state 推进演出游标，REST 和 sync 不占用这个序号。 */
+  private lastFrameSeq = -1;
+  private liveState: Projection | null = null;
+  private previousState: Projection | null = null;
+  private liveRoom: Room | null = null;
 
   constructor() {
     this.snapshot.me = readJson<Session>(sessionStorage, SESSION_KEY);
     this.snapshot.roomId = readJson<string>(sessionStorage, ROOM_KEY);
     this.socket = new TableSocket({
       onMessage: (message) => this.applyMessage(message),
-      onStatus: (status) => this.patch({ status }),
+      onStatus: (status) => {
+        ++this.syncVersion;
+        this.clearRequest();
+        this.changeAuthority({ status, synced: false, legal: [] });
+      },
       onUnauthorized: () => {
         this.signOut();
         this.notify("会话已失效，请重新入席", "SESSION_EXPIRED");
@@ -133,48 +239,20 @@ class TableStore {
     const session = this.snapshot.me;
     if (!session) return;
     this.socket.close();
-    this.socket.connect(session.token, this.snapshot.seq);
+    this.socket.connect(session.token);
   }
 
   async createSession(name: string): Promise<void> {
+    const version = this.roomVersion;
     const session = await api.createSession(name);
+    if (version !== this.roomVersion) return;
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    this.patch({
-      me: session,
-      roomId: null,
-      room: null,
-      state: null,
-      priv: null,
-      pending: null,
-      log: [],
-      legal: [],
-      waitingFor: "",
-      cards: {},
-      frames: [],
-    });
-    this.connect();
+    this.switchRoom(null, session);
   }
 
   signOut(): void {
-    this.socket.close();
-    ++this.roomVersion;
     sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(ROOM_KEY);
-    this.patch({
-      me: null,
-      roomId: null,
-      room: null,
-      state: null,
-      priv: null,
-      pending: null,
-      legal: [],
-      waitingFor: "",
-      cards: {},
-      seq: 0,
-      log: [],
-      frames: [],
-      status: "idle",
-    });
+    this.switchRoom(null, null);
   }
 
   async createRoom(options: {
@@ -183,9 +261,10 @@ class TableStore {
     isPublic: boolean;
     mode: string;
     abilities: boolean;
-    seed: number | null;
+    seed?: number;
   }): Promise<void> {
     const session = this.requireSession();
+    const version = this.roomVersion;
     const room = await api.createRoom(session.token, {
       name: options.name,
       max_players: options.maxPlayers,
@@ -198,111 +277,76 @@ class TableStore {
         no_deck_refill: false,
         hime_kome_adjust: false,
       },
-      seed: options.seed,
+      ...(options.seed === undefined ? {} : { seed: options.seed }),
     });
-    this.rememberRoom(room.room_id);
+    if (version === this.roomVersion) this.switchRoom(room, session);
   }
 
   async joinRoom(roomId: string): Promise<void> {
     const session = this.requireSession();
+    const version = this.roomVersion;
     const room = await api.joinRoom(session.token, roomId.trim());
-    this.rememberRoom(room.room_id);
+    if (version === this.roomVersion) this.switchRoom(room, session);
   }
 
   async enterRoom(roomId: string): Promise<void> {
     const session = this.requireSession();
-    await api.getRoom(session.token, roomId);
-    this.rememberRoom(roomId);
+    const version = this.roomVersion;
+    const room = await api.getRoom(session.token, roomId);
+    if (version === this.roomVersion) this.switchRoom(room, session);
   }
 
   async leaveRoom(): Promise<void> {
     const session = this.snapshot.me;
     const roomId = this.snapshot.roomId;
     if (!session || !roomId) return;
+    const version = this.roomVersion;
     try {
       await api.leave(session.token, roomId);
     } catch (error) {
-      this.notify("离席失败", error instanceof ApiError ? error.code : "ERROR");
+      if (version === this.roomVersion) this.notify("离席失败", error instanceof ApiError ? error.code : "ERROR");
       return;
     }
-    if (this.snapshot.roomId !== roomId) return;
-    ++this.roomVersion;
-    sessionStorage.removeItem(ROOM_KEY);
-    this.seen.length = 0;
-    this.seenSet.clear();
-    this.patch({
-      roomId: null,
-      room: null,
-      state: null,
-      priv: null,
-      pending: null,
-      legal: [],
-      waitingFor: "",
-      log: [],
-      frames: [],
-      cards: {},
-      seq: 0,
-    });
-    this.connect();
+    if (version === this.roomVersion) this.switchRoom(null, session);
   }
 
-  async setReady(ready: boolean): Promise<void> {
-    const session = this.requireSession();
-    const roomId = this.requireRoomId();
-    const room = await api.setReady(session.token, roomId, ready);
-    this.patch({ room });
+  setReady(ready: boolean): Promise<void> {
+    return this.updateRoom((token, roomId) => api.setReady(token, roomId, ready));
   }
 
-  async setBots(count: number): Promise<void> {
-    const session = this.requireSession();
-    const roomId = this.requireRoomId();
-    const room = await api.setBots(session.token, roomId, count);
-    this.patch({ room });
+  setBots(count: number): Promise<void> {
+    return this.updateRoom((token, roomId) => api.setBots(token, roomId, count));
   }
 
-  async start(): Promise<void> {
-    const session = this.requireSession();
-    const room = await api.start(session.token, this.requireRoomId());
-    this.patch({ room });
+  start(): Promise<void> {
+    return this.updateRoom(api.start);
   }
 
-  /** send 把一条 action 发到实时通道；失败不抛出，只弹提示。 */
-  send(action: Record<string, unknown>): void {
+  /** 不重建动作。即使输入是跨窗口的拷贝，发出的也必须是最新投影中的完整原件。 */
+  send(action: LegalAction, authority = this.snapshot.authority, recipient?: string): boolean {
+    const current = this.snapshot;
+    const me = current.me?.player_id;
+    if (!me || authority !== current.authority || current.status !== "online" || !current.synced ||
+        current.sending || current.frames.length || !current.roomId || current.room?.room_id !== current.roomId ||
+        current.room.phase !== "running" || !current.room.game_id || current.state?.phase !== "running" ||
+        !current.room.players.some((player) => player.player_id === me)) return false;
+
+    const item = current.legal.includes(action) ? action : current.legal.find((entry) => sameValue(entry, action));
+    if (!item || !matchesPrompt(current, item, me)) return false;
     try {
-      this.socket.send(action);
+      const id = this.socket.send(item);
+      this.request = { id, seq: current.seq, action: item, recipient };
     } catch (error) {
-      this.notify(
-        "动作未能发出",
-        error instanceof ApiError ? error.code : "ERROR",
-        error instanceof ApiError ? error.message : undefined,
-      );
+      this.fail("动作未能发出", error);
+      return false;
     }
+    this.requestTimer = window.setTimeout(() => this.resync(), REQUEST_TIMEOUT_MS);
+    this.changeAuthority({ error: null });
+    return true;
   }
 
   clearError(): void {
     this.patch({ error: null });
-  }
-
-  /** collectCards 把事件与询问里出现的卡面文本记下来（装备显示名要用）。 */
-  private collectCards(events: GameEvent[], pending: Pending | null): void {
-    const found = new Map<string, string>();
-    const absorb = (card: unknown): void => {
-      if (typeof card !== "object" || card === null) return;
-      const { id, text } = card as { id?: unknown; text?: unknown };
-      if (typeof id === "string" && typeof text === "string") found.set(id, text);
-    };
-    for (const event of events) absorb((event.data ?? {})["card"]);
-    absorb(pending?.private_info?.card);
-
-    const cards = { ...this.snapshot.cards };
-    let changed = false;
-    for (const [id, text] of found) {
-      if (cards[id] !== text) {
-        cards[id] = text;
-        changed = true;
-      }
-    }
-    if (changed) this.patch({ cards });
   }
 
   fail(title: string, error: unknown): void {
@@ -313,173 +357,252 @@ class TableStore {
     this.notify(title, "ERROR", error instanceof Error ? error.message : undefined);
   }
 
-  private rememberRoom(roomId: string): void {
-    this.seen.length = 0;
-    this.seenSet.clear();
+  private clearRequest(): void {
+    window.clearTimeout(this.requestTimer);
+    this.requestTimer = undefined;
+    this.request = null;
+  }
+
+  /** 超时不能断言失败。先撤掉权限，向同一连接查询最新状态，绝不重发动作。 */
+  private resync(): void {
+    ++this.syncVersion;
+    this.clearRequest();
+    this.changeAuthority({ synced: false, legal: [] });
+    this.notify("动作超时，正在同步", "TIMEOUT");
+    if (!this.socket.sync(this.snapshot.seq)) {
+      this.connect();
+      return;
+    }
+    this.requestTimer = window.setTimeout(() => this.connect(), REQUEST_TIMEOUT_MS);
+  }
+
+  private resetGame(): void {
     ++this.roomVersion;
-    sessionStorage.setItem(ROOM_KEY, JSON.stringify(roomId));
-    this.patch({
-      roomId,
-      room: null,
-      seq: 0,
-      legal: [],
-      waitingFor: "",
-      log: [],
-      state: null,
-      priv: null,
-      pending: null,
-      cards: {},
-      frames: [],
-    });
-    this.connect();
-    void this.refreshRoomState();
+    ++this.syncVersion;
+    this.clearRequest();
+    this.liveState = this.previousState = null;
+    this.liveRoom = null;
+    this.lastFrameSeq = -1;
+  }
+
+  private switchRoom(room: Room | null, me: Session | null): void {
+    this.resetGame();
+    const roomId = room?.room_id ?? null;
+    if (roomId) sessionStorage.setItem(ROOM_KEY, JSON.stringify(roomId));
+    else sessionStorage.removeItem(ROOM_KEY);
+    this.changeAuthority({ ...emptyGame(), me, roomId, room, error: null });
+    if (me) this.connect();
+    else this.socket.close();
+  }
+
+  private async updateRoom(change: (token: string, roomId: string) => Promise<Room>): Promise<void> {
+    const version = this.roomVersion;
+    const before = this.snapshot.room;
+    const room = await change(this.requireSession().token, this.requireRoomId());
+    // 房间广播经常先于 HTTP 成功应答；不能用后者覆盖后续的准备、开局或终局。
+    if (version === this.roomVersion && before === this.snapshot.room) this.applyRoom(room);
   }
 
   private async refreshRoomState(): Promise<void> {
-    const session = this.snapshot.me;
-    const roomId = this.snapshot.roomId;
-    const version = this.roomVersion;
-    if (!session || !roomId) return;
+    const { me, roomId, room, authority } = this.snapshot;
+    if (!me || !roomId) return;
+    const version = this.syncVersion;
     try {
-      // since_seq=0：进房/刷新后补齐本人可见的历史事件。
-      const data = await api.fetchState(session.token, roomId, 0);
-      // REST 可落后于已经到达的 WS 终局；同一 Core seq 的认输也不能被旧 running 快照覆盖。
-      if (version !== this.roomVersion || this.snapshot.roomId !== roomId || data.room.room_id !== roomId) return;
-      this.applySnapshot(data);
+      const data = await api.fetchState(me.token, roomId, 0);
+      if (version !== this.syncVersion || data.room.room_id !== roomId) return;
+      const current = this.snapshot;
+      if (current.room?.game_id && data.room.game_id !== current.room.game_id) return;
+      const finished = data.room.phase === "finished";
+      const stale = data.seq < current.seq ||
+        (!finished && (current.room?.phase === "finished" || current.state?.phase === "finished")) ||
+        (!finished && data.seq === current.seq && current.synced && current.authority !== authority);
+      if (stale) {
+        // 同序号的旧权限不能覆盖实时撤权，但仍可补齐缺失的历史。
+        if (!current.room) this.applyRoom(data.room);
+        this.appendHistory(data.events);
+        return;
+      }
+      const updatedRoom = data.seq === current.seq && current.room !== room && current.room?.phase === data.room.phase && !data.room.result
+        ? current.room : data.room;
+      this.applyState(data, updatedRoom);
     } catch (error) {
-      if (version !== this.roomVersion || this.snapshot.roomId !== roomId) return;
-      if (error instanceof ApiError && (error.code === "NOT_IN_ROOM" || error.code === "FORBIDDEN")) {
-        ++this.roomVersion;
-        sessionStorage.removeItem(ROOM_KEY);
-        this.patch({
-          roomId: null,
-          room: null,
-          state: null,
-          priv: null,
-          pending: null,
-          legal: [],
-          waitingFor: "",
-          seq: 0,
-          log: [],
-          frames: [],
-          cards: {},
-        });
+      if (version !== this.syncVersion) return;
+      if (error instanceof ApiError && error.code === "UNAUTHORIZED") {
+        this.signOut();
+        return;
+      }
+      if (error instanceof ApiError && ["NOT_IN_ROOM", "FORBIDDEN", "ROOM_NOT_FOUND"].includes(error.code)) {
+        this.switchRoom(null, me);
         return;
       }
       this.notify("拉取对局状态失败", error instanceof ApiError ? error.code : "ERROR");
     }
   }
 
-  private applySnapshot(data: RoomStateData): void {
-    const current = this.snapshot;
-    const terminal = current.room?.phase === "finished" || current.state?.phase === "finished";
-    if (data.seq < current.seq || (terminal && data.room.phase !== "finished")) return;
-    if (!this.liveState && data.state) {
-      this.liveState = { seq: data.seq, state: data.state, priv: data.private ?? null, pending: data.pending ?? null };
+  private applyRoom(room: Room): void {
+    if (room.room_id !== this.snapshot.roomId) return;
+    const previous = this.snapshot.room;
+    if (previous?.game_id && room.game_id !== previous.game_id) {
+      if (!room.game_id) return;
+      this.resetGame();
+      this.changeAuthority({ ...emptyGame(), room });
+      return;
     }
-    this.collectCards(data.events ?? [], data.pending ?? null);
-    this.patch({
-      room: data.room,
-      state: data.state ?? this.snapshot.state,
-      seq: Math.max(this.snapshot.seq, data.seq),
-      legal: data.legal_actions ?? [],
-      waitingFor: data.waiting_for ?? "",
-      ...(data.private === undefined ? {} : { priv: data.private }),
-      ...(data.pending === undefined ? {} : { pending: data.pending }),
-    });
-    if (data.events) this.appendEvents(data.events);
+    const terminal = room.phase === "finished";
+    if (!terminal && (previous?.phase === "finished" || this.snapshot.state?.phase === "finished")) return;
+    if (previous?.result && !room.result) room = { ...room, result: previous.result };
+    this.liveRoom = room;
+    if (terminal) {
+      this.clearRequest();
+      this.changeAuthority({ room, legal: [], pending: null, waitingFor: "" });
+      if (previous?.phase !== "finished") void this.refreshRoomState();
+    } else {
+      this.changeAuthority({ room });
+    }
   }
 
   private applyMessage(message: ServerMessage): void {
     switch (message.type) {
       case "welcome":
-        // 握手后主动拉一次全量（带 since_seq=0），把进房/刷新后缺失的历史事件补齐；
-        // 重连补全快照与历史日志不进入实时演出队列。
+        if (message.player_id !== this.snapshot.me?.player_id) {
+          this.signOut();
+          return;
+        }
+        if (this.snapshot.seq > 0) this.socket.sync(this.snapshot.seq);
         void this.refreshRoomState();
         break;
       case "room":
-        if (message.room.room_id !== this.snapshot.roomId) break;
-        this.patch({ room: message.room });
-        if (message.room.phase === "finished") void this.refreshRoomState();
+        this.applyRoom(message.room);
         break;
-      case "state": {
-        if (!this.snapshot.roomId || (this.snapshot.room && this.snapshot.room.room_id !== this.snapshot.roomId)) break;
-        const before = this.liveState;
-        if (message.seq < (before?.seq ?? 0)) break;
-        const preserveRevealed = (
-          (this.snapshot.room?.phase === "finished" || this.snapshot.state?.phase === "finished") &&
-          this.snapshot.state?.players.every((player) => player.role !== null) &&
-          message.state.players.some((player) => player.role === null)
-        );
-        this.collectCards(message.events ?? [], message.pending);
-        const events = (message.events ?? []).filter((event) => event.seq > (before?.seq ?? 0));
-        const frame: PresentationFrame = {
-          id: ++this.frameId,
-          before: before?.state ?? this.snapshot.state,
-          beforePending: before ? before.pending : this.snapshot.pending,
-          beforePriv: before ? before.priv : this.snapshot.priv,
-          state: message.state,
-          priv: message.private,
-          pending: message.pending,
-          seq: message.seq,
-          events,
-        };
-        this.liveState = { seq: message.seq, state: message.state, priv: message.private, pending: message.pending };
-        this.patch({
-          ...(message.seq >= this.snapshot.seq && !preserveRevealed ? {
-            seq: frame.seq,
-            state: frame.state,
-            priv: frame.priv,
-            pending: frame.pending,
-            legal: message.legal_actions ?? [],
-            waitingFor: message.waiting_for ?? "",
-          } : {}),
-          frames: events.length > 0
-            ? [...this.snapshot.frames, frame]
-            : this.snapshot.frames,
-        });
-        if (message.events) this.appendEvents(message.events);
+      case "state":
+        // 尚未开局时 Hub 省略 state。只有同一条 WS 上的旧状态才可丢弃，
+        // 领先的 REST 快照不得吞掉实时演出。
+        if (this.snapshot.roomId && message.state && message.seq >= (this.liveState?.seq ?? 0)) {
+          this.applyState(message);
+        }
         break;
-      }
       case "events":
-        if (this.snapshot.roomId) this.appendEvents(message.events ?? []);
+        if (this.snapshot.roomId) this.appendHistory(message.events);
         break;
       case "response":
-        if (!message.ok && message.error) {
-          this.notify("动作被拒绝", message.error.code, message.error.message);
+        if (!this.request || message.request_id !== this.request.id) break;
+        if (message.ok) {
+          // 应答只结清传输；动作锁由下一次状态推进、撤权或重新同步解除。
+          this.request.id = null;
+        } else {
+          this.clearRequest();
+          this.changeAuthority({});
+          this.notify("动作被拒绝", message.error?.code ?? "ERROR", message.error?.message);
         }
         break;
       case "error":
+        if (message.request_id) {
+          if (message.request_id !== this.request?.id) break;
+          this.clearRequest();
+          this.changeAuthority({});
+        }
         this.notify("服务端错误", message.code, message.message);
-        break;
-      default:
         break;
     }
   }
 
-  private appendEvents(events: GameEvent[]): void {
-    const room = this.snapshot.room;
-    const state = this.snapshot.state;
-    this.collectCards(events, null);
-    const fresh: LogEntry[] = [];
-    for (const event of events) {
-      const key = `${this.snapshot.roomId ?? ""}|${event.seq}|${event.type}|${JSON.stringify(event.data ?? {})}`;
-      if (this.seenSet.has(key)) continue;
-      this.seenSet.add(key);
-      this.seen.push(key);
-      if (this.seen.length > SEEN_LIMIT) {
-        const dropped = this.seen.splice(0, this.seen.length - SEEN_LIMIT);
-        for (const old of dropped) this.seenSet.delete(old);
+  /** 一次状态投递只发布一次。快照可以先行，实时游标始终以 WS 原始批次为准。 */
+  private applyState(data: StateMessage | RoomStateData, snapshotRoom?: Room): void {
+    const current = this.snapshot;
+    const realtime = snapshotRoom === undefined;
+    let room = snapshotRoom ?? current.room;
+    if (current.room?.result && room && !room.result) room = { ...room, result: current.room.result };
+    const terminal = room?.phase === "finished" || current.state?.phase === "finished" || data.state?.phase === "finished";
+    const state = terminal && data.state ? terminalState(current.state, data.state) : data.state ?? current.state;
+    const priv = data.private ?? null;
+    const pending = terminal ? null : data.pending ?? null;
+    const waitingFor = terminal ? "" : data.waiting_for ?? "";
+    // 同一实时批次的再次投递可以更新权限，但不重建日志、纸牌记录或演出。
+    const events = realtime && data.seq <= this.lastFrameSeq ? [] : data.events ?? [];
+    const cards = collectCards(current.cards, events, pending);
+    const newFrame = realtime && events.length > 0;
+    const batch = logBatch(events, { state, room, cards }, newFrame);
+    const log = mergeLog(current.log, batch);
+    let frames = current.frames;
+
+    if (realtime && data.state) {
+      // 同序号的无事件 seed 可能先到，演出起点仍是上一批的末态，不能倒用本批结果。
+      if (!this.liveState || data.seq > this.liveState.seq) {
+        this.previousState = this.liveState;
+        if (!this.previousState && current.seq < data.seq) {
+          const { seq, state, priv, pending, waitingFor, room, cards, log } = current;
+          this.previousState = { seq, state, priv, pending, waitingFor, room, cards, log };
+        }
       }
-      fresh.push({
-        key,
-        seq: event.seq,
-        hidden: event.visibility !== "public",
-        text: eventText(event, { state, room, cards: this.snapshot.cards }),
-        at: Date.now(),
-      });
+      const previous = this.previousState;
+      const beforeCards = current.seq < data.seq ? current.cards : previous?.cards ?? {};
+      const livePending = data.pending ?? null;
+      const liveCards = current.seq > data.seq
+        ? collectCards(this.liveState?.seq === data.seq ? this.liveState.cards : beforeCards, events, livePending)
+        : cards;
+      const liveRoom = this.liveRoom ?? previous?.room ?? room;
+      if (newFrame) {
+        const beforeLog = logBefore(current.log, data.seq);
+        const frame: PresentationFrame = {
+          id: ++this.frameId,
+          before: previous?.state ?? null,
+          beforePending: previous?.pending ?? null,
+          beforePriv: previous?.priv ?? null,
+          beforeWaitingFor: previous?.waitingFor ?? "",
+          beforeRoom: liveRoom?.phase === "finished" ? previous?.room ?? null : liveRoom,
+          beforeLog: !beforeLog.length && previous ? logBefore(previous.log, data.seq) : beforeLog,
+          beforeCards,
+          log: batch,
+          state: data.state, priv, pending: livePending, seq: data.seq, events,
+        };
+        frames = [...frames, frame];
+        this.lastFrameSeq = data.seq;
+      }
+      this.liveState = {
+        seq: data.seq, state: data.state, priv, pending: livePending, waitingFor: data.waiting_for ?? "",
+        room: liveRoom, cards: liveCards,
+        log: current.seq > data.seq ? logBefore(log, data.seq + 1) : log,
+      };
     }
-    if (fresh.length > 0) this.patch({ log: [...this.snapshot.log, ...fresh].slice(-LOG_LIMIT) });
+
+    if (data.seq < current.seq) {
+      this.changeAuthority({ log, cards, frames });
+      return;
+    }
+    const legal = terminal ? [] : data.legal_actions ?? [];
+    const request = this.request;
+    // A racing REST history fetch is not the action's live delivery. Keep the
+    // input lock and the lifted dice until that delivery or explicit resync.
+    if (!request || terminal || (realtime && (data.seq > request.seq ||
+        !matchesPrompt({ pending, waitingFor }, request.action, current.me!.player_id) ||
+        !legal.some((item) => sameValue(item, request.action))))) {
+      this.clearRequest();
+    }
+    this.changeAuthority({
+      seq: data.seq, state, room, priv, pending, legal, waitingFor, cards, log, frames,
+      synced: current.status === "online" && (state !== null || room?.phase === "waiting"),
+    });
+    // A direct drop is scoped to exactly the next private, held-card prompt.
+    // Never replay it on recovery, across a skipped operation or a new question.
+    if (!realtime || !request?.recipient || data.seq !== request.seq + 1 || !pending?.private_info?.held ||
+        pending.context?.ability || pending.player !== current.me?.player_id || !state ||
+        !state.players.some(p => p.id === request.recipient && p.alive && p.id !== pending.player)) return;
+    const card = request.action.type === "play_card" ? request.action.card : current.pending?.private_info?.card?.id;
+    if (!card || pending.private_info.card?.id !== card || pending.prompt_id === request.action.prompt_id) return;
+    // 法力经典 first asks whether to equip it oneself. Only a deliberate
+    // drop on another player means “give”, never any other yes/no question.
+    const give = card === "kleinji_hourin_scripture" && request.action.type === "play_card" && pending.kind === "yes_no";
+    if (!give && pending.kind !== "choose_player") return;
+    const reply = legal.find(a => a.type === "respond" && a.prompt_id === pending.prompt_id &&
+      a.value === (give ? false : request.recipient));
+    if (reply) this.send(reply, this.snapshot.authority, give ? request.recipient : undefined);
+  }
+
+  private appendHistory(events: GameEvent[] | null): void {
+    if (!events?.length) return;
+    const { state, room, log } = this.snapshot;
+    const cards = collectCards(this.snapshot.cards, events, null);
+    this.patch({ cards, log: mergeLog(log, logBatch(events, { state, room, cards })) });
   }
 
   private requireSession(): Session {
@@ -496,14 +619,19 @@ class TableStore {
 
   private notify(title: string, code: string, detail?: string): void {
     window.clearTimeout(this.toastTimer);
-    this.patch({ error: `${title}［${code}］${detail ? ` ${detail}` : ""}` });
+    const reason = code === "OFFLINE" ? "连接中断" : code === "ROOM_NOT_FOUND" ? "房间不存在"
+      : code === "ROOM_FULL" ? "房间已满" : code === "SESSION_EXPIRED" ? "" : detail;
+    this.patch({ error: reason && reason !== title ? `${title}：${reason}` : title });
     this.toastTimer = window.setTimeout(() => this.patch({ error: null }), 6000);
   }
 
+  private changeAuthority(partial: Partial<TableSnapshot>): void {
+    partial.authority = this.snapshot.authority + 1;
+    partial.sending = this.request !== null;
+    this.patch(partial);
+  }
+
   private patch(partial: Partial<TableSnapshot>): void {
-    if (partial.state === null || (partial.roomId !== undefined && partial.roomId !== this.snapshot.roomId)) {
-      this.liveState = null;
-    }
     this.snapshot = { ...this.snapshot, ...partial };
     for (const listener of this.listeners) listener();
   }

@@ -128,8 +128,8 @@ test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在�
     await page.locator(".place-moriya").click();
     const arrival = page.locator('.place-arrival[data-place="moriya"]');
     await expect(arrival).toBeVisible();
-    await expect(page.locator(".action-guide")).toHaveClass(/is-active/);
-    await expect(page.locator(".action-guide")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".deck.is-targetable")).toHaveCount(1);
+    await expect(page.locator(".deck.is-targetable")).toHaveAttribute("data-deck", "moriya");
     const skipArea = arrival.getByRole("button", { name: "跳过场所行动", exact: true });
     await expect(skipArea).toBeVisible();
     await expect(page.locator(".player-hud").getByRole("button", { name: "跳过场所行动", exact: true })).toHaveCount(0);
@@ -144,34 +144,31 @@ test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在�
     await expect(page.locator('[data-deck="moriya"]')).toHaveClass(/is-draggable/);
     await page.locator('[data-deck="moriya"]').click();
     const reveal = page.locator('[data-card-flight="moriya_underground_rose"]');
-    const drawNotice = page.locator('.drawn-card-notice[data-card-notice="moriya_underground_rose"]');
     await expect(reveal).toBeVisible();
-    await expect(drawNotice).toHaveClass(/is-arriving/);
     await expect(page.locator(".hand-card")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "掷骰", exact: true })).toHaveCount(0);
     await reveal.evaluate((node) => node.getAnimations()[0]!.finish());
-    await expect(drawNotice).toHaveClass(/is-ready/);
-    await expect(drawNotice.locator(".drawn-card-preview .card-face")).toHaveAttribute("src", /\/cards\/moriya_underground_rose\.webp$/);
+    const rose = page.locator('[data-transient-card="moriya_underground_rose"]');
+    await expect(rose.locator(".card-face")).toHaveAttribute("src", /\/cards\/moriya_underground_rose\.webp$/);
+    await expect(page.getByRole("button", { name: "掷骰", exact: true })).toBeEnabled({timeout: 1500});
     const waiting = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
     expect(waiting.state!.decks["moriya"]!.discard).toBe(0);
     expect(waiting.pending?.kind).toBe("roll_dice");
     await page.waitForTimeout(1200);
     const stillWaiting = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
     expect(stillWaiting.seq).toBe(waiting.seq);
-    await expect(drawNotice).toBeVisible();
-    await drawNotice.locator(".place-arrival-effect-panel").click();
-    const delivery = page.locator('[data-card-flight="moriya_underground_rose"]');
-    await expect(delivery).toBeVisible();
-    await delivery.evaluate((node) => node.getAnimations()[0]!.finish());
-    await expect(page.locator(".hand-card")).toHaveAttribute("data-hand-card", "moriya_underground_rose");
+    await expect(rose).toBeVisible();
+    await expect(page.locator(".hand-card")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "掷骰", exact: true })).toBeVisible();
     await expect(page.locator(".effect-die").first()).toHaveCSS("animation-name", "none");
     await page.getByRole("button", { name: "掷骰", exact: true }).click();
     await expect(page.locator(".sequence-dice.is-result .effect-player")).toContainText("地底蔷薇");
     await expect(page.locator(".dice-pair")).toHaveAttribute("aria-label", "四面骰 4，六面骰 3");
-    await expect(page.locator('[data-card-flight="moriya_underground_rose"]')).toBeVisible();
+    // Observe the short discard contact itself, not just the eventual counter.
+    await expect.poll(() => page.locator('[data-card-flight="moriya_underground_rose"]').isVisible(), {intervals:[40]}).toBe(true);
     await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false", { timeout: 10_000 });
     await expect(page.locator(".hand-card")).toHaveCount(0);
+    await expect(rose).toHaveCount(0);
     const resolved = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
     expect(resolved.pending).toBeNull();
     expect(resolved.state!.decks["moriya"]!.discard).toBe(1);
@@ -335,7 +332,7 @@ test("场所行动在紧凑横屏和竖屏都保留可触及的牌堆、场所�
     })).toBe(true);
     const geometry = await page.evaluate(() => {
       const places = Array.from(document.querySelectorAll(".table-arena .board-place > .place-card"));
-      const decks = Array.from(document.querySelectorAll(".table-arena > .decks .deck-slot"));
+      const decks = Array.from(document.querySelectorAll(".table-stage > .decks .deck-slot"));
       const separated = places.every((card) => {
         const place = card.getBoundingClientRect();
         return place.width > 0 && place.height > 0 && decks.every((slot) => {

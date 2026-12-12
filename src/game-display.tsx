@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useMuted, useVolume } from "./audio.ts";
+import { useGameLanguage } from "./language.ts";
 import "./game-display.css";
 
 type InstalledMode = "browser" | "standalone" | "fullscreen";
 type LandscapeOrientation = ScreenOrientation & { lock?: (orientation: "landscape") => Promise<void> };
 
 const portraitQuery = "(max-width: 959px) and (orientation: portrait)";
-const manualRotation = "若未自动横屏，请关闭系统的竖屏方向锁定，再手动横转设备。";
-const fullscreenFailure = "浏览器未能切换全屏。请允许全屏后重试，或从浏览器菜单安装到主屏幕后打开。";
+const manualRotation = "无法锁定横屏，请手动旋转设备";
+const fullscreenFailure = "无法进入全屏，请检查浏览器权限";
 
 function installedMode(): InstalledMode {
   if (window.matchMedia("(display-mode: standalone)").matches
@@ -15,16 +17,113 @@ function installedMode(): InstalledMode {
   return "browser";
 }
 
-export function GameDisplayControls({ playing, onLeave }: {
+const tools = { log: "对局记录", rules: "规则", sound: "声音", display: "应用显示", leave: "离席" };
+type Tool = keyof typeof tools;
+
+// One continuous hit region includes the triggers and their floating content.
+// Briefly crossing a sibling on a diagonal shouldn't switch the open panel.
+function useToolPanel(playing: boolean) {
+  const [active, setActive] = useState<Tool | null>(null);
+  const [fading, setFading] = useState(false);
+  const tray = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const keyboard = useRef(false);
+  const panelId = useId();
+
+  function stay() {
+    window.clearTimeout(timer.current);
+    setFading(false);
+  }
+  function close(restore = false) {
+    stay();
+    if (restore) tray.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus({preventScroll:true});
+    setActive(null);
+  }
+  function leave(event: React.PointerEvent) {
+    if (event.pointerType !== "mouse" || event.buttons || keyboard.current) return;
+    stay();
+    setFading(true);
+    timer.current = window.setTimeout(() => setActive(null), 190);
+  }
+  function showDisplay(open: boolean) {
+    stay();
+    setActive(current => open ? "display" : current === "display" ? null : current);
+  }
+  useLayoutEffect(() => {
+    if (active && keyboard.current) panel.current?.focus({ preventScroll:true });
+  }, [active]);
+  useEffect(() => {
+    setActive(null);
+    return () => window.clearTimeout(timer.current);
+  }, [playing]);
+  useEffect(() => {
+    if (!active) return;
+    const guard = new AbortController();
+    const options = { signal: guard.signal, capture:true };
+    const outside = (event: Event) => {
+      if (!tray.current?.contains(event.target as Node)) close();
+    };
+    document.addEventListener("pointerdown", outside, options);
+    document.addEventListener("focusin", outside, options);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(!!tray.current?.contains(document.activeElement));
+      } else if (tray.current?.contains(event.target as Node)) {
+        keyboard.current = true;
+        stay();
+      }
+    }, options);
+    return () => guard.abort();
+  }, [active]);
+
+  function button(tool: Tool, icon: React.ReactNode) {
+    function activate(focus: boolean) {
+      stay();
+      keyboard.current = focus;
+      setActive(tool);
+      if (active === tool && focus) panel.current?.focus({preventScroll:true});
+    }
+    return <button type="button" className="tool-trigger" aria-label={tools[tool]} aria-haspopup="dialog"
+      aria-expanded={active === tool} aria-controls={active === tool ? panelId : undefined}
+      onPointerEnter={event => {
+        if (event.pointerType !== "mouse" || event.buttons) return;
+        stay();
+        if (tool !== active) timer.current = window.setTimeout(() => activate(false), 100);
+      }}
+      onClick={event => activate(event.detail === 0)}
+      onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); activate(true); } }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>
+    </button>;
+  }
+  return { active, button, tray, panel, panelId, stay, leave, close, fading, showDisplay };
+}
+
+export function GameDisplayControls({ playing, onLeave, leaving, log }: {
+  log: React.ReactNode;
   playing: boolean;
   onLeave: () => void;
+  leaving: boolean;
 }) {
+  const [volume, setVolume] = useVolume();
+  const [muted, setMuted] = useMuted();
+  const { language, setLanguage, languageError } = useGameLanguage();
+  const [reduced, setReduced] = useState(() => {
+    try { return localStorage.getItem("touranki.reduced") === "1"; }
+    catch { return false; }
+  });
+  const flyout = useToolPanel(playing);
+  const { active, button, showDisplay: setHelpOpen } = flyout;
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-reduced", reduced);
+    try { localStorage.setItem("touranki.reduced", reduced ? "1" : "0"); }
+    catch { /* The current page still honors the preference. */ }
+  }, [reduced]);
   const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement));
   const [installed, setInstalled] = useState<InstalledMode>(installedMode);
-  const [helpOpen, setHelpOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const mounted = useRef(false);
   const pending = useRef(false);
   const lockedOrientation = useRef<LandscapeOrientation | null>(null);
@@ -89,21 +188,10 @@ export function GameDisplayControls({ playing, onLeave }: {
     };
   }, []);
 
-  useEffect(() => {
-    if (!playing) setHelpOpen(false);
-  }, [playing]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (helpOpen && !dialog.open) dialog.showModal();
-    if (!helpOpen && dialog.open) dialog.close();
-  }, [helpOpen]);
-
   async function toggleFullscreen(landscape = false) {
     if (pending.current) return;
     if (!document.fullscreenElement && !fullscreenSupported) {
-      setMessage("此浏览器不提供网页全屏功能；安装到主屏幕后打开，可在系统支持的应用显示模式中游玩。");
+      setMessage("当前浏览器不支持网页全屏");
       setHelpOpen(true);
       return;
     }
@@ -133,8 +221,8 @@ export function GameDisplayControls({ playing, onLeave }: {
       if (!window.matchMedia(portraitQuery).matches) setHelpOpen(false);
       const orientation = screen.orientation as LandscapeOrientation | undefined;
       if (typeof orientation?.lock !== "function") {
-        setMessage(`已进入全屏；此浏览器不支持自动锁定横屏。${manualRotation}`);
-        setHelpOpen(window.matchMedia(portraitQuery).matches);
+        setMessage(manualRotation);
+        setHelpOpen(true);
         return;
       }
       lockedOrientation.current = orientation;
@@ -148,8 +236,8 @@ export function GameDisplayControls({ playing, onLeave }: {
       } catch {
         if (lockedOrientation.current === orientation) lockedOrientation.current = null;
         if (mounted.current && document.fullscreenElement) {
-          setMessage(`已进入全屏，但系统未允许锁定横屏。${manualRotation}`);
-          setHelpOpen(window.matchMedia(portraitQuery).matches);
+          setMessage(manualRotation);
+          setHelpOpen(true);
         }
       }
     } catch {
@@ -169,45 +257,58 @@ export function GameDisplayControls({ playing, onLeave }: {
   const fullscreenLabel = fullscreen ? "退出全屏" : "进入全屏";
 
   return (
-    <div className="game-display-controls">
-      {canToggleFullscreen && (
-        <button type="button" onClick={() => void toggleFullscreen()} disabled={busy} aria-label={fullscreenLabel}>
-          {busy ? "切换中…" : fullscreenLabel}
-        </button>
-      )}
-      <button type="button" onClick={() => setHelpOpen(true)} title={modeLabel} aria-haspopup="dialog">
-        应用显示
-      </button>
-      <dialog
-        ref={dialogRef}
-        className="game-display-dialog"
-        aria-labelledby="game-display-title"
-        aria-describedby="game-display-description"
-        onCancel={() => setHelpOpen(false)}
-      >
-        <h2 id="game-display-title" tabIndex={-1} autoFocus>显示与全屏应用</h2>
-        <p id="game-display-description">
-          竖屏使用单屏缩略牌桌，横屏使用完整牌桌。普通全屏保持设备方向；也可以主动选择横屏全屏。
-        </p>
-        <p className="game-display-mode">{modeLabel}。{installed !== "browser" && "已在应用显示模式中；系统仍可能保留状态栏或导航条。"}</p>
-        <p className="game-display-feedback" role="status" aria-live="polite" aria-atomic="true">{message}</p>
-        {!fullscreenSupported && !fullscreen && <p>此浏览器不提供网页全屏按钮。可以安装到主屏幕后打开；网页不能代替系统强制隐藏状态栏。</p>}
-        <p>{manualRotation}</p>
-        {installed === "browser" ? (
-          <ul className="game-display-install">
-            <li><strong>iPhone / iPad：</strong>在 Safari 的「分享」菜单选择「添加到主屏幕」，再从主屏幕图标打开。若有「作为网页 App 打开」选项，请开启。</li>
-            <li><strong>Android：</strong>在浏览器菜单选择「安装应用」或「添加到主屏幕」，按提示安装后从图标打开。菜单名称和是否支持安装取决于浏览器。</li>
-          </ul>
-        ) : (
-          <p>当前应用模式由系统管理，不等同于网页请求的全屏，不能用网页按钮退出应用模式；请使用系统返回或主屏幕手势。</p>
-        )}
-        <div className="game-display-actions">
-          {canToggleFullscreen && <button type="button" onClick={() => void toggleFullscreen()} disabled={busy}>{busy ? "切换中…" : fullscreenLabel}</button>}
-          {fullscreenSupported && <button type="button" onClick={() => void toggleFullscreen(true)} disabled={busy}>横屏全屏</button>}
-          {playing && <button type="button" onClick={onLeave}>离开牌桌</button>}
-          <button type="button" onClick={() => setHelpOpen(false)}>关闭说明</button>
+    <div className="game-tools game-display-controls" ref={flyout.tray}
+      onPointerEnter={flyout.stay} onPointerLeave={flyout.leave}>
+      {log && button("log", <path d="M5 3h15v18H5zM2 7h5m-5 5h5m-5 5h5m3-9h7m-7 4h7m-7 4h5"/>)}
+      {button("rules", <path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/>)}
+      {button("sound", <><path d="M3 9h4l5-5v16l-5-5H3z"/><path d={muted || !volume ? "M16 9l6 6m-6 0 6-6" : "M16 8q4 4 0 8m3-11q7 7 0 14"}/></>)}
+      {button("display", <><path d="m10 2 4 0 .8 2.4 2.1.9 2.3-1 2.4 3.4-1.7 2.1.2 2.5 2 1.6-1.5 3.8-2.5-.1-1.9 1.6-.2 2.3-4 .5-1.1-2-2.4-.7-2.3 1.1-2.6-3.2 1.2-2.2-.6-2.6L2 11.3l.8-4 2.5-.3L7 5.1l.1-1.6Z"/><circle cx="12" cy="12" r="3.7"/></>)}
+      {playing && button("leave", <path d="M11 3H4v18h7m-1-9h12m-5-5 5 5-5 5"/>)}
+      {active && <section ref={flyout.panel} tabIndex={-1} role="dialog" id={flyout.panelId} aria-labelledby={`${flyout.panelId}-name`}
+        className={`tool-panel${flyout.fading ? " is-leaving" : ""}`} data-tool={active} onPointerEnter={flyout.stay}>
+        <header>
+          <h2 id={`${flyout.panelId}-name`}>{active === "display" ? "显示与全屏" : active === "rules" ? "对局规则" : tools[active]}</h2>
+          <button className="tool-close" onClick={() => flyout.close(true)}>关闭</button>
+        </header>
+        <div className="tool-content" key={active}>
+          {active === "log" && log}
+          {active === "rules" && <>
+            <dl className="play-rules">
+              <dt>身份</dt><dd>查看自己的角色与胜利条件。公开后，其他玩家也能看到你的角色。</dd>
+              <dt>移动</dt><dd>掷骰合计 7 可自选场所。连线两端属于同一区域。</dd>
+              <dt>场所</dt><dd>抵达后可执行场所行动。命莲寺牌可留在手中，或拖到桌心打出、拖给指定玩家。收到交牌时，按牌面指示宣言。</dd>
+              <dt>攻击</dt><dd>选择标出的目标，待回应后结算伤害。受伤达到体力上限时退场。</dd>
+            </dl>
+            <p className="tool-note">东方 Project 二次创作 · 原作 上海爱丽丝幻乐团<br/>音效 Kenney · CC0</p>
+          </>}
+          {active === "sound" && <>
+            <label>音量<input type="range" aria-label="音量" min="0" max="1" step=".05" value={volume} onChange={e => setVolume(e.target.valueAsNumber)} />
+              <b>{Math.round(volume * 100)}%</b></label>
+            <label>静音<input type="checkbox" checked={muted} onChange={e => setMuted(e.target.checked)} /></label>
+          </>}
+          {active === "leave" && <div className="tool-actions">
+            <button onClick={() => flyout.close(true)}>留在牌桌</button>
+            <button className="tool-confirm" disabled={leaving} onClick={onLeave}>确认离席</button>
+          </div>}
+          {active === "display" && <>
+            <label>游戏文字
+              <select translate="no" value={language} onChange={e => setLanguage(e.target.value)}>
+                <option lang="zh-Hans" value="zh-Hans">简体中文</option>
+                <option lang="zh-Hant" value="zh-Hant">繁體中文</option>
+              </select>
+            </label>
+            {languageError && <p role="alert">繁体字库加载失败，请刷新后重试。</p>}
+            <label>减少动态<input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /></label>
+            {message && <p role="status">{message}</p>}
+            <div className="tool-actions">
+              {canToggleFullscreen && <button onClick={() => void toggleFullscreen()} disabled={busy}>{fullscreenLabel}</button>}
+              {fullscreenSupported && <button onClick={() => void toggleFullscreen(true)} disabled={busy}>横屏全屏</button>}
+            </div>
+            <p className="tool-note">{modeLabel}{!fullscreenSupported && !fullscreen && "，不支持网页全屏"}</p>
+            {installed === "browser" && <p className="tool-note">浏览器菜单选择「安装应用」，或在 Safari 分享菜单选择「添加到主屏幕」。</p>}
+          </>}
         </div>
-      </dialog>
+      </section>}
     </div>
   );
 }

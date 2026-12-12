@@ -1,223 +1,244 @@
-// 拖拽层：把「合法动作」做成可以拖到目标上的手势（三国杀式的桌游操作）。
-//
-// 设计：合法性完全来自 Core 下发的 legal_actions；这里只是把每条 action 翻译成
-// 「某个可拖元素 → 某个落点」的映射。没有拖动（点一下）时，若只有唯一落点就直接执行，
-// 否则进入「持牌待放」状态，下一次点落点即执行。触摸与鼠标共用 pointer 事件。
-
-import { useSyncExternalStore } from "react";
-
-import { CardBack } from "./assets.tsx";
+// 拖动与点源再点目标共用一次授权。只有开始、选中和收束会通知 React。
+import { useLayoutEffect, useSyncExternalStore } from "react";
+import { CardBack, cardFallback } from "./assets.tsx";
 import { table } from "./store.ts";
+import type { LegalAction } from "./types.ts";
+import "./drag.css";
 
 export interface DropPayload {
-  /** 没有实物牌面时才显示的对象名称。 */
   label: string;
-  /** 卡面图片；真正拖动时按来源卡牌的尺寸渲染。 */
   image?: string | null | undefined;
-  /** 从牌堆拖出的未知牌用对应牌堆的卡背。 */
   back?: string | undefined;
-  /** 无扫描卡面的符卡使用与来源一致的符卡实体。 */
   visual?: "spell" | undefined;
-  /** 落点 id → 要回发的 action。 */
-  actions: Map<string, Record<string, unknown>>;
+  actions: Map<string, LegalAction>;
+  /** 一个落点有多种选择时保存全部原件，包含 actions 中的首项。 */
+  choices?: Map<string, LegalAction[]>;
 }
 
-export interface DragState {
+export type DragState =
+  | { payload: DropPayload; active: false }
+  | { payload: DropPayload; active: true; width: number; height: number; source: HTMLElement };
+
+type Submit = (action: LegalAction, recipient?: string) => void;
+type Choose = (actions: LegalAction[]) => void;
+interface Gesture {
   payload: DropPayload;
-  x: number;
-  y: number;
-  active: boolean;
-  width: number;
-  height: number;
-  grabX: number;
-  grabY: number;
-  source: HTMLElement | null;
-  isCurrent: () => boolean;
+  authority: number;
+  submit: Submit;
+  choose: Choose | undefined;
+  stop: AbortController;
+  unsubscribe: () => void;
 }
 
+let gesture: Gesture | null = null;
 let state: DragState | null = null;
-let stopPointerDrag: (() => void) | null = null;
 const listeners = new Set<() => void>();
-
-function emit(): void {
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function publish(next: DragState | null) {
+  state = next;
   for (const listener of listeners) listener();
 }
-
 export function useDrag(): DragState | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => state,
-  );
+  return useSyncExternalStore(subscribe, () => state);
 }
 
+export const tableDropId = "table";
+const PLAYER_PREFIX = "player:";
 export function playerDropId(playerId: string): string {
-  return `player:${playerId}`;
+  return PLAYER_PREFIX + playerId;
 }
-
 export function placeDropId(slot: number): string {
   return `place:${slot}`;
 }
 
-function dropIdAt(x: number, y: number): string | null {
-  const element = document.elementFromPoint(x, y);
-  return element?.closest<HTMLElement>("[data-drop]")?.dataset["drop"] ?? null;
-}
-
-function fire(action: Record<string, unknown> | undefined): void {
-  if (action) table.send(action);
-}
-
-function clearDrag(): void {
-  state?.source?.classList.remove("is-drag-source");
-  if (!state) return;
-  state = null;
-  emit();
-}
-
-/** dropTap 供落点在「持牌待放」状态下被点击时调用。 */
-export function dropTap(id: string): void {
-  if (state && !state.isCurrent()) { cancelDrag(); return; }
-  const payload = state?.payload;
-  if (!payload) return;
-  const action = payload.actions.get(id);
-  if (!action) return;
-  clearDrag();
-  fire(action);
-}
+// 即使按住期间被撤权，浏览器仍可能在松手后把 click 送到新界面。
+// 只拦截同一次指针输入；下一次按下和键盘产生的 click 均独立。
+let blockClick = false;
+let targetPressed = false;
+let ghost: HTMLDivElement | null = null;
+let transform = "";
 
 export function cancelDrag(): void {
-  stopPointerDrag?.();
-  clearDrag();
+  if (!gesture) return;
+  if (targetPressed) blockClick = true;
+  gesture.stop.abort();
+  gesture.unsubscribe();
+  gesture = null;
+  if (state?.active) state.source.classList.remove("is-drag-source");
+  if (state) publish(null);
 }
 
-export function startDrag(event: React.PointerEvent, payload: DropPayload): void {
-  if (event.button !== 0 || payload.actions.size === 0) return;
-  if (stopPointerDrag) cancelDrag();
-  event.preventDefault();
-  const origin = table.getSnapshot();
-  const isCurrent = () => {
+function begin(payload: DropPayload, submit?: Submit, choose?: Choose): Gesture {
+  cancelDrag();
+  const { authority } = table.getSnapshot();
+  const stop = new AbortController();
+  const { signal } = stop;
+  const unsubscribe = table.subscribe(() => {
     const latest = table.getSnapshot();
-    return latest.seq === origin.seq && latest.roomId === origin.roomId && latest.me === origin.me;
-  };
-  const pointerId = event.pointerId;
-  const startX = event.clientX;
-  const startY = event.clientY;
+    if (authority !== latest.authority || latest.sending || latest.frames.length) cancelDrag();
+  });
+  window.addEventListener("blur", cancelDrag, { signal });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") cancelDrag();
+  }, { capture: true, signal });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelDrag();
+  }, { signal });
+  gesture = { payload, authority, submit: submit ?? ((action, recipient) => table.send(action, authority, recipient)), choose, stop, unsubscribe };
+  return gesture;
+}
+
+function finish(current: Gesture, id: string | undefined): void {
+  const { payload, submit, choose, authority } = current;
+  cancelDrag();
+  if (!id || authority !== table.getSnapshot().authority) return;
+  const choices = payload.choices?.get(id);
+  if (choices) {
+    choose?.(choices);
+    return;
+  }
+  const action = payload.actions.get(id);
+  if (!action) return;
+  if (payload.visual === "spell" && choose) choose([action]);
+  else if (action.type === "play_card" && id.startsWith(PLAYER_PREFIX)) submit(action, id.slice(PLAYER_PREFIX.length));
+  else submit(action);
+}
+
+export function dropTap(id: string): void {
+  if (state && !state.active && gesture?.payload.actions.has(id)) finish(gesture, id);
+}
+
+function tapSource(current: Gesture): void {
+  const { payload, stop } = current;
+  if (payload.actions.has(tableDropId)) return finish(current, tableDropId);
+  // Tapping a spell picks it up, even when only one target is legal.
+  if (payload.visual !== "spell" && payload.actions.size === 1) {
+    finish(current, payload.actions.keys().next().value);
+    return;
+  }
+  window.addEventListener("pointercancel", cancelDrag, { capture: true, signal: stop.signal });
+  publish({ payload, active: false });
+}
+
+/** 键盘与辅助技术激活源物件，与指针轻触完全相同。 */
+export function armDrag(payload: DropPayload, submit?: Submit, choose?: Choose): void {
+  if (!payload.actions.size) return;
+  if (state?.payload === payload) cancelDrag();
+  else tapSource(begin(payload, submit, choose));
+}
+
+export function startDrag(event: React.PointerEvent, payload: DropPayload, submit?: Submit, choose?: Choose): void {
+  if (event.button !== 0 || !event.isPrimary || !payload.actions.size) return;
   const host = event.currentTarget as HTMLElement;
-  const source = host.querySelector<HTMLElement>("img.card-face, img") ?? host;
-  const rect = source.getBoundingClientRect();
-  const width = Math.max(1, rect.width);
-  const height = Math.max(1, rect.height);
-  const grabX = Math.min(width, Math.max(0, startX - rect.left));
-  const grabY = Math.min(height, Math.max(0, startY - rect.top));
+  const target = event.target as Element;
+  if (target.closest("[data-tip-open]") || target.closest("dialog") !== host.closest("dialog")) return;
+  const { pointerId, clientX: startX, clientY: startY } = event;
+  const touch = event.pointerType === "touch" || event.pointerType === "pen";
+  if (!touch) event.preventDefault();
+  blockClick = true;
+  const toggle = state?.payload === payload;
+  const current = begin(payload, submit, choose);
+  const source = (payload.image || payload.back) ? host.querySelector<HTMLElement>("img.card-face, img") ?? host : host;
+  // The hand's enlarged hover artwork isn't the size or anchor of the card in flight.
+  const rect = (payload.actions.has(tableDropId) ? host : source).getBoundingClientRect();
+  const panX = touch && getComputedStyle(host).touchAction.includes("pan-x");
+  const pointer = new AbortController();
+  const options = { signal: pointer.signal, capture: true };
+  current.stop.signal.addEventListener("abort", () => pointer.abort());
   let moved = false;
 
-  const onMove = (moveEvent: PointerEvent): void => {
-    if (moveEvent.pointerId !== pointerId) return;
-    if (!isCurrent()) { cancelDrag(); return; }
-    if (!moved && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 6) return;
-    if (!moved) source.classList.add("is-drag-source");
-    moved = true;
-    state = {
-      payload,
-      x: moveEvent.clientX,
-      y: moveEvent.clientY,
-      active: true,
-      width,
-      height,
-      grabX,
-      grabY,
-      source,
-      isCurrent,
-    };
-    emit();
-  };
-
-  const onUp = (upEvent: PointerEvent): void => {
-    if (upEvent.pointerId !== pointerId) return;
-    detach();
-    if (!isCurrent()) { clearDrag(); return; }
-
-    if (moved) {
-      const id = dropIdAt(upEvent.clientX, upEvent.clientY);
-      const action = id ? payload.actions.get(id) : undefined;
-      clearDrag();
-      fire(action);
+  window.addEventListener("pointermove", (move) => {
+    if (move.pointerId !== pointerId) return;
+    const dx = move.clientX - startX;
+    const dy = move.clientY - startY;
+    if (!moved && dx * dx + dy * dy < 36) return;
+    if (!host.isConnected || (!moved && panX && Math.abs(dx) >= Math.abs(dy))) {
+      cancelDrag();
       return;
     }
-
-    if (payload.actions.size === 1) {
-      const only = [...payload.actions.values()][0];
-      clearDrag();
-      fire(only);
-      return;
+    transform = `translate3d(${rect.left + dx}px,${rect.top + dy}px,0)`;
+    if (!moved) {
+      moved = true;
+      source.classList.add("is-drag-source");
+      publish({ payload, active: true, width: rect.width, height: rect.height, source });
+    } else if (ghost) {
+      ghost.style.transform = transform;
     }
+  }, options);
 
-    // 未拖动：进入/退出「持牌待放」，仍显示实体牌而不是悬浮文字窗。
-    if (state?.payload === payload) {
-      clearDrag();
-      return;
+  window.addEventListener("pointerup", (up) => {
+    if (up.pointerId !== pointerId) return;
+    pointer.abort();
+    if (!host.isConnected) {
+      cancelDrag();
+    } else if (moved) {
+      const hit = document.elementFromPoint(up.clientX, up.clientY);
+      finish(current, hit?.closest<HTMLElement>("[data-drop]")?.dataset["drop"]);
+    } else if (toggle || Math.hypot(up.clientX - startX, up.clientY - startY) >= 6) {
+      cancelDrag();
+    } else {
+      tapSource(current);
     }
-    state = {
-      payload,
-      x: startX,
-      y: startY,
-      active: false,
-      width,
-      height,
-      grabX,
-      grabY,
-      source: null,
-      isCurrent,
-    };
-    emit();
-  };
-
-  const onCancel = (cancelEvent: PointerEvent): void => {
-    if (cancelEvent.pointerId === pointerId) cancelDrag();
-  };
-  const detach = (): void => {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onCancel);
-    stopPointerDrag = null;
-  };
-  stopPointerDrag = detach;
-
-  window.addEventListener("pointermove", onMove);
-  window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onCancel);
+  }, options);
+  window.addEventListener("pointercancel", (cancel) => {
+    if (cancel.pointerId === pointerId) cancelDrag();
+  }, options);
+  window.addEventListener("scroll", cancelDrag, options);
+  window.addEventListener("resize", cancelDrag, options);
 }
 
-/** DragGhost 按被拿起的实体牌尺寸跟随指针；非卡牌对象才回退为文字筹码。 */
+function attachGhost(node: HTMLDivElement | null) {
+  ghost = node;
+  if (node) node.style.transform = transform;
+}
+
+export function TableDrop() {
+  const drag = useDrag();
+  if (!drag?.active || !drag.payload.actions.has(tableDropId)) return null;
+  return <div data-drop={tableDropId} className="table-drop"><strong>在此出牌</strong></div>;
+}
+
 export function DragGhost() {
   const drag = useDrag();
+  useLayoutEffect(() => {
+    const guard = new AbortController();
+    const options = { signal: guard.signal, capture: true };
+    window.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary) return;
+      blockClick = false;
+      targetPressed = state?.active === false;
+    }, options);
+    const suppress = (event: MouseEvent) => {
+      if (event.detail === 0) return;
+      targetPressed = false;
+      if (blockClick) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener("click", suppress, options);
+    window.addEventListener("dblclick", suppress, options);
+    return () => {
+      guard.abort();
+      cancelDrag();
+      blockClick = targetPressed = false;
+    };
+  }, []);
   if (!drag) return null;
+  const { payload } = drag;
+  if (!drag.active) return <span className="drag-ghost is-armed sr-only" role="status">{payload.label}，请选择目标</span>;
   return (
-    <div
-      className={`drag-ghost${drag.active ? " is-active" : " is-armed"}${drag.payload.image || drag.payload.back ? " is-card" : drag.payload.visual === "spell" ? " is-spell" : " is-object"}`}
-      style={{
-        left: drag.x - drag.grabX,
-        top: drag.y - drag.grabY,
-        width: drag.width,
-        height: drag.height,
-      }}
-      aria-label={`正在拖动${drag.payload.label}`}
-    >
-      {drag.payload.image ? (
-        <img src={drag.payload.image} alt="" draggable={false} />
-      ) : drag.payload.back ? (
-        <CardBack deck={drag.payload.back} />
-      ) : drag.payload.visual === "spell" ? (
-        <span className="drag-spell-card">
-          <img className="spell-sigil" src="/materials/spell-sigil.webp" alt="" aria-hidden="true" />
-          <span><strong>{drag.payload.label}</strong><small>拖向目标发动</small></span>
-        </span>
-      ) : (
-        <span>{drag.payload.label}</span>
-      )}
+    <div ref={attachGhost} className={`drag-ghost is-active${payload.image || payload.back ? " is-card" : payload.visual === "spell" ? " is-spell" : " is-object"}`}
+      style={{ width: drag.width, height: drag.height }} aria-hidden="true">
+      {payload.image ? (
+        <img src={payload.image} alt="" draggable={false} onError={cardFallback} />
+      ) : payload.back ? (
+        <CardBack deck={payload.back} />
+      ) : null}
+      <span>{payload.label}</span>
     </div>
   );
 }

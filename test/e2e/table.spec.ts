@@ -13,26 +13,74 @@ async function seatPlayer(context: BrowserContext, name: string): Promise<Page> 
   await page.goto("/");
   await page.getByPlaceholder("名号").fill(name);
   await page.getByRole("button", { name: "入席" }).click();
-  await expect(page.getByRole("tab", { name: "開宴" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "开宴" })).toHaveAttribute("aria-selected", "true");
   return page;
 }
 
 test("大厅在同一面板切换開宴与入席，并保留表单输入", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await seatPlayer(context, `切替${stamp}`);
-  const createTab = page.getByRole("tab", { name: "開宴" });
+  const createTab = page.getByRole("tab", { name: "开宴" });
   const joinTab = page.getByRole("tab", { name: "入席" });
   await expect(page.locator(".lobby-room-browser .lobby-block")).toHaveCount(1);
   await expect(createTab).toHaveAttribute("aria-selected", "true");
   await page.getByLabel("宴席之名").fill("保留的宴席名");
   await joinTab.click();
   await expect(page.getByRole("tabpanel", { name: "入席" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "開宴" })).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "开宴" })).toBeHidden();
   await expect(page.getByPlaceholder("房间号 r-…")).toBeVisible();
   await joinTab.press("ArrowLeft");
   await expect(createTab).toHaveAttribute("aria-selected", "true");
   await expect(page.getByLabel("宴席之名")).toHaveValue("保留的宴席名");
   await context.close();
+});
+
+test("名号最多 24 字、宴席最多 32 字，按码点与服务器一致",async({page})=>{
+  await page.goto("/");
+  const name=page.getByPlaceholder("名号");
+  const player="𠮷".repeat(24);
+  await name.fill(player+"长");
+  await page.getByRole("button",{name:"入席"}).click();
+  await expect(name).toBeFocused();
+  await name.fill(player);
+  await page.getByRole("button",{name:"入席"}).click();
+  const room=page.getByLabel("宴席之名");
+  const title="𠮷".repeat(32);
+  await room.fill(title+"长");
+  await page.getByRole("button",{name:"开宴"}).click();
+  await expect(room).toBeFocused();
+  await room.fill(title);
+  await page.getByRole("checkbox",{name:"公开房间"}).uncheck();
+  await page.getByRole("button",{name:"开宴"}).click();
+  await expect(page.locator(".room-head")).toContainText(title);
+  await expect(page.locator(".seat-list")).toContainText(player);
+  await page.getByRole("button",{name:"离席"}).click();
+});
+
+const seedHint = "手填种子可复现，牌序和骰子可预测";
+
+test("连续开宴留空或纯空白不发送种子，手填种子包括 0 都原样保留", async ({ context }) => {
+  const page = await seatPlayer(context, `开宴${stamp}`);
+  for (const value of ["", "", "   ", "0", "-7", "55", "55"]) {
+    const field = page.getByLabel("种子（可空）");
+    await expect(field).toHaveValue("");
+    await expect(page.getByRole("tabpanel", { name: "开宴" }).getByText(seedHint)).toBeVisible();
+    await expect(field).toHaveAccessibleDescription(seedHint);
+    if (value) await field.fill(value);
+    await page.getByRole("checkbox", { name: "公开房间" }).uncheck();
+    const created = page.waitForRequest(r => r.method() === "POST" && new URL(r.url()).pathname === "/api/v1/rooms");
+    await page.getByRole("button", { name: "开宴" }).click();
+    await expect(page.locator(".room-head code")).toBeVisible();
+    const body = (await created).postDataJSON();
+    if (value.trim()) {
+      expect(body.seed).toBe(Number(value));
+      await expect(page.getByText(seedHint, { exact: true })).toBeVisible();
+    } else {
+      expect(body).not.toHaveProperty("seed");
+      await expect(page.getByText(seedHint, { exact: true })).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: "离席" }).click();
+  }
 });
 
 test("三名玩家完成一回合", async ({ browser }) => {
@@ -47,25 +95,30 @@ test("三名玩家完成一回合", async ({ browser }) => {
   const host = pages[0]!;
   await host.getByLabel("宴席之名").fill(`端到端${stamp}`);
   await host.getByLabel("种子（可空）").fill("55");
-  await host.getByRole("button", { name: "開宴" }).click();
+  await host.getByRole("button", { name: "开宴" }).click();
   const roomCode = await host.locator(".room-head code").innerText();
   expect(roomCode).toMatch(/^r-/);
 
-  // 乙、丙按房间号入席
-  for (const page of pages.slice(1)) {
-    await page.getByRole("tab", { name: "入席" }).click();
-    await page.getByPlaceholder("房间号 r-…").fill(roomCode);
-    await page.getByRole("button", { name: "参加", exact: true }).click();
-    await expect(page.locator(".seat-list")).toBeVisible();
-  }
+  // 乙按号入席，丙从公开列表入席。
+  await pages[1]!.getByRole("tab", { name: "入席" }).click();
+  await pages[1]!.getByPlaceholder("房间号 r-…").fill(roomCode);
+  await pages[1]!.getByRole("button", { name: "参加", exact: true }).click();
+  await expect(pages[1]!.locator(".seat-list")).toBeVisible();
+  await pages[2]!.getByRole("tab", { name: "入席" }).click();
+  const listing = pages[2]!.locator(".room-list button").filter({ hasText: roomCode });
+  await expect(listing).toContainText(seedHint);
+  await listing.click();
+  await expect(pages[2]!.locator(".seat-list")).toBeVisible();
+  await expect(pages[2]!.getByText(seedHint, { exact: true })).toBeVisible();
+  await expect(pages[2]!.locator(".bot-controls")).toHaveCount(0);
   await expect(host.locator(".seat-list li")).toHaveCount(3);
 
   // 全员准备，房主开局
   for (const page of pages) {
-    await page.getByRole("button", { name: "準備完了" }).click();
+    await page.getByRole("button", { name: "准备" }).click();
   }
-  await expect(host.getByRole("button", { name: "開始対局" })).toBeEnabled();
-  await host.getByRole("button", { name: "開始対局" }).click();
+  await expect(host.getByRole("button", { name: "开始对局" })).toBeEnabled();
+  await host.getByRole("button", { name: "开始对局" }).click();
   await expect(host.locator(".sequence-opening")).toBeVisible();
 
   // 棋盘：三个区域、六张场所卡、真实骰目
@@ -74,7 +127,11 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(host.locator(".area")).toHaveCount(3);
   await expect(host.locator(".place-card")).toHaveCount(6);
   await expect(host.locator(".area-name")).toHaveCount(0);
-  await expect(host.locator(".place-effect-caption")).toHaveCount(6);
+  await expect(host.locator(".place-card ruby rt")).toHaveCount(6);
+  await expect(host.locator(".range-link")).toHaveCount(3);
+  await expect(host.locator(".player-dock .player-seal .is-anonymous")).toHaveCount(2);
+  await expect(host.locator(".player-dock .player-seal img[src^='/portraits/']")).toHaveCount(0);
+  await expect(host.locator(".is-me .player-seal.is-hidden .is-bust img")).toBeVisible();
   await expect(host.getByLabel("到达点数：2、3")).toBeVisible();
   await expect(host.getByLabel("到达点数：6")).toBeVisible();
   await expect(host.getByLabel("到达点数：9")).toBeVisible();
@@ -85,18 +142,20 @@ test("三名玩家完成一回合", async ({ browser }) => {
 
   // 三人均完成开局落位；具体场所由服务端骰目决定，不绑定随机映射。
   for (const playerName of names) {
-    await expect(board).toContainText(playerName);
+    await expect(board.getByRole("button", { name: new RegExp(playerName) })).toBeVisible({ timeout: 20_000 });
   }
 
   // 卷物回补：开局落位与回合开始都是公开事件
+  await host.getByRole("button", { name: "对局记录" }).hover();
   await expect(host.locator(".log-list")).toContainText("对局开始");
   await expect(host.locator(".log-list")).toContainText("开局落位");
+  await host.keyboard.press("Escape");
 
   // 直接操作座席原有角色卡，不再复制漂浮的公开按钮。
   await expect(host.locator(".board-role-object")).toHaveCount(0);
 
   for (const page of pages) await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
-  // 先手（种子 55 是第三名玩家）只在自己的标签页看到骰子；其他人只看到等待状态。
+  // 先手只在自己的标签页看到骰子；其他人只看到等待状态。
   const actorIndex = await (async () => {
     for (const [index, page] of pages.entries()) {
       if (await page.locator(".player-panel.is-me.is-turn").count()) return index;
@@ -124,13 +183,13 @@ test("三名玩家完成一回合", async ({ browser }) => {
     const tray = document.querySelector<HTMLElement>(".sequence-dice .dice-tray")!.getBoundingClientRect();
     const pieces = [...document.querySelectorAll<HTMLElement>(".table-arena > .board .player-piece")]
       .map((piece) => piece.getBoundingClientRect());
-    const otherPrompts = [...document.querySelectorAll<HTMLElement>(".place-arrival-effect, .place-arrival-card")]
+    const otherPrompts = [...document.querySelectorAll<HTMLElement>(".place-arrival-effect")]
       .map((prompt) => prompt.getBoundingClientRect());
     const overlaps = (left: DOMRect, right: DOMRect) =>
       left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
     return {
       centered: Math.abs(tray.left + tray.width / 2 - window.innerWidth / 2) < 3,
-      originalShape: tray.width < 440 && tray.height >= 160,
+      originalShape: tray.width >= 44 && tray.height >= 44 && tray.bottom <= innerHeight,
       clearPieces: pieces.every((piece) => !overlaps(tray, piece)),
       clearOtherPrompts: otherPrompts.every((prompt) => !overlaps(tray, prompt)),
     };
@@ -156,88 +215,24 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(actor.locator(".player-panel.is-me.is-turn")).toBeVisible();
   const placeArrival = actor.locator(".place-arrival[data-place]");
   await expect(placeArrival).toBeVisible({ timeout: 10_000 });
-  await expect(placeArrival.locator(".place-arrival-card .place-card")).toHaveCount(1);
-  await expect(placeArrival.locator(".place-arrival-effect-copy")).toContainText("场所效果");
-  await expect(placeArrival.locator(".place-arrival-effect-copy span")).not.toHaveText("");
-  const spatialLayout = await actor.evaluate(() => {
-    const rect = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
-    const placeRects = [...document.querySelectorAll<HTMLElement>(".table-arena > .board .place-card")]
-      .map((card) => card.getBoundingClientRect());
-    const deckRects = [...document.querySelectorAll<HTMLElement>(".table-arena > .decks .deck-slot")]
-      .map((slot) => slot.getBoundingClientRect());
-    const placeTop = Math.min(...placeRects.map((box) => box.top));
-    const placeBottom = Math.max(...placeRects.map((box) => box.bottom));
-    const placeLeft = Math.min(...placeRects.map((box) => box.left));
-    const placeRight = Math.max(...placeRects.map((box) => box.right));
-    const areaRects = [...document.querySelectorAll<HTMLElement>(".table-arena > .board > .area")]
-      .map((area) => area.getBoundingClientRect());
-    const overlaps = (left: DOMRect, right: DOMRect) =>
-      left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
-    return {
-      decksClearPlaces: deckRects.every((deck) => placeRects.every((place) => !overlaps(deck, place))),
-      decksVertical: deckRects[0]!.top < deckRects[1]!.top && deckRects[1]!.top < deckRects[2]!.top,
-      decksAligned: Math.max(...deckRects.map((box) => box.left)) - Math.min(...deckRects.map((box) => box.left)) < 3,
-      triangle: areaRects[1]!.top + 20 < areaRects[0]!.top &&
-        areaRects[1]!.top + 20 < areaRects[2]!.top &&
-        areaRects[0]!.left < areaRects[1]!.left && areaRects[1]!.left < areaRects[2]!.left,
-      areasClear: areaRects.every((area, index) =>
-        areaRects.every((other, otherIndex) => index === otherIndex || !overlaps(area, other))),
-      lowerAligned: Math.abs(areaRects[0]!.top - areaRects[2]!.top) < 3,
-      lowerLeftCenter: areaRects[0]!.left + areaRects[0]!.width / 2,
-      lowerRowTop: Math.min(areaRects[0]!.top, areaRects[2]!.top),
-      lowerRowBottom: Math.max(areaRects[0]!.bottom, areaRects[2]!.bottom),
-      minPlaceWidth: Math.min(...placeRects.map((place) => place.width)),
-      placeTop,
-      placeBottom,
-      placeCenter: (placeLeft + placeRight) / 2,
-      piecesClearPreview: [...document.querySelectorAll<HTMLElement>(".table-arena > .board .player-piece")]
-        .map((piece) => piece.getBoundingClientRect())
-        .every((piece) => !overlaps(piece, rect(".place-arrival-card"))),
-      piecesClearGuidance: [...document.querySelectorAll<HTMLElement>(".table-arena > .board .player-piece")]
-        .map((piece) => piece.getBoundingClientRect())
-        .every((piece) => !overlaps(piece, rect(".place-arrival-effect"))),
-      preview: rect(".place-arrival-card"),
-      guidance: rect(".place-arrival-effect"),
-    };
-  });
-  expect(spatialLayout.decksClearPlaces).toBe(true);
-  expect(spatialLayout.decksVertical).toBe(true);
-  expect(spatialLayout.decksAligned).toBe(true);
-  expect(spatialLayout.triangle).toBe(true);
-  expect(spatialLayout.areasClear).toBe(true);
-  expect(spatialLayout.lowerAligned).toBe(true);
-  expect(spatialLayout.minPlaceWidth).toBeGreaterThan(180);
-  expect(spatialLayout.piecesClearPreview).toBe(true);
-  expect(spatialLayout.piecesClearGuidance).toBe(true);
-  expect(spatialLayout.guidance.width).toBeGreaterThan(700);
-  expect(Math.abs(spatialLayout.guidance.x + spatialLayout.guidance.width / 2 - 720)).toBeLessThan(3);
-  expect(spatialLayout.preview.width).toBeGreaterThan(150);
-  expect(spatialLayout.preview.left).toBeGreaterThan(spatialLayout.guidance.left);
-  expect(spatialLayout.preview.right).toBeLessThan(spatialLayout.guidance.right);
-  await actor.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => actor.evaluate(() => {
-    const boardCards = [...document.querySelectorAll<HTMLElement>(".table-arena > .board .place-card")]
-      .map((card) => card.getBoundingClientRect());
-    const deckSlots = [...document.querySelectorAll<HTMLElement>(".table-arena > .decks .deck-slot")]
-      .map((slot) => slot.getBoundingClientRect());
-    const preview = document.querySelector<HTMLElement>(".place-arrival-card")!.getBoundingClientRect();
-    const guidance = document.querySelector<HTMLElement>(".place-arrival-effect")!.getBoundingClientRect();
-    const overlaps = (left: DOMRect, right: DOMRect) =>
-      left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
-    return {
-      decksClearPlaces: deckSlots.every((deck) => boardCards.every((place) => !overlaps(deck, place))),
-      previewClearPlaces: boardCards.every((place) => !overlaps(preview, place)),
-      guidanceClearPlaces: boardCards.every((place) => !overlaps(guidance, place)),
-      sideBySide: preview.right <= guidance.left,
-      insideViewport: preview.left >= 0 && guidance.right <= window.innerWidth && guidance.bottom <= window.innerHeight,
-    };
-  })).toEqual({
-    decksClearPlaces: true,
-    previewClearPlaces: true,
-    guidanceClearPlaces: true,
-    sideBySide: true,
-    insideViewport: true,
-  });
+  await expect(placeArrival.locator("img")).toHaveCount(0);
+  await expect(placeArrival.locator(".place-arrival-effect-copy")).not.toHaveText("");
+  for (const [width,height] of [[1440,1100],[390,844]] as const) {
+    await actor.setViewportSize({width,height});
+    const layout = await actor.evaluate(() => {
+      const rects = (selector: string) => Array.from(document.querySelectorAll(selector), e => e.getBoundingClientRect());
+      const places = rects(".board .place-card");
+      const decks = rects(".deck-slot");
+      const center = rects(".place-arrival-effect");
+      const clear = (a: DOMRect,b: DOMRect) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+      return {
+        ordered: decks.every((r,i) => !i || r.left >= decks[i-1]!.right),
+        inView: [...places,...decks,...center].every(r => r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight),
+        reachable: places.every((r,i) => [...center,...decks,...places.slice(i+1)].every(q => clear(r,q))),
+      };
+    });
+    expect(layout).toEqual({ ordered:true, inView:true, reachable:true });
+  }
   await actor.setViewportSize({ width: 1440, height: 1100 });
   for (const [index, page] of pages.entries()) {
     if (index !== actorIndex) await expect(page.locator(".place-arrival[data-place]")).toHaveCount(0);
@@ -248,9 +243,7 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(actor.locator(".status-phase")).toContainText("攻击");
   const attackNotice = actor.locator(".attack-phase-notice");
   await expect(attackNotice).toBeVisible();
-  await expect(attackNotice.locator(".place-arrival-effect-copy")).toContainText("攻击方法");
-  await expect(actor.locator(".action-guide")).toHaveClass(/is-active/);
-  await expect(actor.locator(".action-guide")).toHaveCSS("opacity", "1");
+  await expect(attackNotice).toContainText(/选择攻击目标|没有可攻击的目标/);
   await expect(attackNotice.getByRole("button", { name: "不攻击 · 结束回合", exact: true })).toBeVisible();
   await expect(actor.locator(".player-hud").getByRole("button", { name: "不攻击 · 结束回合", exact: true })).toHaveCount(0);
   for (const [index, page] of pages.entries()) {
@@ -265,17 +258,19 @@ test("三名玩家完成一回合", async ({ browser }) => {
   await expect(actor.locator(".player-panel.is-me.is-turn")).toHaveCount(0);
 
   // 离席后同一会话能创建新房、刷新不会恢复旧局；另一名玩家可离席后加入新房。
-  await actor.getByRole("button", { name: "離席" }).click();
-  await expect(actor.getByRole("tab", { name: "開宴" })).toHaveAttribute("aria-selected", "true");
+  await actor.getByRole("button", { name: "离席", exact:true }).hover();
+  await actor.getByRole("button", { name: "确认离席" }).click();
+  await expect(actor.getByRole("tab", { name: "开宴" })).toHaveAttribute("aria-selected", "true");
   await actor.getByLabel("宴席之名").fill(`新宴${stamp}`);
-  await actor.getByRole("button", { name: "開宴" }).click();
+  await actor.getByRole("button", { name: "开宴" }).click();
   const nextRoom = await actor.locator(".room-head code").innerText();
   expect(nextRoom).not.toBe(roomCode);
   await actor.reload();
   await expect(actor.locator(".room-head code")).toHaveText(nextRoom);
   const guest = pages[(actorIndex + 1) % pages.length]!;
-  await guest.getByRole("button", { name: "離席" }).click();
-  await expect(guest.getByRole("tab", { name: "開宴" })).toHaveAttribute("aria-selected", "true");
+  await guest.getByRole("button", { name: "离席", exact:true }).click();
+  await guest.getByRole("button", { name: "确认离席" }).click();
+  await expect(guest.getByRole("tab", { name: "开宴" })).toHaveAttribute("aria-selected", "true");
   await guest.getByRole("tab", { name: "入席" }).click();
   await guest.getByPlaceholder("房间号 r-…").fill(nextRoom);
   await guest.getByRole("button", { name: "参加", exact: true }).click();
@@ -287,10 +282,10 @@ test("已有三人时补满 Bot 仍填到房间定员", async ({ browser }) => {
   const context = await browser.newContext();
   const host = await seatPlayer(context, `満席${stamp}`);
   await host.getByLabel("定员").selectOption("8");
-  await host.getByRole("button", { name: "開宴" }).click();
-  await host.getByRole("button", { name: "添加 Bot" }).click();
+  await host.getByRole("button", { name: "开宴" }).click();
+  await host.getByRole("button", { name: "添加电脑" }).click();
   await expect(host.locator(".seat-list li")).toHaveCount(2);
-  await host.getByRole("button", { name: "添加 Bot" }).click();
+  await host.getByRole("button", { name: "添加电脑" }).click();
   await expect(host.locator(".seat-list li")).toHaveCount(3);
   await host.getByRole("button", { name: "补满房间" }).click();
   await expect(host.locator(".seat-list li")).toHaveCount(8);
@@ -305,41 +300,32 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
 
   await host.getByLabel("定员").selectOption("3");
   await host.getByLabel("难度").selectOption("basic");
-  await host.getByLabel("种子（可空）").fill("55");
-  await host.getByRole("button", { name: "開宴" }).click();
+  // 两名电脑先行动，真人有两张符卡可查看。
+  await host.getByLabel("种子（可空）").fill("98");
+  await host.getByRole("button", { name: "开宴" }).click();
   await host.getByRole("button", { name: "补满房间" }).click();
 
   await expect(host.locator(".seat-list li")).toHaveCount(3);
   await expect(host.locator(".seat-list li.is-bot")).toHaveCount(2);
-  await expect(host.locator(".seat-list li.is-bot").first()).toContainText("自动操作");
-  await expect(host.getByRole("button", { name: "添加 Bot" })).toBeDisabled();
+  await expect(host.locator(".seat-list li.is-bot").first()).toContainText("电脑");
+  await expect(host.getByRole("button", { name: "添加电脑" })).toBeDisabled();
 
-  await host.getByRole("button", { name: "準備完了" }).click();
-  await expect(host.getByRole("button", { name: "開始対局" })).toBeEnabled();
-  await host.getByRole("button", { name: "開始対局" }).click();
+  await host.getByRole("button", { name: "准备" }).click();
+  await expect(host.getByRole("button", { name: "开始对局" })).toBeEnabled();
+  await host.getByRole("button", { name: "开始对局" }).click();
   await expect(host.locator(".player-panel")).toHaveCount(3);
   await expect(host.locator(".spell-card")).toHaveCount(2);
 
   // 固定种子下 Bot 先行动；Server 应自动完成合法动作并把手番交给唯一真人。
   await expect(host.locator(".sequence-dice.is-ready")).toBeVisible({ timeout: 30_000 });
+  await host.getByRole("button", { name: "对局记录" }).press("Enter");
   await expect(host.locator(".log-list")).toContainText(/测试 Bot .*?(掷出|结束回合)/);
-  // 先触发骰具，等待演出结束再检查角色详情与公开身份操作。
-  await host.locator(".sequence-dice.is-ready").getByRole("button", { name: "掷 D4 + D6 移动" }).click();
-  await expect(host.locator(".sequence-dice.is-ready")).toHaveCount(0);
-  await expect(host.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
-
-  // 自己尚未公开的玩家卡仍可查看私有角色：一个稳定面板内同时显示大卡面、技能与胜利条件。
+  await host.keyboard.press("Escape");
+  // 先在移动阶段检查立绘与双击公开。落位后本人可能成为永远亭的合法目标，单击会选择效果。
   const ownSeat = host.locator(".player-panel.is-me .player-seal");
-  const visibleOwnFace = () => ownSeat.evaluate((seal) => {
-    const box = seal.getBoundingClientRect();
-    const hits = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
-      .filter((element) => seal.contains(element));
-    if (hits.some((element) => element.closest(".player-card-front"))) return "front";
-    if (hits.some((element) => element.closest(".player-card-back"))) return "back";
-    return null;
-  });
-  // 私有详情可查看，但桌面卡面只有公开后才翻正。
-  await expect.poll(visibleOwnFace).toBe("back");
+  const surface = ownSeat.locator(".player-card-media img");
+  await expect(surface).toHaveAttribute("src", /\/portraits\/[^/]+-bust\.webp$/);
+  await expect(surface).toHaveCSS("filter", /brightness\(0\./);
   const ownSeatBox = await ownSeat.boundingBox();
   expect(ownSeatBox).not.toBeNull();
   await ownSeat.hover();
@@ -370,7 +356,7 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
   await expect(ownSeat).not.toHaveClass(/is-revealed/);
   await ownSeat.dblclick();
   await expect(ownSeat).toHaveClass(/is-revealed/);
-  await expect.poll(visibleOwnFace).toBe("front");
+  await expect(surface).toHaveAttribute("src",/^\/portraits\/.+-bust\.webp$/);
   await expect(host.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
   await host.locator("body").hover({ position: { x: 4, y: 4 } });
   await ownSeat.hover();
@@ -393,11 +379,15 @@ test("房主可以用两个测试 Bot 开局并查看完整角色说明", async 
   });
   expect(framing.ratio).toBeCloseTo(framing.naturalRatio, 3);
   expect(framing.inside).toBe(true);
+  await host.getByRole("button", { name: "关闭角色卡" }).click();
+  await host.locator(".sequence-dice.is-ready").getByRole("button", { name: "掷 D4 + D6 移动" }).click();
+  await expect(host.locator(".sequence-dice.is-ready")).toHaveCount(0);
+  await expect(host.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
 
   await context.close();
 });
 
-test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", async ({ browser }) => {
+test("命莲寺卡从牌堆直达手牌，未经点选即可拖给目标，记录只在详情中", async ({ browser }) => {
   const names = [`手牌甲${stamp}`, `手牌乙${stamp}`, `手牌丙${stamp}`];
   const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext()));
   const pages: Page[] = [];
@@ -406,10 +396,16 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
   }
 
   const host = pages[0]!;
+  const observer = pages[2]!;
+  const seen: string[] = [];
+  observer.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/cards/kleinji_")) seen.push(path);
+  });
   await host.getByLabel("宴席之名").fill(`手牌検証${stamp}`);
   await host.getByLabel("难度").selectOption("basic");
   await host.getByLabel("种子（可空）").fill("466");
-  await host.getByRole("button", { name: "開宴" }).click();
+  await host.getByRole("button", { name: "开宴" }).click();
   const roomCode = await host.locator(".room-head code").innerText();
   for (const page of pages.slice(1)) {
     await page.getByRole("tab", { name: "入席" }).click();
@@ -417,9 +413,9 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
     await page.getByRole("button", { name: "参加", exact: true }).click();
   }
   for (const page of pages) {
-    await page.getByRole("button", { name: "準備完了" }).click();
+    await page.getByRole("button", { name: "准备" }).click();
   }
-  await host.getByRole("button", { name: "開始対局" }).click();
+  await host.getByRole("button", { name: "开始对局" }).click();
   await expect(host.locator(".sequence-dice.is-ready")).toBeVisible({ timeout: 20_000 });
   await expect(host.locator(".status-round")).toContainText("第 1 回合");
   const kleinDeck = host.locator('[data-deck="kleinji"]');
@@ -435,14 +431,7 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
   await expect(draw).toBeVisible();
   const drawnId = await draw.getAttribute("data-card-flight");
   expect(drawnId).toMatch(/^kleinji_[a-z0-9_-]+$/);
-  const drawnNotice = host.locator(".drawn-card-notice");
-  await expect(drawnNotice).toHaveClass(/is-arriving/);
-  await expect(drawnNotice).toHaveAttribute("data-card-notice", drawnId!);
-  await expect(drawnNotice.locator(".drawn-card-preview .card-face")).toHaveAttribute(
-    "src",
-    new RegExp(`/cards/${drawnId}\\.webp$`),
-  );
-  await expect(host.locator(".hand-card")).toHaveCount(0);
+  const handCard = host.locator(`.hand-card[data-hand-card="${drawnId}"]`);
   const travel = await draw.evaluate((node) => {
     const animation = node.getAnimations()[0]!;
     animation.pause();
@@ -455,12 +444,12 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
     const deck = box(document.querySelector('.deck[data-deck="kleinji"] .card-back-art')!);
     animation.currentTime = Number(animation.effect!.getTiming().duration);
     const landing = box(node);
-    const display = box(document.querySelector(".drawn-card-preview .card-face")!);
-    return { source, deck, landing, display };
+    const hand = box(document.querySelector(".hand-card[data-card-landing] .card-face")!);
+    return { source, deck, landing, hand };
   });
   for (const dimension of ["x", "y", "width", "height"] as const) {
     expect(Math.abs(travel.source[dimension] - travel.deck[dimension])).toBeLessThan(1);
-    expect(Math.abs(travel.landing[dimension] - travel.display[dimension])).toBeLessThan(1);
+    expect(Math.abs(travel.landing[dimension] - travel.hand[dimension])).toBeLessThan(1);
   }
   // A suspended animation (e.g. a background tab) must not release the next action.
   await host.waitForTimeout(1200);
@@ -470,62 +459,17 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
   await expect
     .poll(async () => Number(await kleinDeck.locator(".deck-count").innerText()))
     .toBe(kleinBefore - 1);
-  await expect(drawnNotice).toHaveClass(/is-ready/);
-  await expect(drawnNotice).toHaveAttribute("data-ready", "true");
-  await expect(host.locator(".hand-card")).toHaveCount(0);
-  const displayBox = await drawnNotice.locator(".drawn-card-preview .card-face").boundingBox();
-  expect(displayBox).not.toBeNull();
-  await drawnNotice.locator(".place-arrival-effect-panel").click();
-  await expect(drawnNotice).toHaveCount(0);
-
-  const delivery = host.locator(`[data-card-flight="${drawnId}"]`);
-  await expect(delivery).toBeVisible();
-  const handCard = host.locator(`.hand-card[data-hand-card="${drawnId}"]`);
-  const deliveryTravel = await delivery.evaluate((node, source) => {
-    const animation = node.getAnimations()[0]!;
-    animation.pause();
-    const box = (element: Element) => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-      return { x, y, width, height };
-    };
-    animation.currentTime = 0;
-    const start = box(node);
-    animation.currentTime = Number(animation.effect!.getTiming().duration);
-    const landing = box(node);
-    const hand = box(document.querySelector(`[data-hand-card="${node.getAttribute("data-card-flight")}"] img`)!);
-    return { start, source, landing, hand };
-  }, displayBox!);
-  for (const dimension of ["x", "y", "width", "height"] as const) {
-    expect(Math.abs(deliveryTravel.start[dimension] - deliveryTravel.source[dimension])).toBeLessThan(1);
-    expect(Math.abs(deliveryTravel.landing[dimension] - deliveryTravel.hand[dimension])).toBeLessThan(1);
-  }
-  await delivery.evaluate((node) => node.getAnimations()[0]!.finish());
+  await expect(host.locator(".table-layout")).toHaveAttribute("aria-busy", "false", {timeout: 1800});
   await expect(handCard).toBeVisible();
   await expect(handCard.locator("img")).toHaveAttribute("src", new RegExp(`/cards/${drawnId}\\.webp$`));
-  await expect(delivery).toBeHidden({ timeout: 10_000 });
+  await expect(draw).toBeHidden();
 
   const handZone = host.locator(".table-stage > .player-hand-fan");
   await expect(handZone).toBeVisible();
-  await expect(handZone.getByRole("button", { name: "展开自己的手牌" })).toContainText("手 1");
-  const collapsedHand = await handCard.evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    return { visibleHeight: Math.max(0, innerHeight - rect.top), fullHeight: rect.height };
-  });
-  expect(collapsedHand.visibleHeight).toBeGreaterThan(20);
-  expect(collapsedHand.visibleHeight).toBeLessThan(70);
-  expect(collapsedHand.fullHeight).toBeGreaterThan(170);
-  await handZone.hover({ position: { x: 8, y: 8 } });
-  await expect.poll(() => handCard.evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    return {
-      expanded: Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top) > 170,
-      clearBottom: rect.bottom <= innerHeight + 1,
-    };
-  })).toEqual({ expanded: true, clearBottom: true });
-  await host.mouse.move(4, 4);
-  await expect.poll(() => handCard.evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    return Math.max(0, innerHeight - rect.top) < 70;
+  await expect(handZone.locator(".hand-zone-handle")).toContainText("手牌 1");
+  await expect.poll(() => handCard.evaluate(node => {
+    const r = node.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight + 1 && node.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
   })).toBe(true);
   await host.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => host.evaluate(() => {
@@ -541,11 +485,15 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
 
   await handCard.hover();
 
-  // 抽到白牌只收进手牌，不应立即强制选择收卡者；玩家主动点击打出后才进入交付询问。
-  await expect(host.locator(".status-guidance")).not.toContainText("拖给一名其他玩家");
-  await handCard.click();
-  await expect(host.locator(".status-guidance")).toContainText("拖给一名其他玩家");
-  await handCard.hover();
+  await expect(handCard).toHaveClass(/is-draggable/);
+  await expect(host.getByRole("tooltip")).toContainText("手牌");
+  await expect.poll(() => handCard.evaluate(card => {
+    const face = card.querySelector("img")!.getBoundingClientRect();
+    const tip = document.querySelector('[role="tooltip"]')!.getBoundingClientRect();
+    const gap = Math.max(face.left - tip.right, tip.left - face.right);
+    return face.width > card.getBoundingClientRect().width * 1.4 && gap >= 0 && gap < 13;
+  })).toBe(true);
+  await expect(host.locator(".hand-zone-handle")).toHaveAttribute("aria-expanded", "false");
 
   const target = host.locator(".player-panel").filter({ hasText: names[1]! }).locator(".player-seal");
   const sourceBox = await handCard.boundingBox();
@@ -562,6 +510,8 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
     targetBox!.y + targetBox!.height / 2,
     { steps: 12 },
   );
+  await expect(host.locator(".player-panel.is-targetable")).toHaveCount(2);
+  await expect(host.locator('[data-drop="table"]')).toBeVisible();
   const draggedCard = host.locator(".drag-ghost.is-card");
   await expect(draggedCard).toBeVisible();
   await expect(draggedCard.locator("img")).toHaveAttribute(
@@ -572,7 +522,8 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
 
   await expect(handCard).toHaveCount(0);
   const receiver = pages[1]!;
-  await expect(receiver.locator(".hand-card img")).toHaveAttribute(
+  await expect(receiver.locator(".hand-card")).toHaveCount(0);
+  await expect(receiver.locator("[data-transient-card] img")).toHaveAttribute(
     "src",
     /\/cards\/kleinji_[a-z0-9_-]+\.webp$/,
   );
@@ -584,19 +535,28 @@ test("命莲寺卡可保留在弧形手牌，主动打出后再拖给目标", as
   await expect(host.locator(".status-phase")).toContainText("攻击");
   for (const participant of [host, receiver]) {
     await expect(participant.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
-    await participant.locator(".hand-memory-card").last().hover();
+    await expect(participant.locator(".player-hand-fan")).toHaveCount(0);
+    await participant.getByRole("button", { name: /角色详情/ }).click();
+    await participant.locator(".inspector-record-card").last().hover();
     const history = participant.locator(".tip-panel");
     await expect(history).toContainText(names[0]!);
     await expect(history).toContainText(names[1]!);
     await expect(history).toContainText("什么都不会发生");
     await participant.mouse.move(4, 4);
+    await participant.getByRole("button", { name: "关闭角色卡" }).click();
   }
-  await expect(pages[2]!.locator(".hand-memory-card")).toHaveCount(0);
+  await expect(observer.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
+  await expect(observer.locator(".inspector-record-card, .hand-card, [data-transient-card], [data-card-flight]")).toHaveCount(0);
+  expect(await observer.locator("body").innerHTML()).not.toContain(drawnId!);
+  expect(await observer.locator("body").ariaSnapshot()).not.toContain(drawnId!);
+  expect(seen).toEqual([]);
   await host.reload();
-  await host.locator(".hand-memory-card").last().focus();
+  await host.getByRole("button", { name: /角色详情/ }).click();
+  await host.locator(".inspector-record-card").last().focus();
   await expect(host.locator(".tip-panel")).toContainText("什么都不会发生");
   await host.keyboard.press("Escape");
   await expect(host.locator(".tip-panel")).toHaveCount(0);
+  await host.getByRole("button", { name: "关闭角色卡" }).click();
   const attackTarget = host.locator(".player-panel.is-targetable").first();
   await expect(attackTarget).toBeVisible();
   await attackTarget.click();

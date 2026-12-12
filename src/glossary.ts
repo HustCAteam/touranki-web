@@ -5,26 +5,22 @@ import {
   type ReviewedRoleCopy,
 } from "./reviewed-copy.ts";
 
-// 悬停解释：名词与机制的一句话说明。
-//
-// 注意事项：文案只讲规则事实（与 Core 的 docs/engine.md 及权威内容定义一致），不写实现细节，也不提示隐藏信息。
-
 export const GLOSSARY = {
-  damage: "伤害值：累积到角色卡的体力（HP）即退场；回复会从伤害值里扣。",
-  dice: "骰目：掷 4 面骰 + 6 面骰，合计等于场所卡上的数字就停在那里；合计 7 可以自己挑场所。",
-  reroll: "掷出的骰目落在自己所在的场所时那次作废，重新掷（不可以原地不动）。",
-  adjacent: "相邻＝同一區域里的另一张场所卡；相邻移动不掷骰，但只有八云紫与博丽灵梦可以。",
-  area: "三大區域各由棋盘上成组的两张场所卡组成；攻击范围与相邻移动都以当前區域分组为准。",
-  equipment: "装备牌：抽到后留在装备区常驻，例如绯想之剑让攻击伤害 +1。",
-  kleinji: "命莲寺卡：先进入抽卡者手牌，再由抽卡者拖给一名玩家；收卡者决定遵从指示还是宣言「什么都不会发生」。",
-  judge: "審判：四季映姬相关的标记。",
-  reveal: "公開身份：翻开自己的角色卡；翻开后能力与胜利条件对所有人可见。",
-  hidden: "未公開的身份不可查看——身份卡只在公开或退场后才亮出来（规则如此，前端也拿不到）。",
-  pass: "放弃这一步：场所行动与攻击可以先不做。",
-  attack: "攻击：选择同一區域内的一名其他玩家，掷四面骰与六面骰，通常伤害为两颗骰子点数之差的绝对值。",
-  round: "第一轮与之后的回合一样可以攻击射程内目标。",
-  hime: "公主与米：3～5 人局时额外生效的调整规则。",
-  play: "出牌区：你手上的装备与状态都摆在这里，拖到目标身上即可使用。",
+  damage: "伤害累积至体力上限时退场。回复可减少伤害。",
+  dice: "移动时掷四面骰和六面骰，按点数之和落位。合计 7 可自选场所。",
+  reroll: "掷到当前场所的点数时重掷。",
+  adjacent: "同一领域的另一处场所就是相邻场所。相邻移动无需掷骰。",
+  area: "连线两端的场所属于同一领域，通常可互相攻击。",
+  equipment: "装备留在装备区，持有时生效。",
+  kleinji: "命莲寺卡可留到下个回合。打出后交给一名玩家，由收牌者宣言「遵从指示」或「什么都不会发生」。",
+  judge: "此玩家持有审判标记。",
+  reveal: "公开身份后，所有人都能查看你的角色、能力和胜利条件。",
+  hidden: "身份公开前，只有本人能查看角色卡。",
+  pass: "允许跳过时，可放弃本次场所行动或攻击。",
+  attack: "通常可攻击同一领域的一名其他玩家。伤害为四面骰与六面骰点数之差的绝对值。",
+  round: "第一轮即可攻击射程内的目标。",
+  hime: "公主与米的调整规则适用于 3～5 人局。",
+  play: "从手牌中选择可打出的牌，再选择目标。",
 } as const;
 
 export interface CopyEntry {
@@ -162,8 +158,7 @@ export function abilityName(id: string): string {
 }
 
 export function abilityTip(id: string): string {
-  const copy = ABILITY_COPY[id];
-  return copy ? `${copy.name}｜${copy.effect}` : "能力资料尚未收录。";
+  return ABILITY_COPY[id]?.effect ?? "能力效果未知。";
 }
 
 export function roleAbilityTip(roleID: string): string {
@@ -174,7 +169,7 @@ export function roleAbilityTip(roleID: string): string {
     .filter((entry): entry is CopyEntry => entry !== undefined);
   return entries.length > 0
     ? entries.map((entry) => `${entry.name}：${entry.effect}`).join("\n")
-    : "该角色没有已收录的特殊能力。";
+    : "暂无能力说明。";
 }
 
 export function cardName(id: string): string {
@@ -193,7 +188,7 @@ export const PROMPT_LABEL: Record<string, string> = {
   choose_place: "选择移动地点",
   choose_player: "选择一名玩家",
   choose_place_card: "选择一个场所",
-  choose_deck: "选择卡组",
+  choose_deck: "选择牌堆",
   choose_mode: "选择效果",
   choose_equipment: "选择一件装备",
   choose_dice: "调整骰子",
@@ -202,18 +197,18 @@ export const PROMPT_LABEL: Record<string, string> = {
 };
 
 export const MODE_LABEL: Record<string, string> = {
-  basic: "基礎規則",
-  normal: "通常",
-  hard: "困難",
-  lunatic: "極難",
+  basic: "基础",
+  normal: "普通",
+  hard: "困难",
+  lunatic: "极难",
 };
 
 /** PLACE_EFFECT 是六处场所的场所行动效果（见 touranki-core/internal/content/places.go，写在场地卡上）。 */
 export const PLACE_EFFECT: Record<string, string> = {
-  hakurei: "抽一张博丽神社卡并遵从",
-  moriya: "抽一张守矢神社卡并遵从",
-  kleinji: "抽一张命莲寺卡放入手牌，再交给一名玩家",
-  human_village: "自选一种卡组，效果同对应场所",
+  hakurei: "抽一张博丽神社卡，按牌面处理",
+  moriya: "抽一张守矢神社卡，按牌面处理",
+  kleinji: "抽一张命莲寺卡加入手牌，可留到下个回合",
+  human_village: "自选一副牌堆，按对应场所的规则抽牌",
   eientei: "对一名玩家造成 2 点伤害，或回复 1 点",
   magic_forest: "夺取另一名玩家的一件装备",
 };

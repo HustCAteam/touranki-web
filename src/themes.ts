@@ -26,7 +26,7 @@ const PLAYER_THEMES: readonly PlayerTheme[] = [
 ];
 
 const CAMP_ACCENTS: Record<string, string> = {
-  boss: "#d45f68",
+  boss: "#c19af6",
   jiki: "#63a9dc",
   yajiuma: "#72b77d",
 };

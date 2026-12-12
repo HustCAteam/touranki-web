@@ -1,0 +1,62 @@
+https://kenney.nl/assets/casino-audio
+open.wav: card-shuffle.ogg
+deal.wav: card-slide-1.ogg
+grab.wav: dice-grab-1.ogg
+shake.wav: dice-shake-1.ogg
+die.wav: dice-throw-1.ogg
+land.wav: chip-lay-1.ogg
+slide.wav: card-shove-1.ogg
+flip.wav: card-place-2.ogg
+fan.wav: card-fan-1.ogg
+discard.wav: card-place-1.ogg
+
+Casino Audio (1.1)
+
+	by  Kenney Vleugels (Kenney.nl)
+
+			------------------------------
+
+	License (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	You may use these assets in personal and commercial projects.
+	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.
+
+			------------------------------
+
+	Donate:   http://support.kenney.nl
+	Request:  http://request.kenney.nl
+
+	Follow on Twitter for updates:
+	@KenneyNL
+
+https://kenney.nl/assets/impact-sounds
+turn.wav: impactBell_heavy_004.ogg
+equip.wav: impactWood_light_000.ogg
+hit.wav: impactPunch_medium_000.ogg
+heavy.wav: impactPunch_heavy_000.ogg
+guard.wav: impactMetal_light_001.ogg
+
+Impact Sounds (1.0)
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 19-12-2019
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	This content is free to use in personal, educational and commercial projects.
+	Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
+
+			------------------------------
+
+	Donate:   http://support.kenney.nl
+	Request:  http://request.kenney.nl
+	Patreon:  http://patreon.com/kenney/
+
+	Follow on Twitter for updates:
+	http://twitter.com/KenneyNL
+
+Original synthesis: move.wav, attack.wav and the chord in open.wav.

@@ -13,6 +13,8 @@
     "check": "pnpm review-copy:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
+    "opencc-js": "1.4.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

@@ -1,330 +1,291 @@
-// document 级悬停面板：一张稳定的实体卡片同时承载卡面、摘要与完整规则。
-import { useEffect, useSyncExternalStore } from "react";
-import type { CSSProperties } from "react";
-import { CardBack, ReviewedText } from "./assets.tsx";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { autoUpdate, computePosition, flip, offset, shift, size } from "@floating-ui/dom";
+import { cardFallback, ReviewedText } from "./assets.tsx";
+import { cancelDrag } from "./drag.tsx";
 import type { ReviewedLine } from "./reviewed-copy.ts";
 
-
-type TipSide = "left" | "right" | "top" | "bottom" | "center";
-type TipLayout = "standard" | "card";
-
-interface TipState {
+type Reading = {
+  host: HTMLElement;
+  mode: "hover" | "focus" | "read";
   title: string;
-  kicker: string;
-  summary: string;
-  detail: string;
-  detailLabel: string;
-  meta: string;
-  metaLabel: string;
-  image: string;
-  color: string;
-  layout: TipLayout;
-  titleRuns: ReviewedLine | null;
-  reviewLines: readonly ReviewedLine[];
-  x: number;
-  y: number;
-  width: number;
-  maxHeight: number;
-  side: TipSide;
+  titleRuns?: ReviewedLine;
+  reviewLines?: readonly ReviewedLine[];
+};
+
+function tipHost(target: EventTarget | null): HTMLElement | null {
+  return target instanceof Element ? target.closest<HTMLElement>("[data-tip-title]") : null;
 }
 
-let state: TipState | null = null;
-let activeHost: HTMLElement | null = null;
-let positionFrame: number | null = null;
-let pendingPoint: { x: number; y: number } | null = null;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
+function enlargedFace(host: HTMLElement) {
+  return host.matches(".hand-card,.pending-card") ? host.querySelector<HTMLElement>(".card-face") : null;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), Math.max(min, max));
+// CSS transforms don't trigger ResizeObserver. Follow the painted card while
+// it enlarges, but only observe layout/scroll for stationary seats and decks.
+function follow(host: HTMLElement, preview: HTMLElement) {
+  const face = enlargedFace(host);
+  const target = face ?? host.querySelector<HTMLElement>(".player-card-media,.card-back-art") ?? host;
+  const middleware = [
+    offset(9), flip({ padding: 10, crossAxis: false, fallbackAxisSideDirection: "start" }), shift({ padding: 10 }),
+    size({ padding: 10, apply({ availableHeight, elements }) {
+      elements.floating.style.maxHeight = `${Math.max(0, availableHeight)}px`;
+    } }),
+  ];
+  let active = true;
+  preview.style.visibility = "hidden";
+  const stop = autoUpdate(target, preview, () => {
+    void computePosition(target, preview, { strategy: "fixed", placement: "right", middleware }).then(({ x, y }) => {
+      if (active) Object.assign(preview.style, { left: `${x}px`, top: `${y}px`, visibility: "visible" });
+    });
+  }, { animationFrame: !!face });
+  return () => { active = false; stop(); };
 }
 
-function place(clientX: number, clientY: number, layout: TipLayout, hasImage: boolean): Pick<TipState, "x" | "y" | "side" | "width" | "maxHeight"> {
-  const margin = 12;
-  const gap = 18;
-  const viewport = window.visualViewport;
-  const viewportWidth = viewport?.width ?? window.innerWidth;
-  const viewportHeight = viewport?.height ?? window.innerHeight;
-  const left = (viewport?.offsetLeft ?? 0) + margin;
-  const top = (viewport?.offsetTop ?? 0) + margin;
-  const right = left + viewportWidth - margin * 2;
-  const bottom = top + viewportHeight - margin * 2;
-  const width = Math.min(
-    layout === "card" ? 520 : hasImage ? 430 : 360,
-    Math.max(1, right - left),
-  );
-  const estimatedHeight = Math.min(
-    layout === "card" ? 410 : hasImage ? 290 : 230,
-    Math.max(1, bottom - top),
-  );
-  const centered = {
-    x: (left + right) / 2, y: top, side: "center" as const,
-    width, maxHeight: Math.max(1, bottom - top),
-  };
-  if (viewportWidth < 760 || viewportHeight < 640) return centered;
-
-  const y = clamp(clientY - Math.min(28, estimatedHeight * 0.12), top, bottom - estimatedHeight);
-  if (right - clientX - gap >= width) {
-    return { x: clientX + gap, y, side: "right", width, maxHeight: bottom - y };
-  }
-  if (clientX - gap - left >= width) {
-    return { x: clientX - gap, y, side: "left", width, maxHeight: bottom - y };
-  }
-
-  const centerX = clamp(clientX, left + width / 2, right - width / 2);
-  if (clientY - gap - top >= estimatedHeight) {
-    return { x: centerX, y: clientY - gap, side: "top", width, maxHeight: clientY - gap - top };
-  }
-  if (bottom - clientY - gap >= estimatedHeight) {
-    return { x: centerX, y: clientY + gap, side: "bottom", width, maxHeight: bottom - clientY - gap };
-  }
-  return centered;
-}
-
-function parsedLines(value: string | undefined): readonly ReviewedLine[] {
-  if (!value) return [];
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return Array.isArray(parsed) ? (parsed as ReviewedLine[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function parsedLine(value: string | undefined): ReviewedLine | null {
-  const lines = parsedLines(value ? `[${value}]` : undefined);
-  return lines[0] ?? null;
-}
-
-function show(host: HTMLElement, clientX: number, clientY: number): void {
-  const title = host.dataset["tipTitle"] ?? "";
-  if (!title) {
-    hide();
-    return;
-  }
-
-  activeHost = host;
-  const image = host.dataset["tipImage"] ?? "";
-  const layout: TipLayout = host.dataset["tipLayout"] === "card" ? "card" : "standard";
-  state = {
-    title,
-    kicker: host.dataset["tipKicker"] ?? "",
-    summary: host.dataset["tipSummary"] ?? "",
-    detail: host.dataset["tipDetail"] ?? "",
-    detailLabel: host.dataset["tipDetailLabel"] ?? "规则详情",
-    meta: host.dataset["tipMeta"] ?? "",
-    metaLabel: host.dataset["tipMetaLabel"] ?? "补充规则",
-    image,
-    color: host.dataset["tipColor"] ?? "#c9a227",
-    titleRuns: parsedLine(host.dataset["tipTitleRuns"]),
-    reviewLines: parsedLines(host.dataset["tipReviewLines"]),
-    layout,
-    ...place(clientX, clientY, layout, Boolean(image)),
-  };
-  emit();
-}
-
-function hide(): void {
-  activeHost = null;
-  pendingPoint = null;
-  if (positionFrame !== null) {
-    window.cancelAnimationFrame(positionFrame);
-    positionFrame = null;
-  }
-  if (!state) return;
-  state = null;
-  emit();
-}
-
-function useTooltip(): TipState | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => state,
+function TipContent({ reading, art }: { reading: Reading; art: boolean }) {
+  const { host, title, titleRuns, reviewLines, mode } = reading;
+  const data = host.dataset;
+  return (
+    <section className={`tip-panel${art ? " has-art" : ""}`} tabIndex={mode === "read" ? 0 : undefined}>
+      {art && (
+        <div className="tip-art">
+          <img key={data.tipImage} src={data.tipImage} alt="" onError={cardFallback} draggable={false} />
+        </div>
+      )}
+      <div className="tip-copy">
+        <header>
+          {data.tipKicker && <span className="tip-kicker">{data.tipKicker}</span>}
+          <strong>{titleRuns ? <ReviewedText lines={[titleRuns]} className="tip-reviewed-title" /> : title}</strong>
+          {data.tipSummary && <p className="tip-summary">{data.tipSummary}</p>}
+          {reviewLines && <ReviewedText lines={reviewLines} className="tip-reviewed-copy" />}
+        </header>
+        {data.tipDetail && (
+          <section className="tip-rule">
+            <span className="tip-level-label">{data.tipDetailLabel ?? "规则"}</span>
+            <p>{data.tipDetail}</p>
+          </section>
+        )}
+        {data.tipMeta && (
+          <section className="tip-rule tip-meta">
+            <span className="tip-level-label">{data.tipMetaLabel ?? "补充"}</span>
+            <p>{data.tipMeta}</p>
+          </section>
+        )}
+      </div>
+    </section>
   );
 }
 
+/** Passive previews never intercept play. Only a separate info control or a stationary hold opens the reader. */
 export function TooltipLayer() {
-  const current = useTooltip();
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  const fade = useRef<Animation | null>(null);
+  const active = useRef<Reading | null>(null);
+  const suppressed = useRef<HTMLElement | null>(null);
+  const dismiss = useCallback(() => {
+    if (!active.current) return;
+    suppressed.current = active.current.host.isConnected ? active.current.host : null;
+    // Close before React detaches the dialog so the browser restores focus to its opener.
+    dialog.current?.close();
+    active.current = null;
+    setReading(null);
+  }, []);
 
-  useEffect(() => {
-    let pointerHost: HTMLElement | null = null;
-    let focusedHost: HTMLElement | null = null;
-    let dismissedHost: HTMLElement | null = null;
-    const releaseDismissal = (): void => {
-      if (dismissedHost !== pointerHost && dismissedHost !== focusedHost) dismissedHost = null;
+  useLayoutEffect(() => {
+    let hold: number | undefined;
+    let origin: PointerEvent | null = null;
+    let blockClick = false;
+    const stopHold = () => {
+      if (hold !== undefined) window.clearTimeout(hold);
+      hold = undefined;
+      origin = null;
     };
-    const showAtHost = (host: HTMLElement | null): void => {
-      if (!host || host === dismissedHost) {
-        hide();
+    const open = (host: HTMLElement, mode: Reading["mode"]) => {
+      const { tipTitle, tipTitleRuns, tipReviewLines } = host.dataset;
+      if (!tipTitle || !host.isConnected || active.current?.mode === "read") return;
+      if (mode === "read") {
+        cancelDrag();
+        suppressed.current = host;
+        host.focus({ preventScroll: true });
+      }
+      const next: Reading = { host, mode, title: tipTitle };
+      if (tipTitleRuns) next.titleRuns = JSON.parse(tipTitleRuns);
+      if (tipReviewLines) next.reviewLines = JSON.parse(tipReviewLines);
+      active.current = next;
+      setReading(next);
+    };
+    const down = (event: PointerEvent) => {
+      stopHold();
+      blockClick = false;
+      if (active.current?.mode === "read") return;
+      dismiss();
+      const host = tipHost(event.target);
+      suppressed.current = host;
+      if (!host || event.button !== 0 || !event.isPrimary || event.pointerType === "mouse") return;
+      origin = event;
+      hold = window.setTimeout(() => {
+        stopHold();
+        if (!host.isConnected) return;
+        blockClick = true;
+        open(host, "read");
+      }, 480);
+    };
+    const move = (event: PointerEvent) => {
+      if (!origin || origin.pointerId !== event.pointerId) return;
+      const dx = event.clientX - origin.clientX;
+      const dy = event.clientY - origin.clientY;
+      if (dx * dx + dy * dy >= 36) stopHold();
+    };
+    const context = (event: MouseEvent) => {
+      if (origin || blockClick) event.preventDefault();
+    };
+    const click = (event: MouseEvent) => {
+      if (blockClick && event.detail > 0) {
+        blockClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
         return;
       }
-      const bounds = host.getBoundingClientRect();
-      show(host, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+      const host = tipHost(event.target);
+      if (!host?.hasAttribute("data-tip-open") || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(host, "read");
     };
-    const dismiss = (): void => {
-      dismissedHost = activeHost ?? pointerHost ?? focusedHost;
-      hide();
+    const over = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || event.buttons || active.current?.mode === "read") return;
+      const host = tipHost(event.target);
+      if (!host || host === suppressed.current) return;
+      if (host === active.current?.host) {
+        if (fade.current && fade.current.playbackRate < 0) fade.current.reverse();
+        return;
+      }
+      open(host, "hover");
     };
-    const down = (event: PointerEvent): void => {
-      if (event.pointerType !== "touch") {
+    const leave = () => {
+      if (fade.current) {
+        if (fade.current.playbackRate > 0) fade.current.reverse();
+      } else dismiss();
+    };
+    const out = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const host = tipHost(event.target);
+      if (!host || (event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) return;
+      if (active.current?.mode === "hover" && active.current.host === host) leave();
+      if (suppressed.current === host && active.current?.mode !== "read") suppressed.current = null;
+    };
+    const focus = (event: FocusEvent) => {
+      const host = tipHost(event.target);
+      if (host && host !== suppressed.current) open(host, "focus");
+    };
+    const blur = (event: FocusEvent) => {
+      const host = tipHost(event.target);
+      if (active.current?.mode === "focus" && active.current.host === host) leave();
+      if (host === suppressed.current && active.current?.mode !== "read") suppressed.current = null;
+    };
+    const key = (event: KeyboardEvent) => {
+      stopHold();
+      if (event.key === "Escape" && active.current) {
+        event.preventDefault();
         dismiss();
         return;
       }
-      pointerHost = null;
-      focusedHost = null;
-      dismissedHost = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tip-title]") : null;
-      hide();
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const host = tipHost(event.target);
+      if (active.current?.mode === "read" && event.repeat) event.preventDefault();
+      if (!host?.hasAttribute("data-tip-open")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) open(host, "read");
     };
-    const over = (event: PointerEvent): void => {
-      if (event.pointerType === "touch") return;
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      pointerHost = target.closest<HTMLElement>("[data-tip-title]");
-      releaseDismissal();
-      if (!pointerHost) {
-        showAtHost(focusedHost);
-      } else if (pointerHost === dismissedHost) {
-        hide();
-      } else if (pointerHost !== activeHost) {
-        show(pointerHost, event.clientX, event.clientY);
-      }
+    const reset = () => {
+      stopHold();
+      dismiss();
     };
-    const move = (event: PointerEvent): void => {
-      if (event.pointerType === "touch" || !activeHost || !state) return;
-      const target = event.target;
-      if (!(target instanceof Node) || !activeHost.contains(target)) return;
-      pendingPoint = { x: event.clientX, y: event.clientY };
-      if (positionFrame !== null) return;
-      positionFrame = window.requestAnimationFrame(() => {
-        positionFrame = null;
-        if (!state || !pendingPoint) return;
-        const next = place(pendingPoint.x, pendingPoint.y, state.layout, Boolean(state.image));
-        pendingPoint = null;
-        if (state.x === next.x && state.y === next.y && state.side === next.side) return;
-        state = { ...state, ...next };
-        emit();
-      });
-    };
-    const out = (event: PointerEvent): void => {
-      if (!pointerHost) return;
-      const next = event.relatedTarget;
-      if (next instanceof Node && pointerHost.contains(next)) return;
-      const leftDismissedHost = pointerHost === dismissedHost;
-      pointerHost = null;
-      if (leftDismissedHost) dismissedHost = null;
-      else releaseDismissal();
-      // A mouse click also focuses buttons. Leaving a clicked card should clear
-      // its dismissal without immediately reopening the focus tooltip; hovering
-      // it again can then inspect it normally.
-      showAtHost(leftDismissedHost ? null : focusedHost);
-    };
-    const focusIn = (event: FocusEvent): void => {
-      const target = event.target;
-      focusedHost = target instanceof HTMLElement ? target.closest<HTMLElement>("[data-tip-title]") : null;
-      releaseDismissal();
-      showAtHost(focusedHost);
-    };
-    const focusOut = (event: FocusEvent): void => {
-      const next = event.relatedTarget;
-      if (next instanceof Node && focusedHost?.contains(next)) return;
-      focusedHost = null;
-      releaseDismissal();
-      showAtHost(pointerHost);
-    };
-    const keyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && activeHost) dismiss();
-    };
-    const reposition = (): void => {
-      if (focusedHost && activeHost === focusedHost) showAtHost(focusedHost);
-      else hide();
-    };
-    document.addEventListener("pointerover", over, true);
-    document.addEventListener("pointermove", move, true);
-    document.addEventListener("pointerout", out, true);
-    document.addEventListener("pointerdown", down, true);
-    document.addEventListener("focusin", focusIn, true);
-    document.addEventListener("focusout", focusOut, true);
-    document.addEventListener("keydown", keyDown, true);
-    window.addEventListener("scroll", reposition, true);
-    window.addEventListener("resize", reposition);
-    const viewport = window.visualViewport;
-    viewport?.addEventListener("resize", reposition);
-    viewport?.addEventListener("scroll", reposition);
+    const events = new AbortController();
+    const options = { capture: true, signal: events.signal };
+    document.addEventListener("pointerdown", down, options);
+    document.addEventListener("pointermove", move, options);
+    document.addEventListener("pointerup", stopHold, options);
+    document.addEventListener("pointercancel", stopHold, options);
+    document.addEventListener("contextmenu", context, options);
+    document.addEventListener("click", click, options);
+    document.addEventListener("pointerover", over, options);
+    document.addEventListener("pointerout", out, options);
+    document.addEventListener("focusin", focus, options);
+    document.addEventListener("focusout", blur, options);
+    document.addEventListener("keydown", key, options);
+    document.addEventListener("visibilitychange", reset, options);
+    window.addEventListener("blur", reset, { signal: events.signal });
     return () => {
-      document.removeEventListener("pointerover", over, true);
-      document.removeEventListener("pointermove", move, true);
-      document.removeEventListener("pointerout", out, true);
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("focusin", focusIn, true);
-      document.removeEventListener("focusout", focusOut, true);
-      document.removeEventListener("keydown", keyDown, true);
-      window.removeEventListener("scroll", reposition, true);
-      window.removeEventListener("resize", reposition);
-      viewport?.removeEventListener("resize", reposition);
-      viewport?.removeEventListener("scroll", reposition);
-      hide();
+      events.abort();
+      stopHold();
     };
-  }, []);
+  }, [dismiss]);
 
-  if (!current) return null;
-  const accentStyle = {
-    "--tip-accent": current.color,
-    "--tip-max-height": `${current.maxHeight}px`,
-  } as CSSProperties;
-  const showCardBack = current.layout === "card" && !current.image;
-  return (
-    <div
-      className={`tip-stack is-${current.side} layout-${current.layout}`}
-      style={{ ...accentStyle, left: current.x, top: current.y, width: current.width }}
-      role="tooltip"
-    >
-      <section
-        className={`tip-panel tip-unified${current.image || showCardBack ? " has-art" : ""}`}
+  useLayoutEffect(() => {
+    if (!reading) return;
+    const { host, mode } = reading;
+    // A room change can detach an entire subtree without a pointerout/focusout.
+    const observer = new MutationObserver((changes) => {
+      if (!host.isConnected || changes.some((change) => change.attributeName?.startsWith("data-tip-"))) dismiss();
+    });
+    observer.observe(host, { attributes: true });
+    for (let node = host.parentElement; node; node = node.parentElement) observer.observe(node, { childList: true });
+    const modal = dialog.current;
+    const describedBy = host.getAttribute("aria-describedby");
+    if (modal) modal.showModal();
+    else host.setAttribute("aria-describedby", describedBy ? `${describedBy} ${id}` : id);
+    const node = preview.current;
+    const stop = node && follow(host, node);
+    if (node && mode !== "read" && !document.documentElement.hasAttribute("data-reduced") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const animation = node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out", fill: "both" });
+      fade.current = animation;
+      animation.onfinish = () => {
+        if (animation.playbackRate < 0 && active.current === reading) {
+          dismiss();
+          suppressed.current = null;
+        }
+      };
+    }
+    return () => {
+      observer.disconnect();
+      stop?.();
+      fade.current?.cancel();
+      fade.current = null;
+      if (modal) modal.close();
+      else if (describedBy === null) host.removeAttribute("aria-describedby");
+      else host.setAttribute("aria-describedby", describedBy);
+    };
+  }, [reading, dismiss, id]);
+
+  if (!reading) return null;
+  const { host, title, mode } = reading;
+  const art = !!host.dataset.tipImage && (mode !== "hover" || !enlargedFace(host));
+  const className = `tip-stack layout-${host.dataset.tipLayout ?? "standard"}${art ? " has-art" : ""}`;
+  const accent = { "--tip-accent": host.dataset.tipColor } as CSSProperties;
+  if (mode === "read") {
+    return (
+      <dialog
+        ref={dialog}
+        className={className}
+        style={accent}
+        aria-label={title}
+        onCancel={dismiss}
+        onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
       >
-        {(current.image || showCardBack) && (
-          <div className="tip-art">
-            {current.image ? (
-              <img src={current.image} alt={`${current.title}卡面`} />
-            ) : (
-              <div className="tip-card-back" aria-label="尚未公开的角色卡">
-                <CardBack />
-              </div>
-            )}
-          </div>
-        )}
-        <div className="tip-copy">
-          <header>
-            {current.kicker && <span className="tip-kicker">{current.kicker}</span>}
-            <strong>
-              {current.titleRuns ? (
-                <ReviewedText lines={[current.titleRuns]} className="tip-reviewed-title" />
-              ) : current.title}
-            </strong>
-            {current.summary && <p className="tip-summary">{current.summary}</p>}
-            {current.reviewLines.length > 0 && (
-              <ReviewedText lines={current.reviewLines} className="tip-reviewed-copy" />
-            )}
-          </header>
-          {current.detail && (
-            <section className="tip-rule">
-              <span className="tip-level-label">{current.detailLabel}</span>
-              <p>{current.detail}</p>
-            </section>
-          )}
-          {current.meta && (
-            <section className="tip-rule tip-meta">
-              <span className="tip-level-label">{current.metaLabel}</span>
-              <p>{current.meta}</p>
-            </section>
-          )}
-        </div>
-      </section>
-    </div>
+        <button className="tip-close" type="button" aria-label="关闭说明" onClick={dismiss}>×</button>
+        <TipContent reading={reading} art={art} />
+      </dialog>
+    );
+  }
+  return createPortal(
+    <div ref={preview} id={id} role="tooltip" className={className} style={accent}>
+      <TipContent reading={reading} art={art} />
+    </div>,
+    host.closest("dialog") ?? document.body,
   );
 }

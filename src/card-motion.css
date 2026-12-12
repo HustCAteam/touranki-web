@@ -1,0 +1,26 @@
+.card-motion {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  pointer-events: none;
+  overflow: clip;
+}
+.card-motion [data-card-flight] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 140px;
+  height: 201.5px;
+  transform-origin: 0 0;
+}
+.card-motion [data-card-flight] > div,
+.card-motion img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4%;
+}
+.card-motion [data-card-flight] > div { box-shadow: 0 5px 12px #0e07157d; }
+[data-card-landing] { visibility: hidden !important; }

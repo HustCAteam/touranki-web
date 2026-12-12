@@ -22,26 +22,31 @@
 
 ## 发布图片与体积
 
-当前发布 **75 张 WebP 和 1 张 iOS 专用 PNG**，不修改源素材或降低完整卡面的文字质量：
+绯夜图稿在 [`assets/crimson/`](../assets/crimson/)，与历史导入清单分开。角色头像来自既有角色素材，完整卡面的发布质量不变。
 
 | 内容 | 导出策略 |
 | --- | --- |
 | 45 张普通卡、16 张角色完整卡面 | 560px 宽、WebP quality 80；本轮文件字节不变 |
-| 六处场景与背景 | 保持构图和尺寸，最长边上限 2048px；从原件导出 sRGB WebP，quality 84 |
+| 六处场景与背景 | 全彩母图上排博丽、永远亭、命莲寺，下排守矢、人类村落、魔法之森；每格 512px，内收 2px。大图与小景同源，宽屏与竖屏各有独立远景 |
+| 头像和骰纹 | 逐角色标注取景，16 对头像与半身图；题签纹章、两张透明骰纹。身份不使用卡背 |
+| 隐名与指引 | GPT Image 2 为本作生成的祭典狐面 `kitsune.webp` 与水墨笔触 `sumi.webp`。保留原图；发布时延展狐面两侧夜色，笔触按灰度提取透明度，界面另行着色 |
+| 符卡发动 | GPT Image 2 为本作生成的金梅和纸 `baika.webp`；发布版缩至 1200×800。仅与玩家自己可见的角色立绘组合，不包含文字或身份信息 |
 | 四种卡背 | 保持 1120×1612，WebP quality 90，避免以无损格式存储细微纸纹 |
 | 透明符卡印记 | 512×512 无损 WebP，保留透明边缘 |
 | 应用图标 | 192／512px 无损 WebP，像素与原 PNG 一致 |
 | Apple Touch Icon | 单独保留 `apple-touch-icon.png`（14,605 字节），兼容 iOS 添加到主屏幕 |
 
-2026-10-09 本地生产构建，未计算传输压缩：发布图片 **8,871,113 → 4,036,187 字节（−54.50%）**；整个 `dist/` **11,240,574 → 6,405,289 字节（−43.02%）**。这是发布包体积，不代表每次打开页面都会下载全部资源，也不包括原件归档或 Git 历史。
-
-Service Worker 公共缓存已更新为 `touranki-shell-v5`。同名图片更新时必须同步提升缓存版本；新 Worker 安装后，关闭旧标签页再打开即可激活并删除旧缓存。API 请求仍不进入缓存。
+发布包与首次访问下载量不同。v7 外壳缓存按构建资源清单升级，API 和用户草稿不进入缓存。
 
 ## 来源与使用注意
 
 [场景原始说明](archive/images-notes.md)和[早期抽取记录](archive/extraction/overview.md)保留了素材提供时的描述。文件名中的作者、`official`／`scene` 标记仅保留来源信息，不能当作已核实的授权。
 
 素材由项目现有资料导入，**重用／再分发许可尚未逐项核实**；对外发布前应按来源确认，不为这些文件补造统一许可。
+
+- 东方 Project 二次创作，原作：上海爱丽丝幻乐团。见[二次创作指南](https://touhou-project.news/guideline/)。绯夜六地、远景与骰纹使用本项目提供的新稿；旧网络场景只归档，不作为生成输入。原卡面和衍生头像仍须随原件复核授权。
+- 标题与浮签排印使用 [Noto Serif CJK SC](../public/fonts/OFL-NotoSerifCJK.txt)，数字随正文。用 FontTools `pyftsubset` 从 NotoSerifCJK-Bold.ttc 和 NotoSerifCJK-Medium.ttc 的 SC 字面（索引 2）按界面用字分别生成 `public/fonts/serif.woff2` 和 `public/fonts/mincho.woff2`。
+- [Casino Audio 1.1](https://kenney.nl/assets/casino-audio) 和 [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) 为 Kenney CC0，逐文件对应及原许可证见 [audio/LICENSE.txt](../public/audio/LICENSE.txt)。移动、掠声、开局和弦及短音程为程序合成。安装 FFmpeg 后运行 `python3 scripts/build_audio_assets.py`，脚本从 `assets/audio/` 读取原包，缺少时下载并核对 SHA-256，导出 24 kHz 单声道 WAV。
 
 ## 重建运行时素材
 
@@ -54,7 +59,7 @@ python3 scripts/build_app_icons.py
 ```
 
 - `build_card_assets.py`：只生成 45 张已实现普通卡、16 张角色的完整 `public/cards/<id>.webp`；不再导出无页面引用的 `art_<id>.webp`。完整卡面不能用纯插画覆盖；名称匹配报告应人工核对。
-- `build_scene_assets.py`：唯一负责六张 `scene_<place>.webp` 和 `materials/table-background.webp`，使用已选定的场景原图，保持主体比例并转换为 sRGB。卡面生成器不会覆盖场景。
+- `build_scene_assets.py`：负责 `scene_<place>.webp`、`materials/` 下的全彩小景、远景、纹章、骰纹、隐名图及 `portraits/`。图集索引不是场上位置。卡面生成器不会覆盖场景。
 - `build_app_icons.py`：从 `assets/icons/` 的原 PNG 生成两个无损 WebP 图标和一张兼容 iOS 的 PNG；manifest、favicon 和公共缓存同步使用这些发布路径。
 - 运行时卡面来自实体扫描；六处场所采用独立插画与规则排版，不冒充实体扫描件。重建不会启用尚未实现的卡牌。
 
@@ -64,7 +69,7 @@ python3 scripts/build_app_icons.py
 python3 scripts/build_table_materials.py --font /path/to/NotoSerifCJK-Regular.ttc
 ```
 
-将字体路径替换为本机实际文件；脚本默认查找 `/usr/share/fonts/noto-cjk/NotoSerifCJK-Regular.ttc`。共用卡背为 1120×1612 WebP，符卡印记为 512×512 WebP。本地 Caveat 数字字体的许可见 [`OFL-Caveat.txt`](../public/fonts/OFL-Caveat.txt)。
+将字体路径替换为本机实际文件；脚本默认查找 `/usr/share/fonts/noto-cjk/NotoSerifCJK-Regular.ttc`。共用卡背为 1120×1612 WebP，符卡印记为 512×512 WebP。
 
 ## 审核数据
 

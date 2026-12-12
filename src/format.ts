@@ -1,13 +1,10 @@
-// 纯展示转换：公开事件流水，以及已授权能力状态的文字／样式。
-// 不推断角色真值、能力合法性或卡牌条件；输入只来自当前视角的投影。
-
-import { CARD_COPY, MODE_LABEL, cardEffect, roleCopy } from "./glossary.ts";
+import { CARD_COPY, MODE_LABEL, abilityName, roleCopy } from "./glossary.ts";
 import type { AbilityState, GameEvent, Room, State } from "./types.ts";
 
 export function abilityStateText(ability: AbilityState, actionable = false): string {
-  const details = [actionable || ability.usable ? "可用" : "待機"];
+  const details = [actionable || ability.usable ? "可用" : "待机"];
   if (ability.uses !== undefined) details.push(`已发动 ${ability.uses} 次`);
-  else if (ability.used) details.push("曾发动");
+  else if (ability.used) details.push("已发动");
   if (ability.progress !== undefined || ability.id === "marisa_master_spark") {
     details.push(`${ability.id === "marisa_master_spark" ? "累计伤害" : "累计值"} ${ability.progress ?? 0}`);
   }
@@ -25,144 +22,103 @@ export interface TextContext {
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
 }
 
-function textOf(data: Record<string, unknown>, key: string): string {
-  const value = data[key];
+function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function intOf(data: Record<string, unknown>, key: string): number {
-  const value = data[key];
-  return typeof value === "number" ? value : 0;
-}
-
-function seatName(ctx: TextContext, id: string): string {
-  if (!id) return "？";
-  const fromState = ctx.state?.players.find((player) => player.id === id);
-  if (fromState) return fromState.name;
-  const fromRoom = ctx.room?.players.find((player) => player.player_id === id);
-  return fromRoom?.name ?? "未知玩家";
-}
-
-function placeName(ctx: TextContext, slot: number): string {
-  const place = ctx.state?.board.places.find((entry) => entry.slot === slot);
-  return place ? place.name : "未知场所";
+function seatName(ctx: TextContext, id: unknown): string {
+  return ctx.state?.players.find(player => player.id === id)?.name ??
+    ctx.room?.players.find(player => player.player_id === id)?.name ?? "玩家";
 }
 
 function cardLabel(ctx: TextContext, data: Record<string, unknown>): string {
-  const brief = asRecord(data["card"]);
-  const id = textOf(brief, "id") || textOf(data, "card_id");
-  if (!id) return "？";
-  const observed = textOf(brief, "text") || ctx.cards[id];
-  const copy = CARD_COPY[id];
-  if (copy) return `${copy.name}：${cardEffect(id, observed)}`;
-  return observed ?? "未识别卡牌";
+  const brief = asRecord(data.card);
+  const id = text(brief.id) || text(data.card_id);
+  return CARD_COPY[id]?.name || text(brief.name) || text(brief.text) || ctx.cards[id] || "卡牌";
 }
 
-/** CAUSE_LABEL 是事件里 damage/heal 的 cause 取值。 */
 const CAUSE_LABEL: Record<string, string> = {
-  card: "卡牌",
-  attack: "攻击",
-  place: "场所",
-  ability: "能力",
-  klein: "命莲寺卡",
-  judge: "判定",
-  setup: "开局",
-  loot: "夺取",
+  card: "卡牌", attack: "攻击", place: "场所", ability: "能力", klein: "命莲寺卡",
+  judge: "判定", setup: "开局", loot: "夺取", move: "移动",
 };
 
 export function eventText(event: GameEvent, ctx: TextContext): string {
-  const data = asRecord(event.data);
-  const who = seatName(ctx, textOf(data, "player"));
+  const data = event.data ?? {};
+  const who = seatName(ctx, data.player);
   switch (event.type) {
     case "game_created": {
-      const mode = textOf(data, "mode");
-      const seed = intOf(data, "seed");
-      return `对局建立${mode ? `（${MODE_LABEL[mode] ?? "規則不明"}）` : ""}${
-        seed ? `，种子 ${seed}` : ""
-      }`;
+      const mode = MODE_LABEL[text(data.mode)];
+      return `建立对局${mode ? ` · ${mode}` : ""}${typeof data.seed === "number" ? ` · 种子 ${data.seed}` : ""}`;
     }
-    case "game_started":
-      return "对局开始：各就各位";
-    case "turn_started":
-      return `第 ${intOf(data, "round")} 回合 —— ${who} 的回合`;
-    case "turn_ended":
-      return `${who} 结束回合`;
+    case "game_started": return "对局开始";
+    case "turn_started": return `${typeof data.round === "number" ? `第 ${data.round} 轮 · ` : ""}${who} 的回合`;
+    case "turn_ended": return `${who} 结束回合`;
     case "dice_rolled": {
-      const dice = [intOf(data, "d4"), intOf(data, "d6")].filter((value) => value > 0);
-      const cause = textOf(data, "cause");
-      const label = cause === "move" ? "移动" : CAUSE_LABEL[cause] ?? "判定";
-      return `${who} ${label}掷骰：${dice.join("+")}=${intOf(data, "sum")}`;
+      const label = CAUSE_LABEL[text(data.cause)] ?? "判定";
+      const { d4, d6 } = data;
+      const four = typeof d4 === "number" && d4 > 0;
+      const six = typeof d6 === "number" && d6 > 0;
+      const result = four && six ? `${d4} + ${d6} = ${d4 + d6}` : four ? `四面骰 ${d4}` : six ? `六面骰 ${d6}` : "";
+      return `${who} ${label}掷骰${result ? `：${result}` : ""}`;
     }
     case "move": {
-      const d4 = intOf(data, "d4");
-      const d6 = intOf(data, "d6");
-      const sum = intOf(data, "sum");
-      const to = placeName(ctx, intOf(data, "to_slot"));
-      switch (textOf(data, "cause")) {
-        case "setup":
-          return `${who} 开局落位：${d4}+${d6}=${sum} → ${to}`;
-        case "adjacent":
-          return `${who} 相邻移动 → ${to}`;
-        default:
-          return `${who} 掷出 ${d4}+${d6}=${sum} → ${to}`;
-      }
+      const to = ctx.state?.board.places.find(place => place.slot === data.to_slot);
+      const kind = data.cause === "setup" ? "开局落位" : data.cause === "adjacent" ? "相邻移动" :
+        data.cause === "pendulum" ? "灵摆移动" : "移动";
+      return `${who} ${kind}${to ? ` → ${to.name}` : ""}`;
     }
-    case "reroll":
-      return `${who} 骰目落回原地，重掷`;
-    case "card_drawn":
-      return `${who} 翻开卡牌：${cardLabel(ctx, data)}`;
-    case "card_resolved":
-      return `${who} 结算卡牌：${cardLabel(ctx, data)}`;
-    case "equipment_gained":
-      return `${who} 得到装备：${cardLabel(ctx, data)}`;
-    case "equipment_lost":
-      return `${who} 失去装备：${cardLabel(ctx, data)}`;
-    case "klein_drawn":
-      return `${who} 抽到命莲寺卡：${cardLabel(ctx, data)}`;
-    case "klein_given":
-      return `${who} 把命莲寺卡交给 ${seatName(ctx, textOf(data, "target"))}`;
-    case "klein_resolved":
-      return `${who} ${
-        textOf(data, "direction") === "obey" ? "遵从指示" : "宣言「什么都不会发生」"
-      }（${cardLabel(ctx, data)}）`;
-    case "damage": {
-      const cause = CAUSE_LABEL[textOf(data, "cause")] ?? "未知";
-      const from = textOf(data, "by");
-      return `${who} 受到 ${intOf(data, "amount")} 点伤害（${cause}${
-        from ? ` · ${seatName(ctx, from)}` : ""
-      }），伤害值 ${intOf(data, "after")}`;
+    case "reroll": return `${who} 掷回原地，重掷`;
+    case "card_drawn": return `${who} 翻开「${cardLabel(ctx, data)}」`;
+    case "card_resolved": return `${who} 结算「${cardLabel(ctx, data)}」`;
+    case "equipment_gained": return `${who} 获得装备「${cardLabel(ctx, data)}」`;
+    case "equipment_lost": return `${who} 失去装备「${cardLabel(ctx, data)}」`;
+    case "klein_drawn": return `${who} 抽到「${cardLabel(ctx, data)}」`;
+    case "klein_given": return `${who} → ${seatName(ctx, data.target)}，交付「${cardLabel(ctx, data)}」`;
+    case "klein_resolved": {
+      // 公开的是收牌者的宣言，不是私牌卡面。交付双方另有获准的记忆记录。
+      const declaration = data.direction === "obey" ? "遵从指示" : data.direction === "nothing" ? "什么都不会发生" : "";
+      const from = data.giver ? `${seatName(ctx, data.giver)} → ${who}，` : "";
+      return `${from}${who}${declaration ? ` 宣言「${declaration}」` : " 无处理宣言"}`;
     }
-    case "heal":
-      return `${who} 回复 ${intOf(data, "amount")} 点伤害（${CAUSE_LABEL[textOf(data, "cause")] ?? "未知"}）`;
+    case "damage":
+    case "heal": {
+      const source = data.by && data.by !== data.player ? `${seatName(ctx, data.by)} → ` : "";
+      const label = CAUSE_LABEL[text(data.cause)];
+      const amount = typeof data.amount === "number" ? ` ${data.amount} 点` : "";
+      // 旧流水没有回复前的伤害值；清零时 amount 可能包含溢出，不能当成实际回复量。
+      const change = event.type === "damage" ? `受到${amount}伤害` :
+        data.after === 0 && data.amount !== 0 ? "伤害归零" : `回复${amount}`;
+      const total = typeof data.after === "number" && change !== "伤害归零" ? `，伤害值 ${data.after}` : "";
+      return `${source}${who} ${change}${total}${label ? ` · ${label}` : ""}`;
+    }
+    case "protection": return `${who} 获得攻击免疫，持续至下次移动`;
+    case "ability":
+    case "ability_used": return `${who} 发动${abilityName(text(data.ability))}`;
     case "revealed": {
-      const role = asRecord(data["role"]);
-      const id = textOf(role, "id");
-      const name = roleCopy(id)?.name ?? textOf(role, "name");
-      return `${who} 公开身份：${name || "潜藏的英灵"}`;
+      const role = asRecord(data.role);
+      const known = ctx.state?.players.find(player => player.id === data.player)?.role;
+      const id = text(data.role) || text(role.id) || known?.id;
+      const name = (id && roleCopy(id)?.name) || text(role.name) || known?.name || text(data.role);
+      return `${who} ${event.visibility === "private" ? "出示身份" : "公开身份"}${name ? `：${name}` : ""}`;
     }
-    case "died":
-      return `${who} 退场`;
-    case "loot":
-      return `${who} 夺取 ${seatName(ctx, textOf(data, "target"))} 的装备`;
-    case "extra_turn":
-      return `${who} 获得追加回合`;
-    case "judge_check": {
-      const die = intOf(data, "die");
-      const face = intOf(data, "face");
-      const verdict = textOf(data, "result");
-      return `判定 ${who}：${die} 面骰掷出 ${face}${verdict ? ` → ${verdict}` : ""}`;
+    case "died": return `${who} 退场`;
+    case "loot": {
+      const cards = Array.isArray(data.cards) ? data.cards : data.card_id ? [data.card_id] : [];
+      const detail = cards.map(card_id => cardLabel(ctx, { card_id })).join("、");
+      const action = data.target ? `夺取 ${seatName(ctx, data.target)} 的装备` : "弃置剩余装备";
+      return `${who} ${action}${detail ? `：${detail}` : ""}`;
     }
+    case "extra_turn": return typeof data.amount === "number" ? `${who} 获得 ${data.amount} 个追加回合` : `${who} 开始追加回合`;
+    case "judge_check": return `${seatName(ctx, data.judge ?? data.player)} 成为审判员`;
     case "game_over": {
-      const winners = Array.isArray(data["winners"]) ? data["winners"] : [];
-      const names = winners
-        .map((winner) => seatName(ctx, textOf(asRecord(winner), "player")))
-        .join("、");
-      return `对局结束：${names || "无人胜出"}`;
+      const result = ctx.room?.result;
+      if (result) return `${seatName(ctx, result.conceder)} ${result.cause === "timeout" ? "超时" : "离线"}认输`;
+      const winners = Array.isArray(data.winners) ? data.winners : ctx.state?.result?.winners;
+      return winners ? `对局结束：${winners.length ? winners.map(winner => seatName(ctx, asRecord(winner).player)).join("、") + " 获胜" : "无人胜出"}` : "对局结束";
     }
-    default:
-      return "记录了一项未识别事件";
+    default: return "对局更新";
   }
 }

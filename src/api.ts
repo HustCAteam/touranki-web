@@ -17,6 +17,22 @@ import type {
 
 const API = "/api/v1";
 
+/** 协议值按 JSON 结构比较：对象键无序，数组有序，不忽略扩展字段。 */
+export function sameValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  if (Array.isArray(left)) {
+    return Array.isArray(right) && left.length === right.length &&
+      left.every((value, i) => sameValue(value, right[i]));
+  }
+  if (Array.isArray(right)) return false;
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]));
+}
+
 export class ApiError extends Error {
   readonly code: string;
 
@@ -91,7 +107,7 @@ export const api = {
       max_players: number;
       is_public: boolean;
       ruleset: Ruleset;
-      seed: number | null;
+      seed?: number;
     },
   ) => request<Room>("/rooms", { method: "POST", token, body }),
 
@@ -141,16 +157,10 @@ const PING_INTERVAL_MS = 30_000;
 const RETRY_MIN_MS = 1_000;
 const RETRY_MAX_MS = 8_000;
 
-/**
- * TableSocket 是实时通道的薄封装：鉴权握手、心跳、断线重连与 sync 补齐。
- *
- * 注意事项：重连后会自动发 `sync { since_seq }`，所以调用方只要按 seq 去重即可。
- */
+/** 只维护连接、心跳与重连。房间游标和同步时机由 TableStore 管理。 */
 export class TableSocket {
   private socket: WebSocket | null = null;
   private token = "";
-  private sinceSeq = 0;
-  private lastSeq = 0;
   private ping: number | undefined;
   private retry: number | undefined;
   private delay = RETRY_MIN_MS;
@@ -159,9 +169,8 @@ export class TableSocket {
 
   constructor(private readonly handlers: SocketHandlers) {}
 
-  connect(token: string, lastSeq: number): void {
+  connect(token: string): void {
     this.token = token;
-    this.lastSeq = lastSeq;
     this.closed = false;
     this.open();
   }
@@ -170,13 +179,20 @@ export class TableSocket {
     this.closed = true;
     window.clearTimeout(this.retry);
     this.stopPing();
-    this.socket?.close();
+    const previous = this.socket;
     this.socket = null;
+    previous?.close();
     this.handlers.onStatus("idle");
   }
 
-  /** send 发送一条 action，返回请求 id（用于日志与排错）。 */
-  send(action: Record<string, unknown>): string {
+  sync(sinceSeq: number): boolean {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ type: "sync", since_seq: sinceSeq }));
+    return true;
+  }
+
+  /** 每个请求只发送一次，返回服务端应答将携带的请求 ID。 */
+  send(action: LegalAction): string {
     const requestId = `c-${String(++this.counter).padStart(4, "0")}`;
     if (this.socket?.readyState !== WebSocket.OPEN) {
       throw new ApiError("OFFLINE", "实时通道未连接");
@@ -198,7 +214,7 @@ export class TableSocket {
     this.socket = socket;
 
     socket.addEventListener("open", () => {
-      socket.send(JSON.stringify({ type: "auth", token: this.token }));
+      if (this.socket === socket) socket.send(JSON.stringify({ type: "auth", token: this.token }));
     });
 
     socket.addEventListener("message", (raw) => {
@@ -212,14 +228,14 @@ export class TableSocket {
       }
       if (message.type === "welcome") {
         this.delay = RETRY_MIN_MS;
-        this.handlers.onStatus("online");
-        if (this.lastSeq > 0) {
-          socket.send(JSON.stringify({ type: "sync", since_seq: this.lastSeq }));
-        }
         this.startPing();
+        this.handlers.onStatus("online");
       }
-      if (message.type === "state") this.lastSeq = Math.max(this.lastSeq, message.seq);
-      if (message.type === "events") this.lastSeq = Math.max(this.lastSeq, message.seq);
+      // Hub 的连接级错误和 action 应答共用嵌套的 error 信封。
+      if (message.type === "error" && "error" in message && message.error) {
+        const { code, message: detail } = message.error as { code: string; message: string };
+        message = { ...message, code, message: detail };
+      }
       this.handlers.onMessage(message);
     });
 

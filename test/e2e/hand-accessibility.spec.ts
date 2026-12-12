@@ -13,31 +13,44 @@ async function mountHand(page: Page, options: {
   equipmentCards?: string[];
   activeProtection?: boolean;
   memory?: KleinMemoryEntry[];
+  variants?: boolean;
 } = {}) {
   const ids = options.ids ?? cards;
-  await page.route("**/src/main.tsx", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
+  await page.route(/\/src\/main\.tsx(?:\?.*)?$/, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.goto("/");
-  await page.evaluate(async ({ ids, equipmentCards = [], activeProtection = false, memory = [] }) => {
+  await page.evaluate(async ({ ids, equipmentCards = [], activeProtection = false, memory = [], variants }) => {
     const load = (path: string) => import(/* @vite-ignore */ path);
-    const [{ default: React }, { default: { createRoot } }, { HandFan }] = await Promise.all([
+    const [{ default: React }, { default: { createRoot } }, { HandFan }, { PlayerInspector }] = await Promise.all([
       load("/node_modules/.vite/deps/react.js"), load("/node_modules/.vite/deps/react-dom_client.js"),
-      load("/src/player-hud.tsx"), load("/src/styles.css"),
+      load("/src/player-hud.tsx"), load("/src/player-inspector.tsx"), load("/src/styles.css"), load("/src/table-layout.css"),
     ]);
     const root = document.getElementById("root")!;
     const h = React.createElement;
     const hand = ids.map((id) => ({ id, text: id }));
-    const playActions = new Map(ids.map((card) => [card, { label: "打出", action: { type: "play_card", card } }]));
+    const playActions = new Map(ids.map((card) => [card, variants ? [
+      { label: "回复", action: { type: "play_card", card, mode: "heal" } },
+      { label: "伤害", action: { type: "play_card", card, mode: "damage", extra: { source: 2 } } },
+    ] : [{ label: "打出", action: { type: "play_card", card } }]]));
     const record = (action: unknown) => { root.dataset.selectedAction = JSON.stringify(action); };
-    createRoot(root).render(h("div", { className: "app is-playing" },
-      h("div", { className: "table-layout", style: { "--portrait-console-height": "120px" } },
+    const renderer = createRoot(root);
+    function records(open: boolean) {
+      return open ? h(PlayerInspector, {
+        state: { players: [{ id: "p1", name: "自席", equipment: equipmentCards, damage: 0, alive: true }], board: { places: [] } },
+        me: "p1", targetId: "p1", priv: { hand, klein_memory: memory }, labelOf: (id: string) => id, onClose: () => render(false),
+      }) : h("button", { onClick: () => render(true) }, "角色详情");
+    }
+    const render = (open: boolean) => renderer.render(h("div", { className: "app is-playing" },
+      h("header", { className: "masthead" }, memory.length > 0 && records(open)),
+      h("div", { className: "table-layout" },
         h("main", { className: "table-stage" }, h(HandFan, {
           me: "p1", handCards: hand, pendingCard: null, pendingInHand: false, handPayload: null, playActions,
-          equipmentCards, equipmentPayloads: new Map(), activeProtection, memory, players: [],
+          equipmentCards, equipmentPayloads: new Map(), activeProtection, handDrags: new Map(),
           pending: null, onRespond: record, onAction: (entry: { action: unknown }) => record(entry.action),
           onDragStart: () => { throw new Error("Browsing a hand must not start a drag"); }, labelOf: (id: string) => id,
         })),
       ),
     ));
+    render(false);
   }, { ...options, ids });
   await expect(page.locator(".hand-card")).toHaveCount(ids.length);
   await expect.poll(() => page.locator(".hand-card img").evaluateAll((images) => images.every((node) => {
@@ -46,19 +59,12 @@ async function mountHand(page: Page, options: {
   }))).toBe(true);
 }
 
-// The decorative handle intentionally lets touches through; open the focusable empty part of the drawer.
 async function openTouchHand(page: Page) {
-  const point = await page.locator(".player-hand-fan").evaluate((fan) => {
-    const rect = fan.getBoundingClientRect();
-    for (let y = Math.max(0, Math.ceil(rect.top)); y < Math.min(innerHeight, rect.bottom); y += 2) {
-      for (let x = Math.max(0, Math.ceil(rect.left)); x < Math.min(innerWidth, rect.right); x += 2) {
-        if (document.elementFromPoint(x, y) === fan) return { x, y };
-      }
-    }
-    return null;
-  });
-  expect(point, "drawer has a touchable area that does not play a card").not.toBeNull();
-  await page.touchscreen.tap(point!.x, point!.y);
+  const handle = page.getByRole("button", { name: "展开自己的手牌" });
+  const point = await handle.boundingBox();
+  expect(point).not.toBeNull();
+  await page.touchscreen.tap(point!.x + point!.width / 2, point!.y + point!.height / 2);
+  await expect(page.getByRole("combobox", { name: "选择手牌" })).toBeVisible();
   await settleHand(page);
 }
 
@@ -87,6 +93,7 @@ test("card focus chooses the full details, independent of playing the card", asy
   const second = page.locator('[data-hand-index="1"]');
   const details = page.locator(".hand-tools .hand-details");
   await page.getByRole("button", { name: "展开自己的手牌" }).focus();
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("combobox", { name: "选择手牌" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -108,8 +115,25 @@ test("card focus chooses the full details, independent of playing the card", asy
   await expect(page.locator("#root")).toHaveAttribute("data-selected-action", JSON.stringify({ type: "play_card", card: "kleinji_a3" }));
 });
 
+test("a card with multiple authorized uses opens a choice and Escape submits nothing", async ({ page }) => {
+  await mountHand(page, { ids: ["kleinji_a2"], variants: true });
+  const card = page.locator(".hand-card");
+  await card.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "回复" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toBeFocused();
+  await expect(page.locator("#root")).not.toHaveAttribute("data-selected-action", /./);
+  await page.keyboard.press("Space");
+  await dialog.getByRole("button", { name: "伤害" }).click();
+  await expect(page.locator("#root")).toHaveAttribute("data-selected-action", JSON.stringify({
+    type: "play_card", card: "kleinji_a2", mode: "damage", extra: { source: 2 },
+  }));
+});
+
 test.describe("crowded touch hand", () => {
-  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: "reduce" });
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, contextOptions: { reducedMotion: "reduce" } });
 
   test("both ends have touch targets and every occurrence can be inspected without playing it", async ({ page }) => {
     await mountHand(page);
@@ -143,7 +167,7 @@ test.describe("crowded touch hand", () => {
 });
 
 test.describe("landscape browsing controls", () => {
-  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, reducedMotion: "reduce" });
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, contextOptions: { reducedMotion: "reduce" } });
 
   for (const crowded of [false, true]) {
     test(`${crowded ? "eight held cards and two records" : "hand, equipment and protection"} keep details above card faces`, async ({ page }, testInfo) => {
@@ -201,7 +225,8 @@ test("legacy memory only hides the newest unresolved draw represented by a held 
       { seq: 6, direction: "drawn", card_id, text: "current held draw" },
     ],
   });
-  const records = page.locator(".hand-memory-card");
+  await page.getByRole("button", { name: "角色详情" }).click();
+  const records = page.locator(".inspector-record-card");
   await expect(records).toHaveCount(3);
   const labels = await records.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
   expect(labels[0]).toContain("old received");
@@ -220,7 +245,8 @@ test("marked memory distinguishes direct draws from the same ID held in hand", a
       { seq: 4, direction: "received", card_id, text: "received copy" },
     ],
   });
-  const records = page.locator(".hand-memory-card");
+  await page.getByRole("button", { name: "角色详情" }).click();
+  const records = page.locator(".inspector-record-card");
   await expect(records).toHaveCount(3);
   const labels = await records.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
   expect(labels[0]).toContain("old direct draw");
@@ -237,7 +263,8 @@ test("a staged duplicate draw does not expose the history of the older visible h
       { seq: 2, direction: "drawn", card_id, text: "new copy still being revealed", held: true },
     ],
   });
-  const records = page.locator(".hand-memory-card");
+  await page.getByRole("button", { name: "角色详情" }).click();
+  const records = page.locator(".inspector-record-card");
   await expect(records).toHaveCount(1);
   await expect(records).toHaveAttribute("aria-label", /new copy still being revealed/);
 });
