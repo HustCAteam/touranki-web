@@ -12,7 +12,7 @@ export const GLOSSARY = {
   adjacent: "同一领域的另一处场所就是相邻场所。相邻移动无需掷骰。",
   area: "连线两端的场所属于同一领域，通常可互相攻击。",
   equipment: "装备留在装备区，持有时生效。",
-  kleinji: "命莲寺卡可留到下个回合。打出后交给一名玩家，由收牌者宣言「遵从指示」或「什么都不会发生」。",
+  kleinji: "有指示时须遵从，无指示时宣言「什么都不会发生」。能力开启时，只有封兽鵺可选择无视指示，但「南无三」必须遵从。",
   judge: "此玩家持有审判标记。",
   reveal: "公开身份后，所有人都能查看你的角色、能力和胜利条件。",
   hidden: "身份公开前，只有本人能查看角色卡。",
@@ -112,7 +112,7 @@ export const ABILITY_COPY: Record<string, CopyEntry> = {
   },
   nue_unknown_seed: {
     name: "通常能力：正体不明",
-    effect: "可以不遵循命莲寺卡的指示。",
+    effect: "可无视命莲寺卡的指示，但「南无三」必须遵从。",
   },
   nue_ryuuji_bow: {
     name: "恨弓「源三位赖政之弓」",

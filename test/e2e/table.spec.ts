@@ -530,7 +530,10 @@ test("命莲寺卡从牌堆直达手牌，未经点选即可拖给目标，记�
   await expect(receiver.locator(".prompt-panel")).toHaveCount(0);
   // 卡牌说明可在飞行动画中查看，但响应提交仍需等待动作锁解除。
   await expect(receiver.locator(".table-layout")).toHaveAttribute("aria-busy", "false");
-  await receiver.getByRole("button", { name: /什么都不会发生/ }).click();
+  // 此局的 A2 命中收卡者，不能用「什么都不会发生」替代必须执行的伤害。
+  await expect(receiver.getByRole("button", { name: /什么都不会发生/ })).toHaveCount(0);
+  await receiver.getByRole("button", { name: "遵从指示" }).click();
+  await expect(host.getByRole("button", { name: /2 号 .*受伤 1，查看角色/ })).toBeVisible();
 
   await expect(host.locator(".status-phase")).toContainText("攻击");
   for (const participant of [host, receiver]) {
@@ -541,7 +544,7 @@ test("命莲寺卡从牌堆直达手牌，未经点选即可拖给目标，记�
     const history = participant.locator(".tip-panel");
     await expect(history).toContainText(names[0]!);
     await expect(history).toContainText(names[1]!);
-    await expect(history).toContainText("什么都不会发生");
+    await expect(history).toContainText("宣言「遵从指示」");
     await participant.mouse.move(4, 4);
     await participant.getByRole("button", { name: "关闭角色卡" }).click();
   }
@@ -553,7 +556,7 @@ test("命莲寺卡从牌堆直达手牌，未经点选即可拖给目标，记�
   await host.reload();
   await host.getByRole("button", { name: /角色详情/ }).click();
   await host.locator(".inspector-record-card").last().focus();
-  await expect(host.locator(".tip-panel")).toContainText("什么都不会发生");
+  await expect(host.locator(".tip-panel")).toContainText("宣言「遵从指示」");
   await host.keyboard.press("Escape");
   await expect(host.locator(".tip-panel")).toHaveCount(0);
   await host.getByRole("button", { name: "关闭角色卡" }).click();
