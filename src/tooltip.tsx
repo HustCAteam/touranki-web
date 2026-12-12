@@ -25,7 +25,8 @@ function enlargedFace(host: HTMLElement) {
 // it enlarges, but only observe layout/scroll for stationary seats and decks.
 function follow(host: HTMLElement, preview: HTMLElement) {
   const face = enlargedFace(host);
-  const target = face ?? host.querySelector<HTMLElement>(".player-card-media,.card-back-art") ?? host;
+  const deck = host.closest<HTMLElement>(".deck-slot");
+  const target = face ?? deck ?? host.querySelector<HTMLElement>(".player-card-media") ?? host;
   const middleware = [
     offset(9), flip({ padding: 10, crossAxis: false, fallbackAxisSideDirection: "start" }), shift({ padding: 10 }),
     size({ padding: 10, apply({ availableHeight, elements }) {
@@ -35,7 +36,7 @@ function follow(host: HTMLElement, preview: HTMLElement) {
   let active = true;
   preview.style.visibility = "hidden";
   const stop = autoUpdate(target, preview, () => {
-    void computePosition(target, preview, { strategy: "fixed", placement: "right", middleware }).then(({ x, y }) => {
+    void computePosition(target, preview, { strategy: "fixed", placement: deck ? "top" : "right", middleware }).then(({ x, y }) => {
       if (active) Object.assign(preview.style, { left: `${x}px`, top: `${y}px`, visibility: "visible" });
     });
   }, { animationFrame: !!face });

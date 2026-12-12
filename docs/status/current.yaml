@@ -4,9 +4,9 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "绯夜共享场域；横竖屏同局，支持 PWA、静音与减少动态"
 current_focus:
-  task_id: "WEB-039"
+  task_id: "WEB-040"
   status: done
-  summary: "绯夜牌桌支持按目标选择并确认技能。开宴留空由服务端私密随机；手填安全整数保留 0，输入旁、公开列表及待席页提示可预测性，不显示种子值。"
+  summary: "四字阶段和追加标记不挤动座席，抽牌提示不遮相邻牌。按当下授权从桌心或持有人座席选择装备。"
   next_action: "与新版 Core、Server 保持配套；旧版绯夜客户端留空仍会发送种子。复核真机触控、全屏、音频与安装。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
 # WEB-037 已完成：狐面隐名、朱墨行动指引和桌心点名攻击。右上角浮窗可悬停操作，离席另行确认。游戏禁选，输入框保留编辑，房号可点按复制。

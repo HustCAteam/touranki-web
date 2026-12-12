@@ -106,6 +106,177 @@ for (const count of [3,5,8]) test(`${count} 人场域：切边、骰具、六地
   expect(requests).toHaveLength(0);
 });
 
+async function resizeTable(page: Page, width: number, height: number) {
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(() => document.querySelector(".app")?.clientHeight === innerHeight);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+}
+
+function frames(page: Page, selector: string) {
+  return page.locator(selector).evaluateAll(elements => elements.map(element => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return [x,y,width,height];
+  }));
+}
+
+test("回合开始和回合结束带追加标记时，题签、七席和工具不移位",async({page},info)=>{
+  const view=position(8,true);
+  const {emit,requests}=await mount(page,view);
+  const header=()=>frames(page,".round, .round .brand, .table-status, .player-dock .player-seal, .tool-trigger");
+  const change=(step:string, extra:boolean) => emit({...view,seq:++view.seq,legal_actions:[],state:{...view.state,
+    turn:{player:me,step,extra_turns:extra ? 1 : 0,extra_turn_queue:extra ? ["p2"] : []}}});
+  for(const [width,height] of sizes) {
+    await resizeTable(page,width,height);
+    const before=await header();
+    for(const step of ["turn_start","turn_end"]) {
+      change(step,true);
+      await expect(page.locator(".status-phase")).toHaveText(step==="turn_start"?"回合开始":"回合结束");
+      await expect(page.locator(".table-status small")).toHaveText("追加");
+      expect(await header(),`${width}×${height}: ${step}`).toEqual(before);
+      const visible=await page.locator(".table-status").evaluate(button=>
+        [...button.querySelectorAll(".status-round,.status-phase,small")].every(el=>{
+          const r=el.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(r.right-1,r.bottom-1));
+        }));
+      expect(visible,`${width}×${height}: 阶段文字不能被斜边裁掉`).toBe(true);
+    }
+    if(process.env.TOURANKI_SHOTS && [320,390,568,844,1366].includes(width))
+      await page.locator(".masthead").screenshot({path:info.outputPath(`extra-${width}.png`),animations:"disabled"});
+    change("attack",false);
+    await expect(page.locator(".table-status small")).toHaveCount(0);
+    expect(await header()).toEqual(before);
+  }
+  expect(requests).toHaveLength(0);
+});
+
+function atPlace(view: StateMessage, place: string) {
+  const {players,board,turn}=view.state;
+  const here=board.places.find(p=>p.place===place)!;
+  players[0]!.slot=here.slot;
+  turn.step="area";
+  for (const p of board.places) p.players=players.filter(player=>player.slot===p.slot).map(player=>player.id);
+}
+
+test("人村三堆、单堆和抽牌询问：印记留在牌背内，悬签不遮牌，手牌及弃牌不挪动",async({page},info)=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const view=position(8,true);
+  atPlace(view,"human_village");
+  const pass={type:"pass"};
+  view.legal_actions=[pass];
+  const {emit,requests}=await mount(page,view);
+  const all=["hakurei","moriya","kleinji"].map(deck=>({type:"area",place:"human_village",deck}));
+  const geometry=()=>frames(page,".deck,.deck .card-back-art,.deck-name,.discard-pile,.hand-card");
+  const deck=page.locator(".deck-moriya");
+  const marks=page.locator(".deck .action-mark");
+  for(const [width,height] of sizes) {
+    await resizeTable(page,width,height);
+    const before=await geometry();
+    emit({...view,seq:++view.seq,legal_actions:[pass,...all]});
+    await expect(marks).toHaveCount(3);
+    const fits=await marks.evaluateAll(stamps=>stamps.every(stamp=>{
+      const card=stamp.parentElement!.querySelector(".card-back-art")!.getBoundingClientRect();
+      const label=stamp.querySelector("span")!.getBoundingClientRect();
+      const cue=stamp.getBoundingClientRect();
+      return card.width>=24 && [label,cue].every(r=>r.left>=card.left-.1 && r.right<=card.right+.1 &&
+        r.top>=card.top-.1 && r.bottom<=card.bottom+.1);
+    }));
+    expect(fits,`${width}×${height}: 抽牌提示越过牌背`).toBe(true);
+    if(process.env.TOURANKI_SHOTS && [320,390,568,844,1366].includes(width))
+      await page.screenshot({path:info.outputPath(`village-${width}.png`),animations:"disabled"});
+    await deck.hover();
+    const tip=page.getByRole("tooltip");
+    await expect(tip).toBeVisible();
+    const box=(await tip.boundingBox())!;
+    expect(box.y+box.height).toBeLessThanOrEqual((await deck.boundingBox())!.y);
+    expect(await geometry(),`${width}×${height}: 抽牌悬停`).toEqual(before);
+    await page.mouse.move(1,1);
+    emit({...view,seq:++view.seq,legal_actions:[pass,all[1]]});
+    await expect(marks).toHaveCount(1);
+    expect(await geometry()).toEqual(before);
+    emit({...view,seq:++view.seq});
+    await expect(marks).toHaveCount(0);
+  }
+  const draw={type:"respond",prompt_id:"pick-deck",value:"moriya",extension:0};
+  emit({...view,seq:++view.seq,pending:{player:me,prompt_id:draw.prompt_id,kind:"choose_deck",text:"选择牌堆",
+    options:[{label:"守矢",value:draw.value}],allow_pass:false},legal_actions:[draw]});
+  await expect(marks).toHaveCount(1);
+  await deck.click();
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([draw]);
+});
+
+test("魔法之森只列可夺取的装备，区分同名持有人、撤权、无装备与放弃",async({page},info)=>{
+  const view=position(5);
+  atPlace(view,"magic_forest");
+  const pendulum="hakurei_pendulum",gungnir="hakurei_gungnir";
+  view.state.players[0]!.equipment=[pendulum];
+  view.state.players[1]!.equipment=[pendulum,"hakurei_pocket_watch"];
+  view.state.players[2]!.equipment=[gungnir];
+  const decline={type:"area",place:"magic_forest"}, pass={type:"pass"};
+  const take={...decline,card:pendulum,extra:{source:0}},other={...decline,card:gungnir};
+  view.legal_actions=[decline,take,other,pass];
+  const {requests,emit}=await mount(page,view);
+  const row=page.getByRole("group",{name:"可选装备"});
+  const first=row.getByRole("button",{name:/小满.*灵摆/});
+  await expect(row.getByRole("button")).toHaveCount(2);
+  await expect(page.locator(".table-focus")).toContainText("选择一件装备夺取");
+  await expect(page.locator(".seat-equipment .is-draggable")).toHaveCount(2);
+  await expect(page.locator(".private-strip .is-draggable")).toHaveCount(0);
+  await expect(row.getByRole("button",{name:/椿.*冈格尼尔/})).toBeVisible();
+  const skip=page.getByRole("button",{name:"跳过场所行动"});
+  for(const [width,height] of [[1366,768],[844,390],[390,844],[568,320],[320,480]] as const) {
+    await resizeTable(page,width,height);
+    for(const control of [first,skip]) {
+      expect(await control.evaluate(button=>{
+        const r=button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }),`${width}×${height}: 装备和跳过均可触及`).toBe(true);
+    }
+    if(process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath(`forest-${width}.png`),animations:"disabled"});
+  }
+  emit({...view,legal_actions:[decline,pass]});
+  await expect(row).toHaveCount(0);
+  await expect(page.locator(".table-focus")).toContainText("没有可夺取的装备");
+  await expect(page.locator(".seat-equipment .is-draggable")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"不夺取装备"})).toBeVisible();
+  expect(requests).toHaveLength(0);
+  emit({...view,legal_actions:[decline,take,pass]});
+  await expect(row.getByRole("button")).toHaveCount(1);
+  await first.press("Enter");
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([take]);
+  emit({...view,seq:2,legal_actions:[decline,pass]});
+  await page.getByRole("button",{name:"不夺取装备"}).click();
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([take,decline]);
+});
+
+test("卡牌效果的原持有人不是装备持有人；战利品可指向已退场的同名装备",async({page})=>{
+  const view=position(4);
+  const card="hakurei_pendulum";
+  view.state.players[2]!.equipment=[card];
+  const answer={type:"respond",prompt_id:"treasure",value:card,extra:{keep:1}};
+  view.pending={player:me,prompt_id:answer.prompt_id,kind:"choose_equipment",text:"选择场上的一件装备据为己有",
+    options:[{label:"灵摆",value:card},{label:"未授权",value:"hakurei_gungnir"}],allow_pass:false,
+    context:{owner:me,reason:"card_effect"}};
+  view.legal_actions=[answer];
+  const {requests,emit}=await mount(page,view);
+  const row=page.getByRole("group",{name:"可选装备"});
+  await expect(row.getByRole("button")).toHaveCount(1);
+  const option=row.getByRole("button",{name:/椿.*灵摆/});
+  await option.hover();
+  await expect(page.getByRole("tooltip")).toContainText("灵摆");
+  expect(requests).toHaveLength(0);
+  await option.click();
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([answer]);
+  const loot={...answer,prompt_id:"loot",extra:{keep:2}};
+  view.state.players[1]!.equipment=[card];
+  view.state.players[1]!.alive=false;
+  emit({...view,seq:2,legal_actions:[loot],pending:{...view.pending,prompt_id:loot.prompt_id,text:"选择一件战利品",context:{player:"p1"}}});
+  await expect(row.getByRole("button",{name:/小满.*灵摆/})).toBeVisible();
+  const source=page.locator('[data-player-id="p1"] .seat-equipment .is-draggable');
+  await expect(page.locator(".seat-equipment .is-draggable")).toHaveCount(1);
+  await source.dragTo(page.locator(".player-panel.is-me .player-seal"));
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([answer,loot]);
+});
+
 test("行动标记不挤动名号和数值，公开入口在阴影立绘上方可点击", async({page}) => {
   const view = position(5);
   const reveal = {type:"reveal"};
@@ -412,7 +583,7 @@ test("回合开始询问给出真实效果，续问直接展示可拿的装备�
   const choice={type:"respond",prompt_id:"equip",value:"hakurei_pendulum",extra:23};
   emit({...view,seq:2,legal_actions:[choice],pending:{...view.pending,prompt_id:"equip",kind:"choose_equipment",
     text:"选择获得场上的一件装备",context:{ability,effect:"equipment"},options:[{value:choice.value,label:"灵摆"}]}});
-  await center.getByRole("button",{name:"灵摆"}).click();
+  await center.getByRole("button",{name:/小满.*灵摆/}).click();
   await expect.poll(()=>requests[1]?.action).toEqual(choice);
 });
 

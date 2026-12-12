@@ -5,7 +5,7 @@ import { DieShape, equipmentKey } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
 import { AnimatedNumber } from "./animated-number.tsx";
 import { CardFace, ReviewedText, cardImage, tip } from "./assets.tsx";
-import { EquipmentCard } from "./cards.tsx";
+import { EquipmentCard, EquipmentOption } from "./cards.tsx";
 import { armDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
 import { GLOSSARY, cardCopy, cardEffect, roleCopy } from "./glossary.ts";
@@ -74,26 +74,28 @@ function TurnOptions({ pending, response, tableActions, onRespond, onAction, lab
   useLayoutEffect(() => { setHost(document.getElementById("turn-options")); }, []);
   const canPass = pending?.allow_pass && !pending.options.some((option) => option.value === false);
   if (!tableActions.length && !response && !pending?.options.length && !canPass) return null;
-  const controls = <div className={`turn-options${pending?.context?.ability ? " is-spell" : ""}`} onKeyDown={preventRepeat}>
+  const equipment = tableActions.some(item => item.equipment);
+  const controls = <div className={`turn-options${pending?.context?.ability ? " is-spell" : ""}`} onKeyDown={preventRepeat}
+    role={equipment ? "group" : undefined} aria-label={equipment ? "可选装备" : undefined}>
     {response && <button type="button" className="spell-accept" onClick={() => onAction(response)}>
       {response.label === "使用" ? "发动" : response.label}
     </button>}
-    {tableActions.map((action, index) => (
-      <button key={index} type="button" data-phase-control className={`hud-phase-button is-${action.kind}`} onClick={() => onAction(action)}>
-        {action.label}
-      </button>
-    ))}
-    {pending && <div className="hud-pending-choices" role="group" aria-label={pending.text}>
+    {tableActions.map((item, index) => item.equipment
+      ? <EquipmentOption key={index} {...item.equipment}
+          label={item.action.type === "area" ? labelOf(item.equipment.card) : item.label || labelOf(item.equipment.card)}
+          onChoose={() => onAction(item)} />
+      : <button key={index} type="button" data-phase-control className={`hud-phase-button is-${item.kind}`} onClick={() => onAction(item)}>
+          {item.label}
+        </button>)}
+    {pending && (pending.options.length > 0 || canPass) && <div className="hud-pending-choices" role="group" aria-label={pending.text}>
       {pending.options.map((option, index) => {
         const dice = pending.kind === "choose_dice" && typeof option.value === "object" && option.value !== null
           ? option.value as { die?: string; face?: number } : null;
-        const equipment = pending.kind === "choose_equipment" && typeof option.value === "string" ? option.value : null;
         const mode = pending.kind === "choose_mode" && typeof option.value === "string" ? option.value : undefined;
         return <button type="button" className={`choice-token${option.value === true ? " is-accept" : ""}`} data-mode={mode}
           key={`${pending.prompt_id}-${index}`} onClick={() => onRespond(option.value)}>
           {(dice?.die === "d4" || dice?.die === "d6") && <DieShape kind={dice.die} value={dice.face ?? ""} />}
-          {equipment && <CardFace id={equipment} alt="" />}
-          <span>{option.label || (equipment && labelOf(equipment))}</span>
+          <span>{option.label}</span>
         </button>;
       })}
       {canPass && <button type="button" className="choice-token is-pass" data-phase-control onClick={() => onRespond(undefined)}>跳过</button>}

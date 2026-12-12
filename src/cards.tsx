@@ -48,6 +48,7 @@ const marks = {
   "施术": "M16 1 20 11 31 16 20 21 16 31 12 21 1 16 12 11ZM16 8 13 13 7 16 13 19 16 24 19 19 25 16 19 13ZM16 13 19 16 16 19 13 16Z",
   "攻击": "M16 0 19 10 16 8 13 10ZM32 16 22 19 24 16 22 13ZM16 32 13 22 16 24 19 22ZM0 16 10 13 8 16 10 19ZM16 11 21 16 16 21 11 16Z",
   "选择": "M16 3 28 16 16 29 4 16ZM16 8 9 16 16 24 23 16ZM16 12 20 16 16 20 12 16Z",
+  "不夺取": "M4 14H28V18H4Z",
   "移动": "M16 2 25 25 16 20 7 25ZM16 9 16 17 21 20Z",
   "抽牌": "M6 9 11 9 11 22 21 22 21 26 6 26ZM13 5 26 5 26 20 13 20ZM19.5 8 16 12.5 19.5 17 23 12.5Z",
   "交付": "M3 7H29V25H3ZM4 9 16 20 28 9 16 16Z",
@@ -74,14 +75,15 @@ export function PlaceSpot({ place, occupants, current, me, turn, actions, player
   const drop = drag?.payload.actions.has(id);
   const legal = Boolean(drop || (!drag && actions.length));
   const spell = drop ? drag?.payload.visual === "spell" : actions[0]?.visual === "ability";
+  const decline = !drop && actions.length === 1 && actions[0]!.action.type === "area" && actions[0]!.action.place === "magic_forest";
   const info = placeInfo(place);
   return <div className={`board-place${current ? " is-current" : ""}${moving && occupants.some(p => p.id === moving) ? " is-arriving" : ""}`} data-slot={place.slot}>
     <Choice name={place.name} actions={actions} onAction={onAction}>{activate =>
       <button type="button" className={`place-card place-${place.place}${legal ? " is-targetable" : ""}`}
-        data-drop={id} data-tip-open={!legal ? "" : undefined} aria-label={legal ? `选择${place.name}` : `查看${place.name}`}
+        data-drop={id} data-tip-open={!legal ? "" : undefined} aria-label={!legal ? `查看${place.name}` : decline ? "不夺取装备" : `选择${place.name}`}
         onClick={drop ? () => onDrop(id) : legal ? activate : undefined} {...info}>
         <img src={`/materials/icon_${place.place}.webp`} alt="" draggable={false} onError={cardFallback} />
-        {legal && <ActionMark label={spell ? "施术" : drop || actions[0]?.action.type === "move" ? "移动" : "选择"} />}
+        {legal && <ActionMark label={spell ? "施术" : decline ? "不夺取" : drop || actions[0]?.action.type === "move" ? "移动" : "选择"} />}
         <span className="place-title"><ruby>{place.name}<rt>{PLACE_STYLE[place.place]?.kana}</rt></ruby>
           <b aria-label={`到达点数：${place.numbers.join("、")}`}>{place.numbers.join("·")}</b>
         </span>
@@ -170,18 +172,36 @@ export function PlayerSeal({ player, isTurn, isMe, privateRole, onDragStart, onR
   </button>;
 }
 
+function equipmentTip(id: string, label: string) {
+  const reviewed = cardCopy(id);
+  return tip({ title: label, kicker: "装备", titleRuns: reviewed?.nameRuns, reviewLines: reviewed?.lines,
+    image: cardImage(id) ?? undefined, color: cardAccent(id) });
+}
+
+// An option previews the card, but is not a physical source or destination for the transfer animation.
+export function EquipmentOption({ card, holder, label, onChoose }: {
+  card: string; holder: PlayerState | undefined; label: string; onChoose: () => void;
+}) {
+  return <button type="button" className="equipment-option" onClick={onChoose} {...equipmentTip(card, label)}>
+    <CardFace id={card} alt="" />
+    <span>
+      {holder && <small><i className="seat-badge" data-seat={holder.seat}>{holder.seat + 1}</i>
+        <span translate="no">{holder.name}</span></small>}
+      <strong>{label}</strong>
+    </span>
+  </button>;
+}
+
 export function EquipmentCard({ id, label, tilt, owner, droppable, onDropTap, onDragStart, onActivate }: {
   id: string; label: string; tilt?: number | undefined; owner?: string | undefined; droppable?: boolean | undefined;
   onDropTap?: (() => void) | undefined; onDragStart?: ((event: React.PointerEvent) => void) | undefined;
   onActivate?: (() => void) | undefined;
 }) {
-  const reviewed = cardCopy(id);
   const inspect = !droppable && !onDragStart && !onActivate;
   return <button type="button" style={{ "--tilt": `${tilt ?? 0}deg` } as React.CSSProperties}
     data-equipment-card={id} data-card-owner={owner} data-tip-open={inspect ? "" : undefined}
     aria-haspopup={inspect ? "dialog" : undefined} aria-label={label}
-    {...tip({ title: label, kicker: "装备", titleRuns: reviewed?.nameRuns, reviewLines: reviewed?.lines,
-      image: cardImage(id) ?? undefined, color: cardAccent(id) })}
+    {...equipmentTip(id, label)}
     className={`equip-card${droppable ? " is-droppable" : ""}${onDragStart ? " is-draggable" : ""}`}
     onPointerDown={onDragStart} onClick={e => { if (droppable) onDropTap?.(); else if (!onDragStart || !e.detail) onActivate?.(); }}>
     <CardFace id={id} alt={label}>{label}</CardFace>

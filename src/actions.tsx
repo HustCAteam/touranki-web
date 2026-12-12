@@ -4,7 +4,7 @@ import { cardImage } from "./assets.tsx";
 import { abilityName, cardName } from "./glossary.ts";
 import { placeDropId, playerDropId, tableDropId } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
-import type { LegalAction, Pending, State } from "./types.ts";
+import type { LegalAction, Pending, PlayerState, State } from "./types.ts";
 
 export type ActionVisual = "dice" | "area" | "attack" | "ability" | "pass" | "reveal" | "action";
 
@@ -23,6 +23,7 @@ export interface ObjectAction {
   action: LegalAction;
   kind: "primary" | "danger" | "ghost" | "normal";
   visual: ActionVisual;
+  equipment?: { card: string; holder: PlayerState | undefined };
 }
 
 export interface DragSources {
@@ -125,13 +126,13 @@ export function buildDragSources(
   }
 
   function addEquipment(card: string, label: string, action: LegalAction, owner?: string): void {
-    const holders = state.players.filter((player) => player.equipment.includes(card) && (!owner || player.id === owner));
+    const forest = action.type === "area" && action.place === "magic_forest";
+    const holders = state.players.filter(player => (!owner || player.id === owner) &&
+      (!forest || (player.id !== me && player.alive)) && player.equipment.includes(card));
     const holder = holders.length === 1 ? holders[0] : undefined;
-    if (!holder) {
-      // 投影未标明唯一持有人时保留原选项，不给同名的每件装备装上同一个动作。
-      table.push({ label, action, kind: "normal", visual: "action" });
-      return;
-    }
+    // 桌心始终有选择入口；只有持有人唯一时，才让对应席位的实物也能点取或拖取。
+    table.push({ label, action, kind: "normal", visual: "action", equipment: { card, holder } });
+    if (!holder) return;
     const key = equipmentKey(holder.id, card);
     let payload = equipment.get(key);
     if (!payload) {
@@ -230,8 +231,10 @@ export function buildDragSources(
           addObjectAction(places, value, { label, action, kind: "normal", visual: pending.context?.ability ? "ability" : "area" });
         } else if (pending.kind === "choose_deck" && typeof value === "string" && Object.hasOwn(DECK_LABEL, value)) {
           addDeck(value, label, action);
-        } else if (pending.kind === "choose_equipment" && !pending.context?.ability && typeof value === "string") {
-          addEquipment(value, label, action, action.target ?? pending.context?.owner);
+        } else if (pending.kind === "choose_equipment" && typeof value === "string") {
+          // context.owner 是效果牌的原持有者。战利品来自退场者，技能可能已经选定了装备持有人。
+          const ctx = pending.context;
+          addEquipment(value, label, action, action.target ?? ctx?.player ?? (ctx?.ability ? ctx.params?.target : undefined));
         } else if (pending.kind === "roll_dice" && value === true) {
           table.push({ label, action, kind: "primary", visual: "dice" });
         } else if (pending.kind === "yes_no" && value === true && pending.context?.ability) {

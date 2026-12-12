@@ -37,6 +37,7 @@ async function mountArrival(page: Page): Promise<void> {
         React.createElement(PlaceArrivalNotice, {
           place,
           requiresAction,
+          hasEquipment: false,
           onDismiss: () => root.render(null),
         }),
         React.createElement(TooltipLayer),

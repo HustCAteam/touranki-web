@@ -51,9 +51,13 @@ export function PhasePassControl({ action }: { action: PhaseNoticeAction }) {
   return <section className="phase-pass-control" aria-label="阶段操作"><PhaseNoticeButton action={action} /></section>;
 }
 
-export function PlaceArrivalNotice({ place, requiresAction, onDismiss, phaseAction }: {
+export function PlaceArrivalNotice({ place, requiresAction, onDismiss, phaseAction, hasEquipment }: {
   place: PlaceState; requiresAction: boolean; onDismiss: () => void; phaseAction?: PhaseNoticeAction | undefined;
+  hasEquipment: boolean;
 }) {
+  const effect = place.place === "magic_forest"
+    ? hasEquipment ? "选择一件装备夺取" : "没有可夺取的装备"
+    : PLACE_EFFECT[place.place];
   useEffect(() => {
     if (requiresAction) return;
     const timer = window.setTimeout(onDismiss, 4200);
@@ -66,7 +70,7 @@ export function PlaceArrivalNotice({ place, requiresAction, onDismiss, phaseActi
         onClick={requiresAction ? undefined : onDismiss} onKeyDown={e => {
           if (!requiresAction && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onDismiss(); }
         }}>
-        <h2>{place.name}</h2><p className="place-arrival-effect-copy">{PLACE_EFFECT[place.place]}</p>
+        <h2>{place.name}</h2><p className="place-arrival-effect-copy">{effect}</p>
       </div>
       {phaseAction && <PhaseNoticeButton action={phaseAction} />}
     </div>

@@ -145,7 +145,6 @@
 }
 .turn-options .hud-phase-button.is-danger { background: #89182d; }
 .turn-options button:focus-visible { outline-offset: -4px; }
-.choice-token .card-face { height: 2.7em; width: auto; object-fit: contain; }
 .choice-token .die-model { --die: 2.7em; }
 .object-actions[open] { display: grid; gap: 8px; min-width: min(260px, 90vw); }
 .object-actions h2 { font-size: 1.1em; }

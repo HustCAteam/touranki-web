@@ -48,9 +48,7 @@ function remainingPrompt(pending: Pending | null, legal: LegalAction[], sources:
   for (const collection of [sources.places, sources.players]) {
     for (const choices of collection.values()) for (const item of choices) mapped.add(item.action);
   }
-  for (const collection of [sources.decks, sources.equipment]) {
-    for (const payload of collection.values()) for (const item of payload.actions.values()) mapped.add(item);
-  }
+  for (const payload of sources.decks.values()) for (const item of payload.actions.values()) mapped.add(item);
   const options = pending.options.filter(option => {
     const match = promptLegalAction(legal, pending, option.value);
     return match && !mapped.has(match);
@@ -108,6 +106,7 @@ export function App() {
   const own = !!current && current.id === state?.turn.player;
   const dice = mine?.table.filter(a => a.visual === "dice") ?? [];
   const passes = mine?.table.filter(a => a.visual === "pass") ?? [];
+  const hasEquipment = mine?.table.some(item => item.equipment) ?? false;
   const target = state?.players.find(p => p.id === choices?.[0]?.target)?.name ?? "";
   const spell = choices?.[0]?.type === "ability" ? choices[0].ability : undefined;
   const retarget = spell && mine?.abilityDrags.get(spell);
@@ -253,8 +252,8 @@ export function App() {
               {candidates && candidates.length > 0 && <small className="move-candidates">{candidates.join("　")}</small>}
             </p>}
             {waiting && !locked && !promptText && <span className="waiting-text">{waiting}</span>}
-            {arrival && <PlaceArrivalNotice place={arrival} requiresAction={!!mine?.players.size || !!mine?.decks.size || !!mine?.places.size || !!mine?.equipment.size}
-              phaseAction={phaseAction} onDismiss={dismissNotice} />}
+            {arrival && <PlaceArrivalNotice place={arrival} requiresAction={!!mine?.players.size || !!mine?.decks.size || !!mine?.places.size || hasEquipment}
+              hasEquipment={hasEquipment} phaseAction={phaseAction} onDismiss={dismissNotice} />}
             {attack && <AttackPhaseNotice phaseAction={phaseAction} onDismiss={dismissNotice}
               players={state.players} actions={playerActions} onAction={sendObject}
               group={!!mine?.table.some(o => o.visual === "attack")} />}
