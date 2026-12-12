@@ -91,10 +91,12 @@ function TurnOptions({ pending, response, tableActions, onRespond, onAction, lab
       {pending.options.map((option, index) => {
         const dice = pending.kind === "choose_dice" && typeof option.value === "object" && option.value !== null
           ? option.value as { die?: string; face?: number } : null;
-        const mode = pending.kind === "choose_mode" && typeof option.value === "string" ? option.value : undefined;
+        const mode = pending.kind === "discard_card" ? "discard" :
+          pending.kind === "choose_mode" && typeof option.value === "string" ? option.value : undefined;
         return <button type="button" className={`choice-token${option.value === true ? " is-accept" : ""}`} data-mode={mode}
           key={`${pending.prompt_id}-${index}`} onClick={() => onRespond(option.value)}>
           {(dice?.die === "d4" || dice?.die === "d6") && <DieShape kind={dice.die} value={dice.face ?? ""} />}
+          {mode === "discard" && <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16v5h18v-5M12 3v13m-6-6 6 6 6-6"/></svg>}
           <span>{option.label}</span>
         </button>;
       })}
@@ -186,6 +188,7 @@ export function HandFan({
   pending: Pending | null;
 }) {
   const transient = pendingCard && !pendingInHand ? pendingCard : null;
+  const pendingLabel = pending?.kind === "discard_card" ? "待弃牌" : "待处理";
   const pendingIndex = pendingCard && pendingInHand ? handCards.findIndex(card => card.id === pendingCard.id) : -1;
   const useCard = pending?.kind === "yes_no" && !pending.context?.ability && pending.options.find((option) => option.value === true);
   const stripCount = equipmentCards.length + Number(activeProtection);
@@ -237,13 +240,13 @@ export function HandFan({
           }
         } : undefined}
         {...tip({
-          title, kicker: temporary ? "待处理" : "手牌", summary: copy ? undefined : cardEffect(card.id, card.text),
+          title, kicker: temporary ? pendingLabel : "手牌", summary: copy ? undefined : cardEffect(card.id, card.text),
           detail: actions?.length === 1 ? "拖给目标，或拖到桌心打出" : actionLabel,
           detailLabel: "操作", titleRuns: copy?.nameRuns, reviewLines: copy?.lines,
           image: cardImage(card.id) ?? undefined, color: cardAccent(card.id), layout: "card",
         })}>
         <CardFace id={card.id} alt={`${title}卡面`}><figcaption>{title}</figcaption></CardFace>
-        {temporary && <span>待处理</span>}
+        {temporary && <span>{pendingLabel}</span>}
       </figure>
     );
   }

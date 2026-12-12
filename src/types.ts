@@ -88,6 +88,7 @@ export interface DeckState {
   remaining: number;
   discard: number;
   discard_visible: boolean;
+  discard_cards?: string[];
 }
 
 export interface WinnerState {
@@ -267,6 +268,20 @@ export interface EventsMessage {
   events: GameEvent[];
 }
 
+export interface ChatLine {
+  id: number;
+  player_id: string;
+  name: string;
+  text: string;
+  sent_at: string;
+}
+
+export interface ChatMessage {
+  type: "chat";
+  room_id: string;
+  messages: ChatLine[];
+}
+
 export interface ResponseMessage {
   type: "response";
   request_id: string;
@@ -291,6 +306,7 @@ export type ServerMessage =
   | RoomMessage
   | StateMessage
   | EventsMessage
+  | ChatMessage
   | ResponseMessage
   | PongMessage
   | ErrorMessage;

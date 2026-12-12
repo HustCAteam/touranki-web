@@ -3,6 +3,7 @@ import { api, ApiError, sameValue, TableSocket } from "./api.ts";
 import type { ConnectionStatus, RoomStateData } from "./api.ts";
 import { eventText } from "./format.ts";
 import type {
+  ChatLine,
   GameEvent,
   LegalAction,
   Pending,
@@ -20,6 +21,7 @@ export interface LogEntry {
   /** 本收件人在同一 seq 中看到的原始次序，从 0 开始。 */
   index: number;
   hidden: boolean;
+  related: boolean;
   text: string;
   at: number;
 }
@@ -42,6 +44,8 @@ export interface PresentationFrame {
   events: GameEvent[];
 }
 
+export type PlayerTotals = { turns: number; dealt: number; taken: number; defeats: number };
+
 export interface TableSnapshot {
   me: Session | null;
   roomId: string | null;
@@ -51,6 +55,8 @@ export interface TableSnapshot {
   pending: Pending | null;
   seq: number;
   log: LogEntry[];
+  totals: ReadonlyMap<string, PlayerTotals> | null;
+  chat: ChatLine[];
   /** 未播完的原子动作快照；按回合顺序消费，不丢弃尚未展示的帧。 */
   frames: PresentationFrame[];
   /** Core 下发的合法动作（原样回发）；空数组＝只能等待。 */
@@ -72,6 +78,7 @@ type Listener = () => void;
 const SESSION_KEY = "touranki.session";
 const ROOM_KEY = "touranki.room";
 const LOG_LIMIT = 240;
+const CHAT_LIMIT = 80;
 const REQUEST_TIMEOUT_MS = 10_000;
 
 type Projection = Pick<TableSnapshot, "seq" | "state" | "priv" | "pending" | "waitingFor" | "room" | "cards" | "log">;
@@ -79,7 +86,7 @@ type Projection = Pick<TableSnapshot, "seq" | "state" | "priv" | "pending" | "wa
 function emptyGame() {
   return {
     state: null, priv: null, pending: null, seq: 0, waitingFor: "", synced: false,
-    log: [], frames: [], legal: [], cards: {},
+    log: [], totals: null, frames: [], legal: [], cards: {},
   };
 }
 
@@ -112,8 +119,39 @@ function collectCards(
   return cards;
 }
 
+function relatedTo(event: GameEvent, me: string): boolean {
+  const data = event.data;
+  if (event.to?.includes(me)) return true;
+  if (!data) return false;
+  // 宣言的公共版本无递牌者 ID；只有交付双方的投影带卡号。
+  return data.player === me || data.by === me || data.target === me || data.judge === me ||
+    (event.type === "klein_resolved" && !!data.card_id) ||
+    (Array.isArray(data.winners) && data.winners.some(winner => winner.player === me));
+}
+
+/** Only the final since_seq=0 snapshot covers the entire match. Never sum a clipped log or replayed WS batches. */
+function matchTotals(players: State["players"], events: GameEvent[]) {
+  const totals = new Map<string, PlayerTotals>();
+  for (const player of players) totals.set(player.id, { turns: 0, dealt: 0, taken: 0, defeats: 0 });
+  for (const { type, visibility, data } of events) {
+    if (visibility !== "public" || typeof data?.player !== "string") continue;
+    const target = totals.get(data.player);
+    if (!target) continue;
+    if (type === "turn_started") target.turns++;
+    if (type !== "damage" && type !== "died") continue;
+    const source = typeof data.by === "string" && data.by !== data.player ? totals.get(data.by) : undefined;
+    if (type === "died") {
+      if (source) source.defeats++;
+    } else if (typeof data.amount === "number") {
+      target.taken += data.amount;
+      if (source) source.dealt += data.amount;
+    }
+  }
+  return totals;
+}
+
 /** since_seq 从整批边界开始。相同内容的两次投掷是两条记录，而非重复消息。 */
-function logBatch(events: GameEvent[], context: Parameters<typeof eventText>[1], live = false): LogEntry[] {
+function logBatch(events: GameEvent[], context: Parameters<typeof eventText>[1], me: string, live = false): LogEntry[] {
   const entries: LogEntry[] = [];
   if (!events.length) return entries;
   const start = live ? 0 : Math.max(0, events.length - LOG_LIMIT);
@@ -126,7 +164,7 @@ function logBatch(events: GameEvent[], context: Parameters<typeof eventText>[1],
     const index = i - first;
     entries.push({
       key: `${event.seq}:${index}`, seq: event.seq, index, at,
-      hidden: event.visibility !== "public", text: eventText(event, context),
+      hidden: event.visibility !== "public", related: relatedTo(event, me), text: eventText(event, context),
     });
   }
   return entries;
@@ -152,6 +190,19 @@ function mergeLog(current: LogEntry[], batch: LogEntry[]): LogEntry[] {
     }
   }
   return result.reverse();
+}
+
+/** 历史可在实时发言之后到达。常规单条消息不重排整个窗口。 */
+function mergeChat(current: ChatLine[], batch: ChatLine[]): ChatLine[] {
+  if (!batch.length) return current;
+  if (batch.length === 1 && batch[0]!.id > (current.at(-1)?.id ?? 0)) {
+    return current.length < CHAT_LIMIT ? current.concat(batch) : current.slice(1).concat(batch);
+  }
+  const byId = new Map<number, ChatLine>();
+  for (const line of current) byId.set(line.id, line);
+  for (const line of batch) byId.set(line.id, line);
+  if (byId.size === current.length) return current;
+  return Array.from(byId.values()).sort((a, b) => a.id - b.id).slice(-CHAT_LIMIT);
 }
 
 function logBefore(log: LogEntry[], seq: number): LogEntry[] {
@@ -189,13 +240,14 @@ function readJson<T>(storage: Storage, key: string): T | null {
 class TableStore {
   private snapshot: TableSnapshot = {
     ...emptyGame(),
-    me: null, roomId: null, room: null, status: "idle", authority: 0, sending: false, error: null,
+    me: null, roomId: null, room: null, chat: [], status: "idle", authority: 0, sending: false, error: null,
   };
 
   private readonly listeners = new Set<Listener>();
   private readonly socket: TableSocket;
   private toastTimer: number | undefined;
   private requestTimer: number | undefined;
+  private chatRequest: { id: string; finish: (error: string | null) => void } | null = null;
   private request: { id: string | null; seq: number; action: LegalAction; recipient: string | undefined } | null = null;
   private roomVersion = 0;
   private syncVersion = 0;
@@ -213,6 +265,7 @@ class TableStore {
       onMessage: (message) => this.applyMessage(message),
       onStatus: (status) => {
         ++this.syncVersion;
+        this.chatRequest?.finish("连接中断，请核对公屏后再发送。");
         this.clearRequest();
         this.changeAuthority({ status, synced: false, legal: [] });
       },
@@ -345,6 +398,29 @@ class TableStore {
     return true;
   }
 
+  /** 聊天不占用动作锁，回执也不改变牌桌授权。断线或超时不自动重发。 */
+  sendChat(roomId: string, text: string, done: (error: string | null) => void): void {
+    const { me, room, status } = this.snapshot;
+    if (status !== "online" || roomId !== room?.room_id || !room.players.some(p => p.player_id === me?.player_id)) {
+      return done("未连接到本房间");
+    }
+    if (this.chatRequest) return done("请等待上一条消息送达");
+    let id: string;
+    try {
+      id = this.socket.sendChat(roomId, text);
+    } catch (error) {
+      if (error instanceof ApiError) return done(error.message);
+      throw error;
+    }
+    const finish = (error: string | null) => {
+      window.clearTimeout(timer);
+      this.chatRequest = null;
+      done(error);
+    };
+    const timer = window.setTimeout(() => finish("尚未收到回执，请核对公屏后再发送。"), REQUEST_TIMEOUT_MS);
+    this.chatRequest = { id, finish };
+  }
+
   clearError(): void {
     this.patch({ error: null });
   }
@@ -390,7 +466,7 @@ class TableStore {
     const roomId = room?.room_id ?? null;
     if (roomId) sessionStorage.setItem(ROOM_KEY, JSON.stringify(roomId));
     else sessionStorage.removeItem(ROOM_KEY);
-    this.changeAuthority({ ...emptyGame(), me, roomId, room, error: null });
+    this.changeAuthority({ ...emptyGame(), me, roomId, room, chat: [], error: null });
     if (me) this.connect();
     else this.socket.close();
   }
@@ -469,8 +545,15 @@ class TableStore {
           return;
         }
         if (this.snapshot.seq > 0) this.socket.sync(this.snapshot.seq);
+        if (this.snapshot.roomId) this.socket.syncChat(this.snapshot.roomId);
         void this.refreshRoomState();
         break;
+      case "chat": {
+        if (message.room_id !== this.snapshot.roomId) break;
+        const chat = mergeChat(this.snapshot.chat, message.messages);
+        if (chat !== this.snapshot.chat) this.patch({ chat });
+        break;
+      }
       case "room":
         this.applyRoom(message.room);
         break;
@@ -485,6 +568,10 @@ class TableStore {
         if (this.snapshot.roomId) this.appendHistory(message.events);
         break;
       case "response":
+        if (this.chatRequest && message.request_id === this.chatRequest.id) {
+          this.chatRequest.finish(message.ok ? null : message.error?.message ?? "消息未送达");
+          break;
+        }
         if (!this.request || message.request_id !== this.request.id) break;
         if (message.ok) {
           // 应答只结清传输；动作锁由下一次状态推进、撤权或重新同步解除。
@@ -496,6 +583,10 @@ class TableStore {
         }
         break;
       case "error":
+        if (this.chatRequest && message.request_id === this.chatRequest.id) {
+          this.chatRequest.finish(message.message);
+          break;
+        }
         if (message.request_id) {
           if (message.request_id !== this.request?.id) break;
           this.clearRequest();
@@ -521,7 +612,7 @@ class TableStore {
     const events = realtime && data.seq <= this.lastFrameSeq ? [] : data.events ?? [];
     const cards = collectCards(current.cards, events, pending);
     const newFrame = realtime && events.length > 0;
-    const batch = logBatch(events, { state, room, cards }, newFrame);
+    const batch = logBatch(events, { state, room, cards }, current.me!.player_id, newFrame);
     const log = mergeLog(current.log, batch);
     let frames = current.frames;
 
@@ -580,6 +671,8 @@ class TableStore {
     }
     this.changeAuthority({
       seq: data.seq, state, room, priv, pending, legal, waitingFor, cards, log, frames,
+      totals: current.totals ?? (snapshotRoom?.phase === "finished" && data.state && data.events
+        ? matchTotals(data.state.players, data.events) : null),
       synced: current.status === "online" && (state !== null || room?.phase === "waiting"),
     });
     // A direct drop is scoped to exactly the next private, held-card prompt.
@@ -602,7 +695,7 @@ class TableStore {
     if (!events?.length) return;
     const { state, room, log } = this.snapshot;
     const cards = collectCards(this.snapshot.cards, events, null);
-    this.patch({ cards, log: mergeLog(log, logBatch(events, { state, room, cards })) });
+    this.patch({ cards, log: mergeLog(log, logBatch(events, { state, room, cards }, this.snapshot.me!.player_id)) });
   }
 
   private requireSession(): Session {

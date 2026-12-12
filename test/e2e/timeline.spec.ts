@@ -267,6 +267,21 @@ test("开局逐席落位，公开、退场和审判员先于全员结算", async
   await check({ busy: false, result, players: roster });
 });
 
+test("退场同时弃置扩展御柱与火鸟，飞牌期间守矢弃牌数量和顺序准确", async ({ page }) => {
+  const cards = ["expanded_onbashira", "moriya_phoenix"];
+  const before = players.map(p => p.id === "乙" ? { ...p, alive: false, equipment: cards } : p);
+  const moriya = { remaining: 8, discard: 0, discard_visible: true };
+  const { send, check } = await mount(page, {
+    ...start, state: { ...start.state, players: before, decks: { moriya } },
+  });
+  const discarded = { ...moriya, discard: 2, discard_cards: cards };
+  send({ ...start, seq: 2,
+    state: { ...start.state, players: before.map(p => ({ ...p, equipment: [] })), decks: { moriya: discarded } },
+    events: [{ type: "loot", seq: 2, visibility: "public", data: { player: "乙", cards } }],
+  });
+  await check({ busy: true, decks: { moriya: discarded }, cardEvents: [{ type: "loot" }] });
+});
+
 test("私有出示不翻转公共身份，装备夺取与宣言按授权逐拍入账", async ({ page }) => {
   const before = players.map(p => p.id === "乙" ? { ...p, equipment: ["hakurei_sake"] } : p);
   const entry = { seq: 1, card_id: "kleinji_a2", text: "白牌", direction: "drawn", held: false };

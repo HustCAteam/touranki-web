@@ -2,6 +2,7 @@ import { Component, createRef } from "react";
 import { createPortal } from "react-dom";
 import { cardImage } from "./assets.tsx";
 import { play } from "./audio.ts";
+import { deckOf } from "./glossary.ts";
 import type { GameEvent, State } from "./types.ts";
 import "./card-motion.css";
 
@@ -22,7 +23,6 @@ type Flight = Landing & { node: HTMLElement; animation: Animation; move: Move };
 type Contact = "flip" | "equip" | "discard" | "fan";
 
 const text = (value: unknown) => typeof value === "string" ? value : "";
-const deckOf = (id: string) => ["hakurei", "moriya", "kleinji"].find(deck => id.startsWith(`${deck}_`));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const instant = () => reduced.matches || document.documentElement.hasAttribute("data-reduced") || !Element.prototype.animate;
 

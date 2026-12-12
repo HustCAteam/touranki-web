@@ -45,6 +45,10 @@ const CAUSE_LABEL: Record<string, string> = {
   judge: "判定", setup: "开局", loot: "夺取", move: "移动",
 };
 
+export function declarationLabel(direction: unknown): string {
+  return direction === "obey" ? "遵从指示" : direction === "nothing" ? "什么都不会发生" : "";
+}
+
 export function eventText(event: GameEvent, ctx: TextContext): string {
   const data = event.data ?? {};
   const who = seatName(ctx, data.player);
@@ -72,15 +76,17 @@ export function eventText(event: GameEvent, ctx: TextContext): string {
     }
     case "reroll": return `${who} 掷回原地，重掷`;
     case "card_drawn": return `${who} 翻开「${cardLabel(ctx, data)}」`;
-    case "card_resolved": return `${who} 结算「${cardLabel(ctx, data)}」`;
+    case "card_resolved": return data.reason === "ineffective"
+      ? `${who} 弃置「${cardLabel(ctx, data)}」 · 未生效`
+      : `${who} 结算「${cardLabel(ctx, data)}」`;
     case "equipment_gained": return `${who} 获得装备「${cardLabel(ctx, data)}」`;
     case "equipment_lost": return `${who} 失去装备「${cardLabel(ctx, data)}」`;
     case "klein_drawn": return `${who} 抽到「${cardLabel(ctx, data)}」`;
     case "klein_given": return `${who} → ${seatName(ctx, data.target)}，交付「${cardLabel(ctx, data)}」`;
     case "klein_resolved": {
       // 公开的是收牌者的宣言，不是私牌卡面。交付双方另有获准的记忆记录。
-      const declaration = data.direction === "obey" ? "遵从指示" : data.direction === "nothing" ? "什么都不会发生" : "";
-      const from = data.giver ? `${seatName(ctx, data.giver)} → ${who}，` : "";
+      const declaration = declarationLabel(data.direction);
+      const from = data.giver ? `${seatName(ctx, data.giver)} → ` : "";
       return `${from}${who}${declaration ? ` 宣言「${declaration}」` : " 无处理宣言"}`;
     }
     case "damage":

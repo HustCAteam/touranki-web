@@ -38,6 +38,8 @@ def identity_and_guidance() -> None:
     with Image.open(ART / 'baika.webp') as source:
         source.thumbnail((1200, 800), Image.Resampling.LANCZOS)
         source.save(MATERIALS / 'baika.webp', quality=89, method=6)
+    with Image.open(ART / 'tsukikage.webp') as source:
+        source.convert('RGB').save(MATERIALS / 'tsukikage.webp', quality=86, method=6)
 
 
 def scenes() -> None:

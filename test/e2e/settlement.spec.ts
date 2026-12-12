@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Session, Room, LegalAction, ServerMessage, State } from "../../src/types.ts";
 import type { RoomStateData } from "../../src/api.ts";
 
-test("未公开身份的正常终局保持正面，迟到的旧快照不能回退结算", async ({ page, request }) => {
+test("未公开身份的终局只展示胜者抠像，旧快照不能回退战绩和名单", async ({ page, request }) => {
   async function api<T>(path: string, token?: string, data?: unknown): Promise<T> {
     const response = await request.fetch(`/api/v1${path}`, {
       method: data === undefined ? "GET" : "POST",
@@ -87,30 +87,61 @@ test("未公开身份的正常终局保持正面，迟到的旧快照不能回�
     return response;
   });
   await page.reload();
-  const cards = page.locator(".settlement-role-front img");
-  await expect(cards).toHaveCount(3);
+  const victory = page.getByRole("list", { name:"获胜者" });
+  const portrait = victory.locator("img");
+  await expect(portrait).toHaveCount(1);
   await expect.poll(() => requests.length).toBeGreaterThan(0);
   release();
   await Promise.all(requests);
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(cards).toHaveCount(3);
-  await expect(page.locator(".settlement-roster")).not.toContainText("正在翻开");
-  await expect(page.locator(".settlement-roster .is-winner")).toHaveText([/终局甲/]);
-  for (const { seat, role } of dealt) {
-    const card = cards.nth(seat);
-    await expect(card).toBeVisible();
-    await expect(card).toHaveAttribute("src", `/cards/${role.id}.webp`);
-    await expect(card).toHaveAttribute("alt", `${role.name}角色卡`);
-    await expect.poll(() => card.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(560);
+  await expect(portrait).toHaveCount(1);
+  await expect(portrait).toHaveAttribute("src", `/portraits/${dealt[0]!.role.id}-bust.webp`);
+  await expect(victory).toContainText("终局甲");
+  await expect(victory).not.toContainText("终局乙");
+  await page.getByRole("button", {name:"本局战绩"}).click();
+  const roster = page.getByRole("list", {name:"全员身份与胜负"});
+  for (const { seat, name, role } of dealt) {
+    const row = roster.getByRole("listitem").nth(seat);
+    await expect(row).toContainText(name);
+    await expect(row).toContainText(role.name);
   }
-  await expect(page.locator(".settlement-role-front").first()).toHaveCSS("transform", "none");
-  await expect(page.locator(".settlement-card").first()).toHaveCSS("transform", "none");
+  await expect(roster.getByRole("listitem").filter({hasText:"胜者"})).toHaveText([/终局甲/]);
+  await expect(page.getByRole("dialog").locator("img")).toHaveCount(0);
   await page.unrouteAll();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await expect(cards).toHaveCount(3);
-  await expect(page.locator(".settlement-card").first()).toHaveCSS("transform", "none");
+  await expect(portrait).toHaveCount(1);
+  expect(await victory.evaluate(node=>node.getAnimations({subtree:true}).length)).toBe(0);
   await page.getByRole("button", { name: "查看终局牌桌" }).click();
   await expect(page.locator(".player-seal.is-hidden")).toHaveCount(0);
   await expect(page.locator(".player-seal .player-card-media img[src^='/portraits/']")).toHaveCount(3);
+
+  await test.step("先读开局快照的弃牌，再收到真实终局；回桌后只按主动操作重开", async () => {
+    // Reverse the race: deliver the old REST projection first and hold the real terminal WS frames.
+    const gate = Promise.withResolvers<void>();
+    await page.route(`**/rooms/${room.room_id}/state?**`, route =>
+      route.fulfill({ json: { ok: true, data: oldSnapshot } }), { times: 1 });
+    await page.routeWebSocket("**/api/v1/ws", client => {
+      const server = client.connectToServer();
+      server.onMessage(async raw => {
+        if (JSON.parse(raw.toString()).type !== "welcome") await gate.promise;
+        client.send(raw);
+      });
+    });
+    await page.reload();
+    const pile = page.locator('[data-discard-deck="hakurei"]');
+    await pile.click();
+    const book = page.getByRole("dialog", { name: "博丽弃牌堆" });
+    await expect(book).toBeVisible();
+    gate.resolve();
+    await expect(portrait).toHaveCount(1);
+    await expect(book).toHaveCount(0);
+    await page.getByRole("button", { name: "查看终局牌桌" }).click();
+    await expect(page.getByRole("button", { name: "查看结算" })).toBeFocused();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await pile.click();
+    await expect(book).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(pile).toBeFocused();
+  });
 });

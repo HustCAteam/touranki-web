@@ -97,7 +97,7 @@ test("快速连续动作按所属回合串行展示，下一位骰具等待前�
   for (const context of contexts) await context.close();
 });
 
-test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在结算后弃牌", async ({ browser, request }) => {
+test("七点自选场所，地底蔷薇落空后留在手边，重连后仍须本人弃牌", async ({ browser, request }, info) => {
   const api = apiFor(request);
   const players = await Promise.all(["蔷薇甲", "蔷薇乙", "蔷薇丙"].map((name) => api<Session>("/sessions", undefined, { name })));
   const host = players[0]!;
@@ -164,6 +164,30 @@ test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在�
     await page.getByRole("button", { name: "掷骰", exact: true }).click();
     await expect(page.locator(".sequence-dice.is-result .effect-player")).toContainText("地底蔷薇");
     await expect(page.locator(".dice-pair")).toHaveAttribute("aria-label", "四面骰 4，六面骰 3");
+    const drop = page.getByRole("button", { name: "弃牌", exact: true });
+    await expect(drop).toBeEnabled();
+    await expect(rose).toContainText("待弃牌");
+    await expect(page.locator(".status-guidance")).toContainText(/地底蔷薇.*未生效.*7.*没有对应的场所/);
+    const deciding = await api<RoomStateData>(`/rooms/${room.room_id}/state`, actor.token);
+    expect(deciding.pending).toMatchObject({ kind:"discard_card", player:actor.player_id, allow_pass:false,
+      private_info:{ card:{id:"moriya_underground_rose"}, held:false } });
+    expect(deciding.pending!.prompt_id).not.toBe(waiting.pending!.prompt_id);
+    expect(deciding.state!.decks.moriya!.discard).toBe(0);
+    expect(deciding.events?.some(e => e.type === "card_resolved")).toBeFalsy();
+    const other = players.find(p => p !== actor)!;
+    const observing = await api<RoomStateData>(`/rooms/${room.room_id}/state`, other.token);
+    expect(observing.pending).toBeNull();
+    expect(observing.waiting_for).toBe(actor.player_id);
+    expect(JSON.stringify(observing)).not.toContain(deciding.pending!.text);
+    await page.reload();
+    await expect(drop).toBeEnabled();
+    await expect(rose).toBeVisible();
+    await expect(page.locator(".status-guidance")).toContainText(deciding.pending!.text);
+    const face = rose.getByRole("img", {name:"地底蔷薇卡面"});
+    await face.evaluate((img:HTMLImageElement)=>img.decode());
+    await expect(face).toBeInViewport({ratio:.98});
+    if (process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath("rose-discard.png")});
+    await drop.click();
     // Observe the short discard contact itself, not just the eventual counter.
     await expect.poll(() => page.locator('[data-card-flight="moriya_underground_rose"]').isVisible(), {intervals:[40]}).toBe(true);
     await expect(page.locator(".table-layout")).toHaveAttribute("aria-busy", "false", { timeout: 10_000 });
@@ -173,6 +197,18 @@ test("七点先展示骰目再选场所，地底蔷薇等待主人投掷并在�
     expect(resolved.pending).toBeNull();
     expect(resolved.state!.decks["moriya"]!.discard).toBe(1);
     expect(resolved.state!.players.every((player) => player.damage === 0)).toBe(true);
+    expect(resolved.state!.decks.moriya!.discard_cards).toEqual(["moriya_underground_rose"]);
+    const visible = await api<RoomStateData>(`/rooms/${room.room_id}/state`, other.token);
+    expect(visible.state!.decks.moriya!.discard_cards).toEqual(["moriya_underground_rose"]);
+    await page.locator('[data-discard-deck="moriya"]').click();
+    const pile = page.getByRole("dialog", { name:"守矢弃牌堆" });
+    await expect(pile.getByRole("option")).toHaveAccessibleName("地底蔷薇");
+    await expect(pile.getByRole("region", { name:"卡牌详情" })).toContainText("地底蔷薇");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button",{ name:"对局记录" }).click();
+    await page.getByRole("button",{ name:"与我相关" }).click();
+    await expect(page.locator(".log-list")).toContainText("弃置「地底蔷薇」 · 未生效");
+    await expect(page.locator(".log-list")).not.toContainText("对局开始");
   } finally {
     await context.close();
   }

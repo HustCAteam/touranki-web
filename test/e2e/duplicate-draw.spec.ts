@@ -36,7 +36,7 @@ async function mountDuplicateDraw(page: Page) {
     const render = (drawing: boolean) => root.render(React.createElement("div", { className: "app is-playing" },
       React.createElement("header", { className: "masthead" }),
       React.createElement("main", { className: "table-layout" }, React.createElement("section", { className: "table-stage" },
-        React.createElement(DeckRow, { decks, payloads: new Map(), onDragStart: noop, onArm: noop }),
+        React.createElement(DeckRow, { decks, payloads: new Map(), onDragStart: noop, onArm: noop, onDiscard: noop }),
         React.createElement(HandFan, {
           me, equipmentCards: [], equipmentPayloads: new Map(), activeProtection: false, handDrags: new Map(),
           handCards: drawing ? [...original, duplicate] : original, pendingCard: null, pendingInHand: false, handPayload: null,

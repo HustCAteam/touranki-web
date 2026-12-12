@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { areaLabel, buildDragSources, promptLegalAction, waitingText } from "./actions.tsx";
 import type { DragSources, ObjectAction } from "./actions.tsx";
 import type { DropPayload } from "./drag.tsx";
@@ -9,6 +9,7 @@ import { cardName } from "./glossary.ts";
 import { SpellAim, SpellQuestion, SpellSheet } from "./spellcasting.tsx";
 import { TooltipLayer } from "./tooltip.tsx";
 import { table } from "./store.ts";
+import type * as AtlasModule from "./card-atlas.tsx";
 import { CardMotionLayer } from "./card-motion.tsx";
 import { BeatMotion } from "./beat-motion.tsx";
 import { useTablePresentation } from "./presentation.ts";
@@ -20,15 +21,62 @@ import { AttackPhaseNotice, Board, DeckRow, LogPanel, PhasePassControl, PlaceArr
   TableEffects, PlayerPanel, TableStatus } from "./table.tsx";
 import type { LegalAction, Pending, PlayerState } from "./types.ts";
 
-function ActionChoice({ choices, target, controls, onChoose, onCancel }: {
-  choices: LegalAction[]; target: string; controls: ObjectAction[]; onChoose: (action: LegalAction) => void; onCancel: () => void;
-}) {
+type Book = "catalog" | { id: string; name: string };
+
+function useModalDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
     return () => node.close();
   }, []);
+  return dialog;
+}
+
+function AtlasUnavailable({ onClose }: { onClose: () => void }) {
+  const dialog = useModalDialog();
+  return <dialog ref={dialog} aria-labelledby="atlas-error" onCancel={onClose}>
+    <h2 id="atlas-error">卡牌载入失败</h2>
+    <p>请稍后重新打开。</p>
+    <button type="button" className="is-primary" onClick={onClose}>关闭</button>
+  </dialog>;
+}
+
+let retryAtlas: URL | undefined;
+let retryNumber = 0;
+
+async function loadAtlas() {
+  try {
+    // Keep the optional atlas chunk off the table's startup path.
+    const module: typeof AtlasModule = retryAtlas
+      ? await import(/* @vite-ignore */ retryAtlas.href)
+      : await import("./card-atlas.tsx");
+    return { default: module.CardAtlas };
+  } catch (error) {
+    // Retry only this build's adjacent chunk on a new opening. A fragment alone
+    // leaves the original failed module cached by the development loader.
+    const url = error instanceof TypeError && error.message.split(" ").at(-1);
+    const base = import.meta.url.slice(0, import.meta.url.lastIndexOf("/") + 1);
+    if (url && url.startsWith(base) && /^card-atlas(?:\.tsx|-[\w-]+\.js)(?:[?#].*)?$/.test(url.slice(base.length))) {
+      retryAtlas = new URL(url);
+      retryAtlas.searchParams.set("retry", String(++retryNumber));
+    }
+    return { default: AtlasUnavailable };
+  }
+}
+
+function CardAtlas(props: React.ComponentProps<typeof AtlasModule.CardAtlas>) {
+  // Cache the lazy result for this opening, not for the lifetime of the table.
+  const [View] = useState(() => lazy(loadAtlas));
+  return <Suspense fallback={<div className="toast" role="status">载入卡牌…</div>}>
+    <View {...props} />
+  </Suspense>;
+}
+
+function ActionChoice({ choices, target, controls, onChoose, onCancel }: {
+  choices: LegalAction[]; target: string; controls: ObjectAction[]; onChoose: (action: LegalAction) => void; onCancel: () => void;
+}) {
+  const dialog = useModalDialog();
   const eientei = choices[0]?.place === "eientei";
   return <dialog ref={dialog} className="eientei-choice" aria-labelledby="choice-title"
     onCancel={onCancel} onClick={e => { if (e.target === e.currentTarget) onCancel(); }}>
@@ -85,6 +133,9 @@ export function App() {
   const playing = room?.phase === "running" || room?.phase === "finished";
   const game = room?.game_id ?? snap.roomId;
   const [pinned, setPinned] = useState<string | null>(null);
+  const [book, setBook] = useState<Book | null>(null);
+  const [personalLog, setPersonalLog] = useState(false);
+  const pile = book && book !== "catalog" ? state?.decks[book.id] : null;
   const [leaving, setLeaving] = useState(false);
   const [choices, setChoices] = useState<LegalAction[] | null>(null);
   const [rollRequest, setRollRequest] = useState<string | null>(null);
@@ -124,6 +175,7 @@ export function App() {
   const dismissNotice = useCallback(() => setDismissed(phaseKey), [phaseKey]);
 
   useLayoutEffect(() => () => stopSounds(), [game]);
+  useLayoutEffect(() => { if (result) setBook(null); }, [result]);
   useEffect(() => {
     if (result && game && completed.current !== game) {
       completed.current = game;
@@ -137,6 +189,8 @@ export function App() {
   useEffect(() => { if (live.error) play("error"); }, [live.error]);
   useLayoutEffect(() => {
     setPinned(null);
+    setBook(null);
+    setPersonalLog(false);
     setClosedResult(null);
     setDismissed("");
   }, [game]);
@@ -146,7 +200,7 @@ export function App() {
     cancelDrag();
     return cancelDrag;
   }, [live.authority, busy, live.sending]);
-  useLayoutEffect(() => { if (pinned || choices || result) cancelDrag(); }, [pinned, choices, result]);
+  useLayoutEffect(() => { if (pinned || choices || result || book) cancelDrag(); }, [pinned, choices, result, book]);
   useEffect(() => {
     function close(e: KeyboardEvent) {
       if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
@@ -230,8 +284,9 @@ export function App() {
         </nav>
       </> : me && <Title />}
       {me && !room && <span className="masthead-me" translate="no">{me.name}</span>}
-      <GameDisplayControls playing={playing} onLeave={leave} leaving={leaving}
-        log={ongoing ? <LogPanel log={snap.log} /> : null} />
+      <GameDisplayControls playing={playing} onLeave={leave} leaving={leaving} onAtlas={() => setBook("catalog")}
+        chat={room && me ? { roomId: room.room_id, me: me.player_id, messages: live.chat, online: live.status === "online" } : null}
+        log={ongoing ? <LogPanel log={snap.log} mine={personalLog} setMine={setPersonalLog} /> : null} />
     </header>
     {me && (!playing ? live.status !== "online" : !synced) && <p role="status" className="connection-bar">
       {live.status === "offline" ? "连接中断，正在重连…" : "正在同步…"}</p>}
@@ -248,6 +303,7 @@ export function App() {
           <div className="table-focus">
             <SpellAim players={state.players} />
             {!locked && promptText && !roll && <p className="status-guidance" role="status">
+              {pending?.kind === "discard_card" && handCard && <strong className="discard-title">{cardName(handCard.id)} · 未生效</strong>}
               {pending?.context?.ability ? <SpellQuestion pending={pending} state={state} ability={pending.context.ability} /> : promptText}
               {candidates && candidates.length > 0 && <small className="move-candidates">{candidates.join("　")}</small>}
             </p>}
@@ -274,7 +330,8 @@ export function App() {
           activeProtection={Boolean(current?.attack_immune_until_move)} handDrags={mine?.handDrags ?? EMPTY}
           pendingCard={handCard} pendingInHand={pendingInHand} handPayload={mine?.prompt ?? null} playActions={mine?.hand ?? EMPTY}
           pending={residual} onRespond={respond} onAction={sendObject} onDragStart={onDragStart} onArm={onArm} labelOf={cardName} />
-        <DeckRow decks={state.decks} payloads={mine?.decks ?? EMPTY} onDragStart={onDragStart} onArm={onArm} />
+        <DeckRow decks={state.decks} payloads={mine?.decks ?? EMPTY} onDragStart={onDragStart} onArm={onArm}
+          onDiscard={(id, name) => setBook({ id, name })} />
       </section>
       {pinned && <PlayerInspector state={state} priv={snap.priv} me={me.player_id} targetId={pinned} labelOf={cardName} onClose={() => setPinned(null)} />}
       <CardMotionLayer key={game} events={cardEvents} state={motionState ?? state} me={me.player_id} sceneKey={motionKey} onComplete={finishCards} />
@@ -286,7 +343,12 @@ export function App() {
         : <ActionChoice target={target} choices={choices} controls={mine.table} onChoose={submit} onCancel={() => setChoices(null)} />)}
     </main>}
     {result && (closedResult === game ? <button autoFocus className="settlement-reopen is-primary" onClick={() => setClosedResult(null)}>查看结算</button> :
-      <SettlementOverlay room={room} state={state} onClose={() => setClosedResult(game)} onLeave={leave} leaving={leaving} />)}
+      <SettlementOverlay key={game} room={room} state={state} totals={snap.totals}
+        onClose={() => setClosedResult(game)} onLeave={leave} leaving={leaving} />)}
+    {book && (!result || closedResult === game) && (book === "catalog"
+      ? <CardAtlas onClose={() => setBook(null)} />
+      : pile?.discard_visible && <CardAtlas onClose={() => setBook(null)}
+          discard={{ name: book.name, cards: pile.discard_cards ?? [] }} />)}
     <DragGhost /><TooltipLayer />
   </div>;
 }

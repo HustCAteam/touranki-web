@@ -36,6 +36,7 @@ async function connect(page: Page) {
   const requests: Route[] = [];
   const clients: WebSocketRoute[] = [];
   const actions: { request_id: string; action: LegalAction }[] = [];
+  const chats: { request_id: string; room_id: string; text: string }[] = [];
   const syncs: number[] = [];
   await page.route("**/src/main.tsx*", (route) => route.fulfill({
     contentType: "text/javascript",
@@ -48,6 +49,7 @@ async function connect(page: Page) {
       clients.push(socket);
       socket.send(JSON.stringify({ type: "welcome", player_id: me }));
     } else if (message.type === "action") actions.push(message);
+    else if (message.type === "chat") chats.push(message);
     else if (message.type === "sync") syncs.push(message.since_seq);
   }));
   await page.addInitScript(({ id, roomId }) => {
@@ -72,7 +74,7 @@ async function connect(page: Page) {
     (args) => window.authorityTable.send(args.action, args.authority), { action, authority },
   );
   const finish = (id: number) => page.evaluate((key) => window.authorityTable.finishFrame(key), id);
-  return { clients, actions, syncs, emit, push, rest, requests, snapshot, send, finish };
+  return { clients, actions, chats, syncs, emit, push, rest, requests, snapshot, send, finish };
 }
 
 test("4009 到期后复用游客身份，重连查不到原房间才退回大厅", async ({page}) => {
@@ -117,6 +119,28 @@ test("同序号撤权优先于迟到的 REST；询问只接受完整、当前的
   expect(await wire.send({ ...answer, value: { card: "a", slot: 0 } })).toBe(true);
   expect(await wire.send(answer)).toBe(false);
   await expect.poll(() => wire.actions.map((request) => request.action)).toEqual([answer]);
+});
+
+test("公屏历史后到按房间去重，发言被拒不解除在途动作锁",async({page})=>{
+  const wire=await connect(page);
+  await wire.rest(state(8));
+  await expect.poll(async()=>(await wire.snapshot()).synced).toBe(true);
+  expect(await wire.send()).toBe(true);
+  const before=await wire.snapshot();
+  const line=(id:number)=>({id,player_id:"p-b",name:"落叶",text:`第${id}条`,sent_at:"2026-11-20T00:00:00Z"});
+  wire.emit({type:"chat",room_id:room.room_id,messages:[line(3)]});
+  wire.emit({type:"chat",room_id:"other",messages:[line(4)]});
+  wire.emit({type:"chat",room_id:room.room_id,messages:[line(1),line(2),line(3)]});
+  await expect.poll(async()=>(await wire.snapshot()).chat.map(c=>c.text)).toEqual(["第1条","第2条","第3条"]);
+  await page.evaluate(id=>window.authorityTable.sendChat(id,"你好",error=>{
+    document.title=error ?? "已发送";
+  }),room.room_id);
+  await expect.poll(()=>wire.chats.length).toBe(1);
+  wire.emit({type:"response",ok:false,request_id:wire.chats[0]!.request_id,error:{code:"RATE_LIMITED",message:"发言太快"}});
+  await expect(page).toHaveTitle("发言太快");
+  expect(await wire.snapshot()).toMatchObject({seq:8,authority:before.authority,sending:true,error:null});
+  await wire.push(state(9));
+  expect(await wire.send()).toBe(true);
 });
 
 test("只有对应拒绝可解锁；成功应答等待新状态，状态先到也不会误拒下一次提交", async ({ page }) => {

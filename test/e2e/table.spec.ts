@@ -17,6 +17,119 @@ async function seatPlayer(context: BrowserContext, name: string): Promise<Page> 
   return page;
 }
 
+test("公屏只在同桌发言，刷新补齐；开局后打字不消耗回合，换房清空", async ({browser}, info) => {
+  const context = await browser.newContext({ serviceWorkers:"block", reducedMotion:"reduce" });
+  try {
+    await context.clock.install();
+    const host = await seatPlayer(context, "秋灯");
+    const guest = await seatPlayer(context, "纸鹤");
+    const third = await seatPlayer(context, "赤枫");
+    const trigger = (page:Page) => page.getByRole("button", {name:"公屏聊天"});
+    const input = (page:Page) => page.getByRole("textbox", {name:"公屏消息"});
+    const chat = (page:Page) => page.getByRole("log", {name:"公屏记录"});
+    await expect(trigger(host)).toHaveCount(0);
+    await host.getByLabel("定员").selectOption("3");
+    await host.getByLabel("种子（可空）").fill("55");
+    await host.getByRole("checkbox", {name:"公开房间"}).uncheck();
+    await host.getByRole("button", {name:"开宴"}).click();
+    const room = await host.locator(".room-head code").innerText();
+    for (const page of [guest,third]) {
+      await page.getByRole("tab",{name:"入席"}).click();
+      await page.getByLabel("房间号").fill(room);
+      await page.getByRole("button",{name:"参加",exact:true}).click();
+      await expect(page.locator(".room-head code")).toHaveText(room);
+    }
+    await guest.setViewportSize({width:320,height:480});
+    await trigger(guest).click();
+    await expect(input(guest)).toBeFocused();
+    await guest.keyboard.press("Escape");
+    await expect(trigger(guest)).toBeFocused();
+    await guest.mouse.move(0,460);
+    await trigger(host).click();
+    await expect(input(host)).toBeFocused();
+    const send = host.getByRole("button",{name:"发送",exact:true});
+    await input(host).fill("   ");
+    await expect(send).toBeDisabled();
+    await input(host).fill("𠮷".repeat(201));
+    await expect(send).toBeDisabled();
+    await input(host).fill("𠮷".repeat(200));
+    await expect(send).toBeEnabled();
+    await input(host).fill("甲\u200b乙");
+    await send.click();
+    await expect(host.getByRole("alert")).toContainText("控制字符");
+    await expect(input(host)).toHaveValue("甲\u200b乙");
+    const text="  在吗？<b>纸鹤</b>  ";
+    await input(host).fill(text);
+    await input(host).press("Enter");
+    await expect(input(host)).toHaveValue("");
+    await expect(input(host)).toBeFocused();
+    await expect(chat(host).getByText(text.trim(),{exact:true})).toHaveCount(1);
+    await expect(trigger(guest)).toHaveAccessibleDescription("1 条未读消息");
+    // 关闭后快速掠过入口不应展开公屏、清掉未读；停留查看也不抢焦点。
+    await context.clock.pauseAt(new Date(await guest.evaluate(() => Date.now() + 1_000)));
+    await trigger(guest).hover();
+    await guest.mouse.move(0,460);
+    await context.clock.runFor(250);
+    await expect(trigger(guest)).toHaveAttribute("aria-expanded","false");
+    await expect(trigger(guest)).toHaveAccessibleDescription("1 条未读消息");
+    await trigger(guest).hover();
+    await context.clock.runFor(250);
+    await expect(chat(guest)).toContainText("秋灯");
+    await expect(trigger(guest)).toBeFocused();
+    await expect(chat(guest)).toContainText(text.trim());
+    await expect(chat(guest).locator("b")).toHaveCount(0);
+    await expect(input(guest)).toBeInViewport({ratio:1});
+    await guest.mouse.move(0,460);
+    await context.clock.runFor(250);
+    await expect(chat(guest)).toBeHidden();
+    await expect(trigger(guest)).toHaveAccessibleDescription("");
+    await context.clock.resume();
+    await trigger(guest).hover();
+    await input(guest).fill("来啦。");
+    await guest.mouse.move(0,460);
+    await expect(input(guest)).toBeFocused();
+    await guest.getByRole("button",{name:"发送",exact:true}).click();
+    await expect(chat(host)).toContainText("来啦。");
+    if (process.env.TOURANKI_SHOTS) await guest.screenshot({path:info.outputPath("chat-waiting.png")});
+    await guest.reload();
+    await trigger(guest).press("Enter");
+    await expect(input(guest)).toBeFocused();
+    await expect(chat(guest).locator(".chat-line p")).toHaveText([text.trim(),"来啦。"]);
+    await guest.keyboard.press("Escape");
+    await host.keyboard.press("Escape");
+    await Promise.all([host,guest,third].map(page => page.getByRole("button",{name:"准备",exact:true}).click()));
+    await host.getByRole("button",{name:"开始对局"}).click();
+    await expect(host.locator(".table-layout")).toHaveAttribute("aria-busy","false",{timeout:20000});
+    await expect(guest.locator(".table-layout")).toHaveAttribute("aria-busy","false",{timeout:20000});
+    const before = await host.locator(".table-layout").getAttribute("data-turn-player");
+    await trigger(guest).click();
+    await input(guest).fill("第一回合，开始。");
+    await input(guest).press("Enter");
+    await trigger(host).click();
+    await expect(chat(host).locator(".chat-line p")).toHaveText([text.trim(),"来啦。","第一回合，开始。"]);
+    await expect(host.locator(".table-layout")).toHaveAttribute("data-turn-player",before!);
+    const panel = host.getByRole("dialog",{name:"公屏聊天"});
+    const compose = panel.locator("form");
+    const box = (await panel.boundingBox())!;
+    const footer = (await compose.boundingBox())!;
+    expect(Math.abs(box.y+box.height-footer.y-footer.height)).toBeLessThan(2);
+    if (process.env.TOURANKI_SHOTS) await host.screenshot({path:info.outputPath("chat-table.png")});
+    await host.keyboard.press("Escape");
+    await host.getByRole("button",{name:"对局记录"}).click();
+    await expect(host.locator(".log-list")).not.toContainText("第一回合，开始。");
+    await host.keyboard.press("Escape");
+    await host.getByRole("button",{name:"离席",exact:true}).click();
+    await host.getByRole("button",{name:"确认离席"}).click();
+    await expect(trigger(host)).toHaveCount(0);
+    await host.getByRole("button",{name:"开宴"}).click();
+    await trigger(host).click();
+    await expect(chat(host)).toContainText("仅本房间可见");
+    await expect(chat(host)).not.toContainText("来啦");
+  } finally {
+    await context.close();
+  }
+});
+
 test("大厅在同一面板切换開宴与入席，并保留表单输入", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await seatPlayer(context, `切替${stamp}`);

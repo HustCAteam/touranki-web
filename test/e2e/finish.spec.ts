@@ -113,15 +113,13 @@ async function playMiddle(seats: Seats, dealt: DealtSeat[]) {
 }
 
 async function checkRoster(page: Page, dealt: DealtSeat[]) {
+  await page.getByRole("button", { name: "本局战绩" }).click();
   const roster = page.getByRole("list", { name: "全员身份与胜负" });
+  await expect(roster.locator("img")).toHaveCount(0);
   await expect(roster.getByRole("listitem")).toHaveCount(3);
   for (const [seat, { session, role }] of dealt.entries()) {
     const member = roster.getByRole("listitem").nth(seat);
-    await expect(member).toContainText(`${seat + 1} · ${session.name}`);
-    const card = member.getByRole("img", { name: `${role.name}角色卡`, exact: true });
-    await expect(card).toBeVisible();
-    await expect(card).toHaveAttribute("src", `/cards/${role.id}.webp`);
-    await expect.poll(() => card.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(member).toContainText(`${seat + 1}${session.name}`);
     await expect(member).toContainText(role.name);
     await expect(member).toContainText(campLabel(role.camp));
   }
@@ -162,8 +160,16 @@ test("种子 27254：房主换席，三人恢复末轮，攻击退场后公布�
   await Promise.all(seats.map(async page => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("达成个人胜利条件的野次马获胜");
+    const portraits = dialog.locator("img");
+    await expect(portraits).toHaveCount(1);
+    await expect(portraits).toHaveAttribute("src", `/portraits/${dealt[0]!.role.id}-bust.webp`);
+    await portraits.evaluate((image:HTMLImageElement)=>image.decode());
+    await expect(dialog.getByRole("list", { name:"获胜者" })).toContainText("青砚");
     const roster = await checkRoster(page, dealt);
     await expect(roster.getByRole("listitem").filter({ hasText: "胜者" })).toHaveText([/青砚/]);
+    await expect(roster.getByRole("listitem").nth(2)).toContainText("击退人数1");
+    if (page === actor) await proof(page, "report");
+    await dialog.getByRole("button", { name:"返回结算" }).click();
   }));
   await proof(actor, "victory");
   await actor.getByRole("button", { name: "查看终局牌桌" }).click();
@@ -236,6 +242,8 @@ test.describe("真实认输", () => {
       await expect(actor.getByRole("button", { name: "掷 D4 + D6 移动" })).toBeEnabled();
       if (cause === "离线") await actor.goto("about:blank");
       await expect(host.getByRole("dialog")).toContainText(`小满${cause}认输`, { timeout: 10_000 });
+      await expect(host.getByRole("dialog").locator("img")).toHaveCount(0);
+      await expect(host.getByRole("list",{name:"获胜者"})).toHaveCount(0);
       const roster = await checkRoster(host, dealt);
       await expect(roster.getByRole("listitem").filter({ hasText: "认输" })).toHaveText([/小满/]);
       await expect(roster).not.toContainText("胜者");

@@ -88,7 +88,9 @@ export function TooltipLayer() {
   const suppressed = useRef<HTMLElement | null>(null);
   const dismiss = useCallback(() => {
     if (!active.current) return;
-    suppressed.current = active.current.host.isConnected ? active.current.host : null;
+    const { host, mode } = active.current;
+    // A data update can dismiss a fading tooltip after pointerout has already cleared suppression.
+    suppressed.current = host.isConnected && (mode !== "hover" || host.matches(":hover")) ? host : null;
     // Close before React detaches the dialog so the browser restores focus to its opener.
     dialog.current?.close();
     active.current = null;

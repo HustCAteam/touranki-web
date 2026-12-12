@@ -46,6 +46,8 @@
   pointer-events: none;
 }
 .hud-character .player-card-media.is-bust img { object-fit: contain; object-position: right bottom; transition: filter .42s; }
+/* Sanae's face sits a quarter of the way across her cutout. Crop the raised sleeve, not her hair. */
+.hud-character .is-bust[data-role=sanae] img { translate: 22% 0; }
 .hud-character .player-seal.is-hidden .is-bust img { filter: brightness(.58) saturate(.74) drop-shadow(0 0 8px #321426); }
 .hud-character .player-card-media.is-anonymous { --avatar-h: min(calc(var(--bottom) * .68), 11.4vw); width: 90%; }
 .hud-character .turn-mark { top: 4%; bottom: auto; left: 2%; }

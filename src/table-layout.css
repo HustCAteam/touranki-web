@@ -219,6 +219,8 @@
 .deck-count { color:#ffdb9e; }
 .discard-pile { display:flex; align-items:center; justify-content:center; gap:.3em; min-height:24px; font-size:.92em; }
 .discard-pile .card-back-art { width:1.08em; height:1.5em; }
+.discard-pile:not([data-tip-open]) { color:#ffe3ae; text-decoration:underline; text-decoration-color:#cd92586b; text-underline-offset:.26em; }
+.discard-pile:not([data-tip-open]):is(:hover,:focus-visible) { text-decoration-color:currentColor; }
 .object-choices { position:absolute; z-index:20; top:100%; left:50%; transform:translateX(-50%); background:var(--ink); border-block:1px solid var(--kin); width:max-content; max-width:52vw; max-height:35vh; overflow:auto; }
 .object-choices button,.turn-options button,.eientei-modes button { display:block; padding:.48em .8em; line-height:1.3; min-height:36px; color:var(--paper); background:#88182e; border-bottom:1px solid var(--line); }
 .object-choices button { width:100%; }
@@ -229,6 +231,18 @@
 #turn-options { overflow:auto; overscroll-behavior:contain; }
 .turn-options { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:3px; }
 .status-guidance { font:700 clamp(16px,1.5vw,24px)/1.45 var(--serif); color:var(--paper); overflow:auto; max-height:3.2em; }
+.status-guidance:has(.discard-title) {
+  padding:.4em 1.1em .6em; max-height:none; color:#ffeed5;
+  background:linear-gradient(90deg,transparent,#21101ff2 13% 87%,transparent);
+  font:500 clamp(14px,1.22vw,20px)/1.45 var(--serif); text-wrap:balance;
+}
+.discard-title { display:block; color:var(--kin); font-size:1.15em; margin-bottom:.1em; }
+.turn-options .choice-token[data-mode=discard] {
+  color:#fff0d4; min-width:7em; font:700 1em/1.35 var(--serif); letter-spacing:.14em;
+  border-color:var(--kin); background:linear-gradient(100deg,#70132c,#a61e38,#78152a);
+  clip-path:polygon(0 100%,.55em 0,100% 0,calc(100% - .55em) 100%);
+}
+.choice-token[data-mode=discard] svg { width:1.25em; fill:none; stroke:currentColor; stroke-width:1.8; }
 .move-candidates { display:block; color:var(--kin); font:500 var(--small)/1.4 var(--sans); }
 .place-arrival { width:100%; }
 .place-arrival-effect,.attack-phase-notice {
@@ -394,6 +408,11 @@
   .player-dock:has(> :nth-child(6)) .seat-copy { justify-items:center; }
   .player-dock:has(> :nth-child(6)) .seat-badge { font-size:12px; }
 }
+@media (max-height:500px), (max-aspect-ratio:11/10) {
+  .status-guidance:has(.discard-title) { font-size:12px; line-height:1.32; padding:.27em .6em; }
+  .discard-title { font-size:13px; }
+  .table-focus:has(.discard-title) #turn-options { flex:none; }
+}
 @media (max-aspect-ratio:11/10) {
   .is-playing { --bar:clamp(37px,6.4vh,72px); --top:calc(var(--bar) + clamp(55px,10.7vh,105px)); --bottom:clamp(134px,27vh,290px); --title:clamp(14px,4.36vw,26px); --small:clamp(12px,3.32vw,17px); --avatar-w:min(11.94vw,8.65vh); --avatar-h:min(5.95vh,11.85vw); --tool-size:clamp(25px,8.4vw,46px); --spot:min(20vw,8.54vh); }
   .is-playing:has(.player-dock > :nth-child(5)) { --top:calc(var(--bar) + clamp(78px,13.5vh,152px)); --avatar-h:min(5.35vh,10.8vw); --spot:min(18vw,7.2vh); }
@@ -410,7 +429,9 @@
   .status-phase::before { content:none; }
   .table-status small { grid-area:1/2/3; writing-mode:vertical-rl; justify-self:center; font-size:.98em; }
   .game-tools { height:var(--bar); }
-  .game-display-controls { --tool-size:clamp(25px,8.4vw,46px); }
+  .is-playing .game-display-controls { --tool-size:clamp(24px,7.3vw,46px); }
+  .table-focus:has(.discard-title) { flex-direction:row; gap:3px; }
+  .table-focus:has(.discard-title) .choice-token { min-width:5em; }
   .player-dock { position:absolute; inset:var(--bar) 1% 0; height:auto; gap:0; padding:0; flex-wrap:wrap; align-content:space-evenly; }
   .player-dock .player-panel { flex:0 0 25%; max-width:25%; }
   .player-seal { gap:0; }
@@ -431,6 +452,7 @@
   .player-piece { font-size:var(--small); }
   .player-piece span { max-width:3em; }
   .table-focus { top:87%; width:95%; max-height:26%; }
+  .table-focus .status-guidance:has(.discard-title) { max-height:26cqh; }
   .table-drop { inset:32% 29% 0; }
   .table-arena:has(.table-drop) .board-place { z-index:1; }
   .table-arena:has(.table-drop) .place-card,.table-arena:has(.table-drop) .place-info { pointer-events:none; }

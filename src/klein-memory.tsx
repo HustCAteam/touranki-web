@@ -1,5 +1,6 @@
 import { CardFace, cardImage, tip } from "./assets.tsx";
 import { cardCopy } from "./glossary.ts";
+import { declarationLabel } from "./format.ts";
 import { cardAccent } from "./themes.ts";
 import type { CardBrief, KleinMemoryEntry, PlayerState } from "./types.ts";
 
@@ -40,8 +41,9 @@ export function KleinMemoryCard({ entry, players, labelOf, className }: {
   const judgment = entry.judgment;
   const giver = judgment && (players.find((player) => player.id === judgment.giver)?.name ?? judgment.giver);
   const receiver = judgment && (players.find((player) => player.id === judgment.receiver)?.name ?? judgment.receiver);
-  const handling = judgment
-    ? `${giver} → ${receiver}\n${receiver}宣言「${judgment.declaration === "obey" ? "遵从指示" : "什么都不会发生"}」`
+  const declaration = declarationLabel(judgment?.declaration);
+  const handling = declaration
+    ? `${giver} → ${receiver}\n${receiver}宣言「${declaration}」`
     : "无处理宣言";
   const observedText = entry.text || reviewed?.effect;
   const reviewedMatches = reviewed?.effect === observedText;

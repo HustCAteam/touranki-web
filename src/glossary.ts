@@ -140,6 +140,14 @@ export const ROLE_ABILITIES: Record<string, string[]> = {
   nue: ["nue_unknown_seed", "nue_ryuuji_bow"],
 };
 
+/** 旧卡号「扩展御柱」没有牌堆前缀。图鉴、弃牌区和飞牌必须使用同一归属。 */
+export function deckOf(id: string) {
+  if (id === "expanded_onbashira" || id.startsWith("moriya_")) return "moriya";
+  if (id.startsWith("hakurei_")) return "hakurei";
+  if (id.startsWith("kleinji_")) return "kleinji";
+  return undefined;
+}
+
 /** CARD_COPY 来自全部通过人工审核的实体卡面文字。 */
 export const CARD_COPY: Readonly<Record<string, ReviewedCardCopy>> = REVIEWED_CARD_COPY;
 

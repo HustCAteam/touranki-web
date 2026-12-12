@@ -22,6 +22,7 @@
   --mint: #a9ecde;
   --hurt: #ffacac;
   --shear: .4;
+  --unfold: cubic-bezier(.2,.76,.19,1);
   --serif: Touranki, 'Noto Serif CJK SC', 'Source Han Serif CN', 'Songti SC', 'Yu Mincho', serif;
   --sans: 'Noto Sans CJK SC', 'Source Han Sans CN', 'PingFang SC', 'Microsoft Yahei', sans-serif;
   --viewport-height: 100vh;

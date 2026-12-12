@@ -4,14 +4,19 @@ repository: "HustCAteam/touranki-web"
 overall_status: active
 product_direction: "绯夜共享场域；横竖屏同局，支持 PWA、静音与减少动态"
 current_focus:
-  task_id: "WEB-041"
+  task_id: "WEB-045"
   status: done
-  summary: "规则栏说明蕾米莉亚当前伤害达到 9 点可主动公开。结算按权威名单显示达标的野次马或单一阵营，不混列。"
+  summary: "规则栏说明妖梦的主动公开伤害值、冈格尼尔例外与永琳的邻座胜负。配套图鉴、公屏、手动弃牌、胜者合影与本局战绩。"
   next_action: "与新版 Core、Server 配套发布。复核真机触控、全屏、音频与安装。"
 # 累积记录：2026-10-16 的同步发布结果见 production_frontend_sync；其余条目保留各阶段历史验收。
+# WEB-044：图鉴开合、翻页和放大归位；公屏收起与日志切换可中断。校正早苗下方构图。胜者合影与本局战绩独立显示，编号沿用各自席位色，认输不补胜方。
 # WEB-042：命莲寺收卡者按实际指示宣言，仅封兽鵺可选择无视，「南无三」必须遵从。
 # WEB-037 已完成：狐面隐名、朱墨行动指引和桌心点名攻击。右上角浮窗可悬停操作，离席另行确认。游戏禁选，输入框保留编辑，房号可点按复制。
 verified:
+  - check: archive_and_room
+    command: "pnpm check；Playwright atlas、surface、table、presentation、authority；配套 Core、Server go test -race"
+    result: pass
+    note: "WEB-043：本地 Chromium 验证简繁检索、原图、桌面与短屏触控。三席联机覆盖命莲寺授权、种子 119 失效后重连与手动弃置、公开堆明细、个人日志和公屏；消息不改变动作锁。未部署，未做真机验收。"
   - check: spellcasting
     command: "pnpm check；Playwright surface、reactive-abilities、drag-cancellation"
     result: pass

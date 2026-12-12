@@ -1,3 +1,4 @@
+import { deckOf } from "./glossary.ts";
 import type { PresentationFrame } from "./store.ts";
 import type { CardBrief, GameEvent, Pending, PlayerState, Private, RoleBrief, State } from "./types.ts";
 
@@ -103,18 +104,25 @@ export class FrameProjection {
     const { decks } = this.state;
     const deck = decks[key];
     if (!deck) return;
-    let { remaining, discard } = deck;
+    const next = { ...deck };
     if (draw) {
-      if (remaining > 0) remaining--;
+      if (next.remaining > 0) next.remaining--;
       else {
-        // A refill is only known once the authority shows the new deck.
-        const next = this.frame.state.decks[key];
-        if (!next) return;
-        remaining = next.remaining;
-        discard = 0;
+        const refilled = this.frame.state.decks[key];
+        if (!refilled) return;
+        next.remaining = refilled.remaining;
+        next.discard = 0;
+        delete next.discard_cards;
       }
-    } else discard++;
-    this.state = { ...this.state, decks: { ...decks, [key]: { ...deck, remaining, discard } } };
+    } else {
+      next.discard++;
+      // 只展示到当前落牌为止的公开牌序，不提前翻开同批后续弃牌。
+      const cards = this.frame.state.decks[key]?.discard_cards;
+      if (next.discard_visible && cards) {
+        next.discard_cards = cards.length === next.discard ? cards : cards.slice(0, next.discard);
+      }
+    }
+    this.state = { ...this.state, decks: { ...decks, [key]: next } };
   }
 
   private equipment(owner: unknown, id: string, gained: boolean) {
@@ -259,7 +267,10 @@ export class FrameProjection {
           if (!owner?.equipment.includes(item)) continue; // already transferred by gained/lost
           this.equipment(owner.id, item, false);
           if (data.target) this.equipment(id, item, true);
-          else this.deck(String(item).split("_", 1)[0]!, false);
+          else {
+            const deck = deckOf(item);
+            if (deck) this.deck(deck, false);
+          }
         }
         break;
       }

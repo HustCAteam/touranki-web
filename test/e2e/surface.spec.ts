@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { GameEvent, LegalAction, PlayerState, StateMessage } from "../../src/types.ts";
+import { samplePanel } from "./panel-motion.ts";
 
 const me = "p0";
 const names = ["青砚", "小满", "椿", "长月", "望月", "七海", "文", "这是一个刚好二十个字的非常长的中文玩家名"];
@@ -30,7 +31,7 @@ function position(count: number, full = false): StateMessage {
 }
 
 async function mount(page: Page, view: StateMessage) {
-  const room = {room_id:"r-shared",game_id:"g-field",name:"绯夜",phase:"running",host_player_id:me,max_players:view.state.players.length,
+  const room = {room_id:"r-shared",game_id:"g-field",name:"绯夜",phase:view.state.phase,host_player_id:me,max_players:view.state.players.length,
     players:view.state.players.map(p=>({player_id:p.id,seat:p.seat,name:p.name,ready:true,online:true})),ruleset:{mode:"basic",abilities:true}};
   let channel: WebSocketRoute;
   const requests: {action:LegalAction;request_id:string}[] = [];
@@ -118,6 +119,270 @@ function frames(page: Page, selector: string) {
     return [x,y,width,height];
   }));
 }
+
+test("命莲寺宣言只按当前授权显示：普通人、无指示、鵺与南无三",async({page})=>{
+  const obey={value:"obey",label:"遵从指示"};
+  const nothing={value:"nothing",label:"宣言「什么都不会发生」"};
+  function question(seq:number, card:string, role:string, choices:typeof obey[]):StateMessage {
+    const view=position(3);
+    const prompt_id=`q${seq}`;
+    if (role==="nue") view.private!.role_card={...view.private!.role_card!,id:role,name:"封兽鵺"};
+    return {...view,seq,waiting_for:me,pending:{prompt_id,player:me,kind:"klein_resolve",allow_pass:false,
+      text:"命莲寺卡：请按卡片指示处理",private_info:{card:{id:card,text:"命莲寺卡"},held:false},options:[obey,nothing]},
+      legal_actions:choices.map(({value})=>({type:"respond",prompt_id,value}))};
+  }
+  const first=question(1,"kleinji_a2","reimu",[obey]);
+  first.legal_actions.push({type:"respond",prompt_id:"old",value:"nothing"});
+  const {requests,emit}=await mount(page,first);
+  const options=page.locator(".hud-pending-choices button");
+  await expect(options).toHaveText([obey.label]);
+  emit(question(2,"kleinji_a3","reimu",[nothing]));
+  await expect(options).toHaveText([nothing.label]);
+  emit(question(3,"kleinji_a1","nue",[obey,nothing]));
+  await expect(options).toHaveText([obey.label,nothing.label]);
+  emit(question(4,"kleinji_namusam","nue",[obey]));
+  await expect(options).toHaveText([obey.label]);
+  expect(requests).toHaveLength(0);
+  await options.click();
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([{type:"respond",prompt_id:"q4",value:"obey"}]);
+});
+
+test("个人日志按事件人物而不是同名文字筛选；私牌宣言只认获准投影",async({page},info)=>{
+  const view=position(3);
+  view.state.players[1]!.name=names[0]!;
+  const data=(type:string,fields:Record<string,unknown>):GameEvent=>({type,visibility:"public",seq:1,data:fields});
+  view.events=[
+    data("turn_started",{player:"p1"}),data("damage",{player:"p2",by:me,amount:2,cause:"attack"}),
+    data("heal",{player:me,by:"p2",amount:1,after:1}),data("klein_resolved",{player:"p2",direction:"nothing"}),
+    data("klein_resolved",{player:"p2",direction:"obey",card_id:"kleinji_a2"}),
+    data("loot",{player:"p2",target:me,card_id:"hakurei_pendulum"}),
+    {...data("revealed",{player:"p2",role:"cirno"}),visibility:"private",to:[me]},
+  ];
+  await mount(page,view);
+  await page.getByRole("button",{name:"对局记录"}).click();
+  const entries=page.locator(".log-list li");
+  await expect(entries).toHaveCount(7);
+  const toMine=await samplePanel(page, ".log-list", () => page.getByRole("button",{name:"与我相关"}).click());
+  const listOffset=()=>page.locator(".log-list").evaluate(node=>new DOMMatrix(getComputedStyle(node).transform).m41);
+  expect(await listOffset()).toBeGreaterThan(0);
+  await toMine();
+  await expect(entries).toHaveText([/私.*出示身份/,/夺取.*灵摆/,/宣言「遵从指示」/,/回复 1 点/,/受到 2 点伤害/]);
+  if(process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath("filtered-log.png")});
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"对局记录"}).click();
+  await expect(page.getByRole("button",{name:"与我相关"})).toHaveAttribute("aria-pressed","true");
+  await expect(entries).toHaveCount(5);
+  const toAll=await samplePanel(page, ".log-list", () => page.getByRole("button",{name:"全部",exact:true}).click());
+  expect(await listOffset()).toBeLessThan(0);
+  await toAll();
+  await expect(entries.last()).toContainText("青砚 的回合");
+});
+
+test("公屏收起可中断；草稿、焦点与其他工具不被迟到的退场覆盖", async ({page}, info) => {
+  const {requests} = await mount(page, position(3));
+  const button = page.getByRole("button", {name:"公屏聊天"});
+  const field = page.getByRole("textbox", {name:"公屏消息"});
+  const panel = '.tool-panel[data-tool="chat"]';
+  const opening = await samplePanel(page, panel, () => button.press("Enter"));
+  await expect(field).toBeFocused();
+  await opening();
+  await field.fill("还没说完");
+  await samplePanel(page, panel, () => page.getByRole("button",{name:"关闭",exact:true}).click());
+  await expect(button).toBeFocused();
+  await expect(field).toHaveCount(0);
+  if (process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath("chat-closing.png")});
+  await button.press("Enter");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("还没说完");
+  await page.locator(panel).evaluate(node => Promise.allSettled(node.getAnimations().map(a => a.finished)));
+  await expect(field).toBeFocused();
+  const dismiss = await samplePanel(page, panel, () => page.keyboard.press("Escape"));
+  await dismiss();
+  await expect(page.locator(panel)).toHaveCount(0);
+  await button.click();
+  await expect(field).toHaveValue("还没说完");
+  await page.getByRole("button",{name:"对局记录"}).click();
+  await expect(page.getByRole("dialog",{name:"对局记录"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", {name:"应用显示"}).click();
+  await page.getByRole("checkbox",{name:"减少动态"}).check();
+  await button.click();
+  await expect(field).toBeFocused();
+  expect(await page.locator(panel).evaluate(node=>node.getAnimations().length)).toBe(0);
+  await page.mouse.click(4, 4);
+  await expect(page.locator(panel)).toHaveCount(0);
+  expect(requests).toEqual([]);
+});
+
+test("早苗暗置和公开时脸部都落在本人席位中央，不改变公开按钮的命中", async ({ page }, info) => {
+  const view = position(3);
+  const role = {id:"sanae", name:"东风谷早苗", camp:"jiki"};
+  view.private!.role_card = {...view.private!.role_card!, ...role};
+  view.legal_actions = [move, {type:"reveal"}];
+  const {emit} = await mount(page, view);
+  const art = page.locator(".hud-character img");
+  const seal = page.locator(".hud-character .player-seal");
+  for (const [width,height] of [[1366,768],[320,480],[568,320]] as const) {
+    await resizeTable(page,width,height);
+    await art.evaluate((img:HTMLImageElement)=>img.decode());
+    const face = await art.evaluate((img:HTMLImageElement) => {
+      const rect = img.getBoundingClientRect();
+      return rect.right - Math.min(rect.width,rect.height * img.naturalWidth/img.naturalHeight) * .76;
+    });
+    const seat = (await seal.boundingBox())!;
+    expect((face-seat.x)/seat.width).toBeGreaterThan(.32);
+    expect((face-seat.x)/seat.width).toBeLessThan(.73);
+    await page.getByRole("button",{name:"公开身份",exact:true}).click({trial:true});
+    if (process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath(`sanae-${width}.png`)});
+  }
+  const before = await art.boundingBox();
+  view.state.players[0] = {...view.state.players[0]!,role,revealed:true,hp:12};
+  view.private!.role_card!.revealed = true;
+  emit({...view,seq:2,legal_actions:[move]});
+  await expect(seal).toHaveClass(/is-revealed/);
+  expect(await art.boundingBox()).toEqual(before);
+});
+
+test("全员退场且无人达标时不虚构获胜阵营", async ({page}) => {
+  const view = position(3);
+  view.state.mode = "hard";
+  view.state.phase = "finished";
+  view.state.result = {reason:"no_survivors", winners:[]};
+  view.state.players.forEach(player => { player.alive = false; });
+  view.legal_actions = [];
+  await mount(page, view);
+  const dialog = page.getByRole("dialog", {name:"无人胜出"});
+  await expect(dialog).toContainText("全员退场，没有玩家达成胜利条件");
+  await expect(dialog.getByRole("list", {name:"获胜者"})).toHaveCount(0);
+});
+
+test("八人终局展示全部胜者抠像；战绩跨越日志上限，不把自伤计入输出", async ({ page }, info) => {
+  const view = position(8);
+  const winners = ["p0","p2","p7"];
+  view.state.players = view.state.players.map((player,i) => ({
+    ...player, role: { id:roles[i]!, name:roles[i]!, camp:winners.includes(player.id) ? "jiki" : "boss" },
+    hp:12, alive:![1,2].includes(i), damage:[1,2].includes(i) ? 12 : i,
+  }));
+  view.state.phase = "finished";
+  view.legal_actions = [];
+  view.state.result = {reason:"boss_all_dead", winners:winners.map(player=>({player,camp:"jiki"}))};
+  const event = (type:string,data:Record<string,unknown>,seq:number):GameEvent=>({type,seq,visibility:"public",data});
+  view.seq = 254;
+  view.events = [
+    event("turn_started",{player:me},1),
+    event("damage",{player:"p1",by:me,amount:6},2),
+    event("damage",{player:"p1",by:me,amount:6},2),
+    event("died",{player:"p1",by:me},2),
+    ...Array.from({length:247},(_,i)=>event("turn_started",{player:"p3"},i+3)),
+    event("damage",{player:me,by:me,amount:3},250),
+    event("damage",{player:me,by:"p3",amount:4},251),
+    event("heal",{player:me,amount:7,after:0},252),
+    event("died",{player:"p2",by:"p2"},253),
+    event("game_over",{winners:view.state.result.winners},254),
+  ];
+  await mount(page, view);
+  const dialog = page.getByRole("dialog");
+  const line = dialog.getByRole("list",{name:"获胜者"});
+  await expect(line.getByRole("listitem")).toHaveCount(3);
+  await expect(line).toContainText("雾雨魔理沙");
+  await expect(line).not.toContainText("小满");
+  const badgeColors = (nodes: Element[]) => nodes.map(node => getComputedStyle(node).backgroundColor);
+  const winnerColors = await line.locator(".victor-player").getByText(/^\d+$/).evaluateAll(badgeColors);
+  expect(new Set(winnerColors).size).toBe(3);
+  const images = line.locator("img");
+  await expect(images).toHaveCount(3);
+  await images.evaluateAll(nodes=>Promise.all(nodes.map(node=>(node as HTMLImageElement).decode())));
+  for (const [width,height] of [[1366,768],[390,844],[320,480],[568,320]] as const) {
+    await page.setViewportSize({width,height});
+    for (const art of await images.all()) {
+      await expect(art).toHaveAttribute("src",/\/portraits\/.*-bust\.webp/);
+      await expect(art).toBeInViewport({ratio:.88});
+    }
+    if (process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath(`win-${width}.png`),animations:"disabled"});
+    await dialog.getByRole("button",{name:"本局战绩"}).click();
+    const rows = dialog.getByRole("list",{name:"全员身份与胜负"}).getByRole("listitem");
+    await expect(rows).toHaveCount(8);
+    const seatColors = await rows.locator(".ledger-name").getByText(/^\d+$/).evaluateAll(badgeColors);
+    expect(winnerColors).toEqual([seatColors[0], seatColors[2], seatColors[7]]);
+    await expect(rows.first()).toContainText("行动回合1造成伤害12累计承伤7击退人数1");
+    await expect(rows.nth(2)).toContainText("已退场");
+    await expect(rows.nth(2)).toContainText("胜者");
+    await expect(rows.nth(2)).toContainText("击退人数0");
+    await expect(dialog.locator("img")).toHaveCount(0);
+    await expect(dialog.getByRole("button",{name:"返回结算"})).toBeInViewport({ratio:1});
+    if (process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath(`report-${width}.png`),animations:"disabled"});
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect(rows.last()).toBeInViewport({ratio:.95});
+    await page.keyboard.press("Escape");
+    await expect(line).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button",{name:"查看结算"})).toBeFocused();
+});
+
+test("公开弃牌保留顺序与副本，补堆后清空，私牌始终封存",async({page},info)=>{
+  const view=position(3);
+  const ids=["hakurei_sake","hakurei_pendulum","hakurei_sake"];
+  view.state.decks.hakurei={...deck,discard:3,discard_cards:ids};
+  view.state.decks.kleinji={...deck,discard_visible:false,discard_cards:["kleinji_namusam"]};
+  const {emit,requests}=await mount(page,view);
+  await page.locator('[data-discard-deck="hakurei"]').click();
+  const pile=page.getByRole("dialog",{name:"博丽弃牌堆"});
+  const options=pile.getByRole("option");
+  await expect(options).toHaveCount(3);
+  await options.nth(1).click();
+  await expect(pile.getByRole("region")).toContainText("灵摆");
+  const next=position(3);
+  next.state.decks.hakurei={...deck,discard:4,discard_cards:[...ids,"hakurei_shaved_ice"]};
+  emit({...next,seq:2});
+  await expect(options.first()).toHaveAccessibleName("琪露诺的刨冰");
+  await expect(options.nth(2)).toHaveAttribute("aria-selected","true");
+  await expect(pile.getByRole("option",{name:"酒",exact:true})).toHaveCount(2);
+  if(process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath("discard-book.png")});
+  next.state.decks.hakurei={...deck,discard:0};
+  emit({...next,seq:3});
+  await expect(pile).toContainText("弃牌堆为空");
+  await expect(options).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.locator('[data-discard-deck="kleinji"]').click();
+  await expect(page.getByRole("dialog")).toContainText("命莲寺弃牌不公开");
+  await expect(page.locator("body")).not.toContainText("南无三");
+  expect(requests).toEqual([]);
+});
+
+test("无目标卡在本人手牌区可读，查看图鉴和撤权均不代为弃牌",async({page},info)=>{
+  const view=position(8,true);
+  const card={id:"moriya_kaguya_treasure",text:"辉夜的宝物收集"};
+  view.pending={kind:"discard_card",player:me,prompt_id:"decline",allow_pass:false,text:"其他存活玩家没有可取得的装备。",
+    private_info:{card,held:false},options:[{value:"discard",label:"弃牌"}]};
+  view.waiting_for=me;
+  const action={type:"respond",prompt_id:"decline",value:"discard",extra:"preserved"};
+  view.legal_actions=[action];
+  view.state.turn.step="area";
+  const {requests,emit}=await mount(page,view);
+  const drop=page.getByRole("button",{name:"弃牌",exact:true});
+  const transient=page.locator('[data-transient-card="moriya_kaguya_treasure"]');
+  for(const [width,height] of [[320,480],[568,320],[390,844],[1366,768]] as const) {
+    await resizeTable(page,width,height);
+    await expect(transient).toBeInViewport({ratio:.98});
+    await expect(page.locator(".status-guidance")).toContainText(view.pending.text);
+    await drop.click({trial:true,timeout:2500});
+    if(process.env.TOURANKI_SHOTS) await page.screenshot({path:info.outputPath(`discard-${width}.png`)});
+  }
+  const rules=page.getByRole("button",{name:"规则",exact:true});
+  await rules.click();
+  await page.getByRole("button",{name:"卡牌图鉴"}).click();
+  await expect(page.getByRole("dialog",{name:"卡牌图鉴"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rules).toBeFocused();
+  await expect(transient).toBeVisible();
+  emit({...view,legal_actions:[],seq:2});
+  await expect(drop).toHaveCount(0);
+  expect(requests).toEqual([]);
+  emit({...view,seq:3});
+  await drop.click();
+  await expect.poll(()=>requests.map(r=>r.action)).toEqual([action]);
+});
 
 test("回合开始和回合结束带追加标记时，题签、七席和工具不移位",async({page},info)=>{
   const view=position(8,true);
@@ -610,6 +875,28 @@ test("指名攻击只列授权对象，撤权后桌心和席位同时更新，�
   await expect.poll(()=>requests.map(r=>r.action)).toEqual([attacks[1]]);
 });
 
+test("永琳换邻后本人悬签和角色详情都显示本局胜利条件", async ({page}) => {
+  const view = position(5);
+  const role = {id:"eirin", name:"八意永琳", camp:"yajiuma"};
+  Object.assign(view.state.players[0]!, {role, revealed:true, hp:8});
+  view.private!.role_card = {...role, hp:8, revealed:true, win_condition:"你右手边的玩家获胜"};
+  const {emit} = await mount(page, view);
+  const seal = page.locator(".hud-character .player-seal");
+  await seal.hover();
+  await expect(page.getByRole("tooltip")).toContainText("你右手边的玩家获胜");
+  await page.mouse.move(0,0);
+  view.private!.role_card.win_condition = "你左手边的玩家获胜";
+  emit({...view, seq:2});
+  await expect(seal).toHaveAttribute("data-tip-review-lines", /你左手边的玩家获胜/);
+  await seal.hover();
+  await expect(page.getByRole("tooltip")).toContainText("你左手边的玩家获胜");
+  await page.getByRole("button", {name:/角色详情/}).click();
+  const intro = page.getByRole("dialog", {name:/的角色详情/});
+  await expect(intro).toContainText("【本局胜利条件】你左手边的玩家获胜");
+  await expect(intro).not.toContainText("右邻玩家胜利");
+  await expect(intro).toContainText("生命游戏");
+});
+
 test("工具悬停可移入并调音，切换、移出、键盘退出及取消离席不打断对局",async({page})=>{
   const {requests}=await mount(page,position(3));
   const panel=page.getByRole("dialog");
@@ -617,6 +904,8 @@ test("工具悬停可移入并调音，切换、移出、键盘退出及取消�
   await trigger("规则").hover();
   await expect(panel).toHaveAccessibleName("对局规则");
   await expect(panel).toContainText("当前伤害达到 9 点即可主动公开");
+  await expect(panel).toContainText("妖梦仅在当前伤害为 4、5、6、8、9 点时可主动公开");
+  await expect(panel).toContainText("永琳只能跟随其中的胜者同胜");
   await expect(panel).toContainText("仅达标的野次马获胜，可多人同胜");
   await expect(page.locator(".dice-tray")).toBeEnabled();
   await trigger("声音").hover();

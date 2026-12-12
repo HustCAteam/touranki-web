@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatedNumber } from "./animated-number.tsx";
 import { CardFace, ReviewedText, cardFallback, cardImage, sceneImage, tip } from "./assets.tsx";
 import { PLACE_EFFECT, cardCopy, roleAbilityTip, roleCopy } from "./glossary.ts";
@@ -113,15 +113,28 @@ export function PlaceSpot({ place, occupants, current, me, turn, actions, player
 export function Portrait({ role, bust = false }: { role: RoleBrief | null; bust?: boolean }) {
   const src = role ? `/portraits/${role.id}${bust ? "-bust" : ""}.webp` : "/materials/kitsune.webp";
   const label = role?.name ?? "身份未公开";
-  return <span className={`player-card-media${role ? bust ? " is-bust" : " is-portrait" : " is-anonymous"}`}>
+  return <span className={`player-card-media${role ? bust ? " is-bust" : " is-portrait" : " is-anonymous"}`} data-role={role?.id}>
     <img key={src} src={src} alt={label} draggable={false} onError={cardFallback} />
     <span aria-hidden="true">{label}</span>
   </span>;
 }
 
+// 本人野次马的胜利条件会因换邻、局人数或调整规则而变化。公开简报和图鉴仍用原卡。
+function useTableRoleCopy(role: RoleCard | RoleBrief | null) {
+  const copy = role ? roleCopy(role.id) : undefined;
+  const dynamic = role?.id === "eirin" || role?.id === "kaguya" || role?.id === "komachi";
+  const win = dynamic && "win_condition" in role ? role.win_condition : undefined;
+  return useMemo(() => {
+    if (!copy || !win || win === copy.winCondition) return copy;
+    const lines = copy.lines.slice();
+    lines[0] = [{ text: "【本局胜利条件】", tone: "plain" }, { text: win, tone: "value" }];
+    return { ...copy, winCondition: win, lines };
+  }, [copy, win]);
+}
+
 export function RoleCardView({ role, hidden, owner }: { role: RoleCard | RoleBrief | null; hidden: boolean; owner: string }) {
+  const reviewed = useTableRoleCopy(hidden ? null : role);
   if (!role || hidden) return <div className="role-card role-card-view is-sealed" aria-label={`${owner} · 身份未公开`}><Portrait role={null} /></div>;
-  const reviewed = roleCopy(role.id);
   const name = reviewed?.name ?? role.name;
   const hp = reviewed?.hp ?? ("hp" in role ? role.hp : undefined);
   return <figure className={`role-card role-card-view camp-${role.camp} has-face`}>
@@ -141,8 +154,8 @@ export function PlayerSeal({ player, isTurn, isMe, privateRole, onDragStart, onR
   onActivate: (event: React.MouseEvent) => void; label: string; mark: keyof typeof marks | null;
 }) {
   const role = player.revealed ? player.role : null;
-  const readable = role ?? (isMe ? privateRole : null);
-  const reviewed = readable ? roleCopy(readable.id) : undefined;
+  const readable = isMe && privateRole ? privateRole : role;
+  const reviewed = useTableRoleCopy(readable);
   const hp = player.hp ?? privateRole?.hp;
   const remaining = hp === undefined ? null : Math.max(0, hp - player.damage);
   const stats = `${remaining === null ? "" : `体力 ${remaining}/${hp}，`}受伤 ${player.damage}`;

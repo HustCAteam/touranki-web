@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { DieShape, equipmentKey } from "./actions.tsx";
 import type { ObjectAction } from "./actions.tsx";
@@ -9,6 +9,7 @@ import { PLACE_EFFECT, abilityName, cardName, roleCopy } from "./glossary.ts";
 import { eventText } from "./format.ts";
 import { playerDropId, useDrag } from "./drag.tsx";
 import type { DropPayload } from "./drag.tsx";
+import type { LogEntry } from "./store.ts";
 import type { DeckState, GameEvent, PlaceState, PlayerState, RoleCard, Room, State } from "./types.ts";
 import "./table-layout.css";
 import "./dice.css";
@@ -121,8 +122,9 @@ export function TableStatus({ state, room, notice }: { state: State; room: Room 
   </button>;
 }
 
-export function DeckRow({ decks, payloads, onDragStart, onArm }: {
+export function DeckRow({ decks, payloads, onDragStart, onArm, onDiscard }: {
   decks: Record<string, DeckState>; payloads: Map<string, DropPayload>; onDragStart: DragStart; onArm: Arm;
+  onDiscard: (id: string, name: string) => void;
 }) {
   return <div className="decks">
     {Object.entries(deckNames).map(([id,name]) => {
@@ -130,6 +132,7 @@ export function DeckRow({ decks, payloads, onDragStart, onArm }: {
       if (!deck) return null;
       const payload = payloads.get(id);
       const discarded = deck.discard_visible ? deck.discard : "？";
+      const readable = deck.discard_visible && (deck.discard === 0 || deck.discard_cards?.length === deck.discard);
       return <div className="deck-slot" key={id}>
         <button className={`deck deck-${id}${payload ? " is-draggable is-targetable" : ""}`} data-deck={id}
           aria-label={payload?.label ?? `${name}牌堆，剩余 ${deck.remaining}`} data-tip-open={!payload ? "" : undefined}
@@ -140,8 +143,11 @@ export function DeckRow({ decks, payloads, onDragStart, onArm }: {
           {payload && <ActionMark label="抽牌" />}
           <span className="deck-name">{name} <b className="deck-count"><AnimatedNumber value={deck.remaining} /></b></span>
         </button>
-        <button className="discard-pile" data-discard-deck={id} data-tip-open aria-label={`${name}弃牌 ${discarded}`}
-          {...tip({ title: `${name}弃牌`, summary: deck.discard_visible ? `${deck.discard} 张` : "弃牌数不可见" })}>
+        <button className="discard-pile" data-discard-deck={id} data-tip-open={readable ? undefined : ""}
+          aria-label={`${name}弃牌 ${discarded}`} aria-haspopup="dialog"
+          onClick={readable ? () => onDiscard(id, name) : undefined}
+          {...tip({ title: `${name}弃牌堆`, summary: deck.discard_visible ? `${deck.discard} 张` : "命莲寺弃牌不公开",
+            detail: readable ? "点按查看弃牌明细" : undefined })}>
           {deck.discard_visible && deck.discard > 0 && <CardBack deck={id} />}弃 <b>{discarded}</b>
         </button>
       </div>;
@@ -190,10 +196,23 @@ export function PlayerPanel({ player, isTurn, privateRole, isMe, onDropTap, seal
   </article>;
 }
 
-export function LogPanel({ log }: { log: { key: string; seq: number; hidden: boolean; text: string }[] }) {
-  return <ol className="log-list">{log.toReversed().map(entry => <li key={entry.key}>
-      <span>{entry.seq}</span>{entry.hidden && <b>私</b>}{entry.text}
-    </li>)}{!log.length && <li>尚无记录</li>}</ol>;
+export function LogPanel({ log, mine, setMine }: { log: LogEntry[]; mine: boolean; setMine: (mine: boolean) => void }) {
+  const entries = mine ? log.filter(entry => entry.related) : log;
+  const list = useRef<HTMLOListElement>(null);
+  function filter(next: boolean) {
+    if (mine === next) return;
+    list.current!.scrollTop = 0;
+    setMine(next);
+  }
+  return <>
+    <div className="log-filter" role="group" aria-label="筛选记录" data-mine={mine || undefined}>
+      <button aria-pressed={!mine} onClick={() => filter(false)}>全部</button>
+      <button aria-pressed={mine} onClick={() => filter(true)}>与我相关</button>
+    </div>
+    <ol className="log-list" ref={list} tabIndex={0}>{entries.toReversed().map(entry => <li key={entry.key}>
+        <span>{entry.seq}</span>{entry.hidden && <b>私</b>}{entry.text}
+      </li>)}{!entries.length && <li>{mine ? "还没有与你相关的记录" : "尚无记录"}</li>}</ol>
+  </>;
 }
 
 function DiceWindow({ playerName, d4, d6, label, className = "", onRoll, rollLabel, phase = "result" }: {
@@ -238,9 +257,6 @@ function Callout({event, state}: {event: GameEvent; state: State}) {
   else if (event.type === "revealed") {
     const role = typeof data.role === "string" ? roleCopy(data.role)?.name : player?.role?.name;
     text = `${name} · ${role ?? "公开身份"}`;
-  } else if (event.type === "klein_resolved") {
-    const giver = state.players.find(p => p.id === data.giver);
-    text = `${giver ? `${giver.name} → ` : ""}${name}宣言「${data.direction === "obey" ? "遵从指示" : "什么都不会发生"}」`;
   } else text = eventText(event,{state,room:null,cards:{}});
   return <div className={`table-effect effect-${event.type}`} data-beat-caption role="status">{text}</div>;
 }

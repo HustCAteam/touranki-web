@@ -191,13 +191,27 @@ export class TableSocket {
     return true;
   }
 
-  /** 每个请求只发送一次，返回服务端应答将携带的请求 ID。 */
+  syncChat(roomId: string): void {
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify({ type: "chat_sync", room_id: roomId }));
+    }
+  }
+
+  sendChat(roomId: string, text: string): string {
+    return this.request({ type: "chat", room_id: roomId, text });
+  }
+
   send(action: LegalAction): string {
+    return this.request({ type: "action", action });
+  }
+
+  /** 只发送一次。聊天和动作共用唯一编号，独立处理回执。 */
+  private request(message: { type: "action"; action: LegalAction } | { type: "chat"; room_id: string; text: string }): string {
     const requestId = `c-${String(++this.counter).padStart(4, "0")}`;
     if (this.socket?.readyState !== WebSocket.OPEN) {
       throw new ApiError("OFFLINE", "实时通道未连接");
     }
-    this.socket.send(JSON.stringify({ type: "action", request_id: requestId, action }));
+    this.socket.send(JSON.stringify({ ...message, request_id: requestId }));
     return requestId;
   }
 
